@@ -5,6 +5,29 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Added — admin: Owner strategies, the owner's two records as they are (ADR-065, 26 Nov 2026)
+- Why: the owner asked to add two strategies from result files, a signal strategy (Monthly Breakout) and a portfolio
+  (Cycle Analysis), "as they are". Neither file says what makes a buy, so they are stored and shown as records, priced
+  today, not run as live rules.
+- Database (migration 64 `owner_strategies`): `owner_strategies` (one row per record: the file's date, totals,
+  assumptions, the review's findings) and `owner_strategy_items` (trades, holdings, buys as JSON); RLS on with no
+  policies and no grants to members, read with the service role after the admin check. Test
+  `supabase/tests/33_owner_strategies.sql`.
+- Loader `research/strategies/load_owner_strategies.py --breakout FILE --portfolio FILE [--dry-run]`: matches the
+  portfolio's vendor codes to NSE symbols by name (467 of 468), flags buys whose share count is not Rs 1 lakh / price and
+  the three corporate actions the review found missing, and replaces the stored rows.
+- `/admin?tab=strategies` (`app/admin/strategies-tab.tsx`, `strategies-explorer.tsx`): a switch between the two; for
+  Monthly Breakout the file's success rate next to how many trades made money, the median trade, stopped trades' average
+  and worst loss, how it works, the review's findings, and every trade (filters: still held, sold at the stop, reached
+  +20 % then stopped, never reached +20 %; search; order). Trades still held in the file follow the same stop on the
+  stored month-end closes after 24 Aug 2026 and are priced at today's close. For Cycle Analysis: money put in, the
+  file's value, today's value, the file's XIRR and today's, the Nifty 500 and random-date yardsticks, buys by signal,
+  and every stock with its problems (filter "Only stocks to check").
+- Math `lib/owner-strategies.ts` (`breakoutOutcome`, `breakoutSummary`, `holdingToday`, `xirr`, `portfolioXirr`,
+  `monthEndCloses`, `splitFactors`), tests `owner-strategies.test.mts`; data `server/privileged/owner-strategies.ts`
+  (`getOwnerRecords`, cached an hour, tag `OWNER_STRATEGIES_TAG`; `getOwnerLive`, market data with the admin's own
+  sign-in). `e2e/security.spec.ts`: the tab is a 404 for a member.
+
 ### Changed — a faster admin console (ADR-064, 19 Nov 2026)
 - Why: every tab and every Signals filter took 2–3 seconds: a filter was a full page reload, each tab waited for all of
   its data (and the ~15-count database inventory, on every tab, for the header's EOD date) before showing anything, and

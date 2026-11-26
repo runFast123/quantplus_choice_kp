@@ -38,6 +38,7 @@ import { MaintenanceOperations } from "./maintenance-panel";
 import { FetchNewsButton } from "./news-button";
 import { PriceReviewForm } from "./price-review-form";
 import { SignalsTab } from "./signals-tab";
+import { StrategiesTab } from "./strategies-tab";
 import { wrongParts } from "@/lib/price-checks";
 
 export const metadata: Metadata = { title: "Platform admin" };
@@ -51,7 +52,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
 
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
-  const currentTab = typeof sp.tab === "string" && ["overview", "signals", "database", "accounts", "billing", "news", "audit"].includes(sp.tab)
+  const currentTab = typeof sp.tab === "string" && ["overview", "signals", "strategies", "database", "accounts", "billing", "news", "audit"].includes(sp.tab)
     ? sp.tab
     : "overview";
 
@@ -106,6 +107,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
         <Suspense key={`${currentTab}:${q}`} fallback={<TabSkeleton />}>
           {currentTab === "overview" ? <OverviewTab userId={s.userId} stats={stats} /> : null}
           {currentTab === "signals" ? <SignalsTab db={s.supabase} sp={sp} /> : null}
+          {currentTab === "strategies" ? <StrategiesTab userId={s.userId} db={s.supabase} sp={sp} /> : null}
           {currentTab === "database" ? <DatabaseTab userId={s.userId} db={s.supabase} /> : null}
           {currentTab === "accounts" ? <AccountsTab userId={s.userId} q={q} total={stats.users} /> : null}
           {currentTab === "billing" ? <BillingTab userId={s.userId} stats={stats} /> : null}

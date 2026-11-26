@@ -354,6 +354,35 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-065 · The owner's two strategy records, stored as they are in the admin console (no live signals)
+**Date** 2026-11-26 · **Status** accepted
+- **Context:** the owner brought two result files to add: *Monthly Breakout* (724 trades in 360 stocks, 2009–2026: buy at
+  a Monday open, a stop 20 % below checked on the month's last close and sold at the next open, "success" = the high
+  touching +20 % first, no target sale) and *Cycle Analysis* (a portfolio: Rs 1 lakh at the next open on every BUY_3 /
+  BUY_1 / "BUY 50+200" signal in 468 stocks, never sold, dividends back into the same stock, XIRR 23.82 %). Neither file
+  states its entry rule. The review (26 Nov 2026) found the arithmetic right and most prices matching Yahoo, a few data
+  errors (Wipro's 2024 bonus, Berger Paints' 2015 split and Patanjali's 2019 restructuring missing; two Rs 6.40 buys one
+  share short), and no edge: random Monday buys in the same stocks and years made money more often (57 % vs 50 %), and
+  the portfolio's buys on random dates made 23.2–24.0 % a year (Nifty 500, same money: about 12.3 %). The closest simple
+  entry rule (a weekly close above the previous month's high) gives about 100 times the file's buys, so the rule could
+  not be rebuilt.
+- **Decision (owner: "Build them as they are"):** store both records exactly as given (migration 64:
+  `owner_strategies`, `owner_strategy_items`; RLS on, no policies, service role only) with the file's own totals and
+  assumptions, the review's findings and yardsticks, and the per-stock problems the loader finds
+  (`research/strategies/load_owner_strategies.py`). Show them in the admin console (*Owner strategies* tab), priced at
+  today's close: Monthly Breakout's trades still held in the file are carried on with the stored month-end closes after
+  the file's date (the same stop rule) and a held trade's result is today's close; Cycle Analysis is valued at today's
+  closes (splits since the file applied) with the file's cash and dividends due, and its XIRR recomputed from every
+  Rs 1 lakh put in (the method reproduces the file's 23.82 % exactly). The page says plainly that neither strategy makes
+  new signals and why.
+- **Rejected:** guessing an entry rule and running it as an eighth live rule (it would not be the owner's strategy, and
+  the copy would not be true); showing the records to members before the owner decides (financial-research copy shown to
+  users must be true and tested; ask before going live).
+- **Limits:** no new buys until the owner gives the entry rules. Dividends after the file's date are not added. Stopped
+  trades use the file's own loss (the month-end close below the stop), as the file does. HEG Ltd. has no NSE symbol here,
+  so it keeps the file's price. The vendor codes are matched to NSE symbols by company name (467 of 468; checked against
+  the review's map, plus nine names by hand).
+
 ### ADR-064 · The admin console streams its tabs, filters Signals in the browser and keeps its counts 60 seconds
 **Date** 2026-11-19 · **Status** accepted (amends ADR-063: filters are no longer GET form posts)
 - **Context:** each console tab and each Signals filter took 2–3 s: filters reloaded the page, a tab showed nothing until

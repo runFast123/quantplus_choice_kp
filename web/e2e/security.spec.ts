@@ -49,6 +49,10 @@ test.describe("security boundaries", () => {
     await page.goto("/admin?tab=signals&rule=sma_trend");
     await expect(page.getByText("No such page")).toBeVisible();
     await expect(page.getByTestId("admin-signals")).toHaveCount(0);
+    // The owner's strategy records (ADR-065) too.
+    await page.goto("/admin?tab=strategies&view=cycle");
+    await expect(page.getByText("No such page")).toBeVisible();
+    await expect(page.getByTestId("admin-strategies")).toHaveCount(0);
     await ctx.close();
   });
 });

@@ -174,6 +174,11 @@ delete from private.platform_admins where user_id = '<id>';
   export_seed.py`, then `cd supabase/scripts && npm run seed:ref` (idempotent). Cross-check on a live copy first:
   `python ../dump_live.py ../../..`, `node check_live.mjs ../../..`, `python check_live.py`.
 
+- **Owner strategy records (ADR-065):** to replace the stored Monthly Breakout / Cycle Analysis records with new files,
+  `python research/strategies/load_owner_strategies.py --breakout <file> --portfolio <file> --dry-run` (check the
+  matched and flagged stocks), then without `--dry-run`. The admin tab picks it up within an hour. These are records,
+  not rules: to make one live, get its entry rule, test it like the other rules, and add a migration.
+
 ## O. End-to-end tests (Playwright)
 
 ```bash
