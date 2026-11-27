@@ -13,12 +13,13 @@ test.describe("public site @mobile", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("NSE stock signals");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /^https?:\/\/[^/]+\/?$/);
-    // the hero chart reads any day from the keyboard
-    const chart = page.getByRole("slider", { name: /Illustrative price chart/ });
-    await chart.focus();
-    const before = await chart.getAttribute("aria-valuenow");
-    await chart.press("ArrowLeft");
-    await expect(chart).not.toHaveAttribute("aria-valuenow", before ?? "");
+    // ₹1 lakh, followed two ways: the tested amounts, both periods
+    const race = page.getByRole("heading", { name: "₹1 lakh, followed two ways." });
+    await expect(race).toBeVisible();
+    await expect(page.locator("main")).toContainText("₹1.62 lakh");
+    await page.getByRole("group", { name: "Period" }).getByRole("button", { name: "Jul 2019 – Dec 2023" }).click();
+    await expect(page.locator("main")).toContainText("₹5.95 lakh");
+    await expect(page.getByTestId("feature-grid").locator(":scope > li")).toHaveCount(6);
     await expect(page.locator("#privacy table")).toContainText("Holdings & portfolios");
     const cards = page.getByTestId("site-pages").getByRole("link");
     await expect(cards).toHaveCount(5);
@@ -65,13 +66,10 @@ test.describe("public site @mobile", () => {
     expect(await scheme()).toBe("dark");
     await page.unroute("**/_next/static/**/*.js");
 
-    // ...and it is still there after a reload, once React has taken over (the chart only answers keys when it has)
+    // ...and it is still there after a reload, once React has taken over (the period buttons only answer when it has)
     await page.reload();
-    const chart = page.getByRole("slider", { name: /Illustrative price chart/ });
-    await chart.focus();
-    const before = await chart.getAttribute("aria-valuenow");
-    await chart.press("ArrowLeft");
-    await expect(chart).not.toHaveAttribute("aria-valuenow", before ?? "");
+    await page.getByRole("group", { name: "Period" }).getByRole("button", { name: "Jul 2019 – Dec 2023" }).click();
+    await expect(page.locator("main")).toContainText("₹5.95 lakh");
     await expect(html).toHaveClass(/(^|\s)dark(\s|$)/);
     expect(await scheme()).toBe("dark");
 
@@ -239,7 +237,7 @@ signedInTest.describe("public site, signed in @mobile", () => {
     const hero = proPage.locator("main section").first();
     const desk = hero.getByRole("link", { name: "Open the desk" });
     await expect(desk).toHaveAttribute("href", "/app");
-    const method = hero.getByRole("link", { name: "See the method" });
+    const method = hero.getByRole("link", { name: "See how it works" });
     const deskBox = (await desk.boundingBox())!;
     const methodBox = (await method.boundingBox())!;
 

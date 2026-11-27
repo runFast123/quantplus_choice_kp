@@ -5,6 +5,19 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Changed — a new landing page with depth and motion (ADR-069, 27 Nov 2026)
+- Why: the owner wanted the home page to feel as smooth and alive as Groww's, with 3D motion, short copy and nothing that
+  looks AI-generated. Studied Groww, INDmoney and 21st.dev fintech heroes first (`design-system/quantspulse/pages/landing.md`).
+- Hero: one headline, one button and a 3D stage of three real product cards (an example signal with its chart drawing
+  itself, what ₹1 lakh became, how often each signal made money) that rise in, float, turn toward the pointer and part
+  as you scroll (`components/landing/hero-stage.tsx`).
+- New sections: "₹1 lakh, followed two ways" (`money-race.tsx`, from `SAME_MONEY`; bars grow and amounts count up in
+  view, both periods), numbers that count up (`count-up.tsx`), a product grid of six live-looking cards
+  (`feature-grid.tsx`), and a dark band with the extension's bar on a broker chart (`chart-band.tsx`). The old hero
+  chart and "One page each" header made way; the privacy band, the page cards, the FAQ and the 3D "Inside a signal" stay.
+- No library: CSS scroll timelines and transforms, rAF for the pointer, everything off with "reduce motion"
+  (`components/landing/landing.css`). e2e `public.spec.ts` checks the race, the grid and hydration.
+
 ### Changed — brand names for the rules; "Am I too late?" shows why our signals (ADR-067, ADR-068, migration 66, 27 Nov 2026)
 - Why: the owner asked that members never learn the technique behind a signal, and that the meter show why following
   our signals beats a normal indicator on another platform.

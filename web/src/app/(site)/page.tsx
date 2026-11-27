@@ -4,7 +4,11 @@ import { DeletedBanner } from "@/components/marketing/deleted-banner";
 import { LegacyHashRedirect } from "@/components/marketing/legacy-hash";
 import { DEFINITION, FaqList, MorePages, ORGANIZATION, PrivacyBand } from "@/components/marketing/sections";
 import { SessionButtonLink } from "@/components/marketing/session-links";
-import { SignalAnatomy } from "@/components/marketing/signal-anatomy";
+import { ChartBand } from "@/components/landing/chart-band";
+import { CountUp } from "@/components/landing/count-up";
+import { FeatureGrid } from "@/components/landing/feature-grid";
+import { HeroStage } from "@/components/landing/hero-stage";
+import { MoneyRace } from "@/components/landing/money-race";
 import { SignalLayers } from "@/components/marketing/signal-layers";
 import { SITE_URL } from "@/lib/env";
 import { ButtonLink } from "@/components/ui/button";
@@ -42,61 +46,31 @@ export default function Home() {
             ]).replace(/</g, "\\u003c"),
           }}
         />
-        {/* ---------------- Hero ---------------- */}
-        <section className="mx-auto grid max-w-[1240px] items-center gap-12 overflow-x-clip px-5 pb-16 pt-10 md:px-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)] lg:gap-14 lg:pb-20 lg:pt-16">
-          <div>
-            <p className="eyebrow hero-in">Research for NSE stocks · updated after every close</p>
-            <h1 className="display mt-5 text-[44px] leading-[1.03] text-foreground sm:text-[56px] lg:text-[60px]">
-              <span className="hero-in inline-block" style={{ "--d": "80ms" } as React.CSSProperties}>
-                NSE stock signals
-              </span>{" "}
-              <span className="hero-in inline-block" style={{ "--d": "180ms" } as React.CSSProperties}>
-                you can <em className="relative whitespace-nowrap">check<Underline /></em>
-              </span>{" "}
-              <span className="hero-in inline-block lg:whitespace-nowrap" style={{ "--d": "280ms" } as React.CSSProperties}>
-                before you trust them.
-              </span>
-            </h1>
-            <p className="hero-in mt-6 max-w-[33rem] text-[17px] leading-8 text-muted-foreground" style={{ "--d": "380ms" } as React.CSSProperties}>
-              QuantsPulse runs seven published rules on the stocks you follow after every NSE close. Each signal arrives with a plan for when to sell (a
-              safety stop for six of the seven rules) and the rule&apos;s tested record, losing trades included.
-            </p>
-            <div className="hero-in mt-8 flex flex-wrap items-center gap-3" style={{ "--d": "480ms" } as React.CSSProperties}>
-              <SessionButtonLink href="/signup" signedInHref="/app" signedInLabel="Open the desk" size="lg">
-                Start free for 3 months
-              </SessionButtonLink>
-              <ButtonLink href="/method" size="lg" variant="secondary">
-                See the method
-              </ButtonLink>
-            </div>
-            <p className="mt-4 text-[12.5px] text-muted-foreground">
-              No card needed.{" "}
-              <Link href="/chrome-extension" className="underline decoration-border underline-offset-4 hover:decoration-foreground">
-                Signals on your broker&apos;s chart, with the Chrome extension
-              </Link>
-              .
-            </p>
-            <dl className="hero-in mt-10 grid max-w-[33rem] grid-cols-3 gap-4 border-t border-border pt-5" style={{ "--d": "580ms" } as React.CSSProperties}>
-              {(
-                [
-                  ["~3,600", "NSE listings checked each weekday"],
-                  ["7", "published rules, each with its record"],
-                  ["2019–26", "tested on past prices, after costs"],
-                ] as const
-              ).map(([n, label]) => (
-                <div key={label}>
-                  <dt className="sr-only">{label}</dt>
-                  <dd className="num text-[24px] leading-none text-foreground">{n}</dd>
-                  <dd aria-hidden className="mt-2 text-[12px] leading-5 text-muted-foreground">
-                    {label}
-                  </dd>
-                </div>
-              ))}
-            </dl>
+        {/* ---------------- Hero: one line, one button, and the product in 3D (landing.md) ---------------- */}
+        <section className="mx-auto max-w-[1240px] overflow-x-clip px-5 pt-12 text-center md:px-8 lg:pt-16">
+          <p className="eyebrow hero-in">Signals for NSE stocks · after every close</p>
+          <h1 className="display mx-auto mt-5 max-w-[16ch] text-[42px] leading-[1.04] text-foreground sm:text-[58px] lg:text-[68px]">
+            <span className="hero-in inline-block" style={{ "--d": "80ms" } as React.CSSProperties}>
+              NSE stock signals,
+            </span>{" "}
+            <span className="hero-in inline-block" style={{ "--d": "200ms" } as React.CSSProperties}>
+              tested before they <em className="relative whitespace-nowrap">reach you<Underline /></em>.
+            </span>
+          </h1>
+          <p className="hero-in mx-auto mt-5 max-w-[34rem] text-[17px] leading-7 text-muted-foreground" style={{ "--d": "320ms" } as React.CSSProperties}>
+            Seven signal rules check every NSE stock after the close. Every buy comes with a way out.
+          </p>
+          <div className="hero-in mt-8 flex flex-wrap items-center justify-center gap-3" style={{ "--d": "420ms" } as React.CSSProperties}>
+            <SessionButtonLink href="/signup" signedInHref="/app" signedInLabel="Open the desk" size="lg">
+              Start free for 3 months
+            </SessionButtonLink>
+            <ButtonLink href="/method" size="lg" variant="secondary">
+              See how it works
+            </ButtonLink>
           </div>
-
-          <div className="hero-in" style={{ "--d": "160ms" } as React.CSSProperties}>
-            <SignalAnatomy />
+          <p className="mt-3 text-[12.5px] text-muted-foreground">No card needed.</p>
+          <div className="mt-10 lg:mt-12">
+            <HeroStage />
           </div>
         </section>
 
@@ -117,23 +91,65 @@ export default function Home() {
           </div>
         </div>
 
-        {/* ---------------- Inside a signal: four planes that lift apart in 3D as you scroll ---------------- */}
-        <SignalLayers />
-
-        {/* ---------------- One page each ---------------- */}
-        <section aria-labelledby="explore" className="mx-auto max-w-[1240px] px-5 py-24 md:px-8">
-          <div className="reveal grid gap-4 md:grid-cols-[220px_1fr]">
-            <p className="eyebrow pt-3">Start here</p>
-            <h2 id="explore" className="display max-w-[22ch] text-[36px] leading-[1.1] md:text-[44px]">
-              What&apos;s inside, one page each.
-            </h2>
-          </div>
-          <div className="mt-12">
-            <MorePages />
+        {/* ---------------- ₹1 lakh, followed two ways (the USP, in numbers) ---------------- */}
+        <section aria-labelledby="race" className="mx-auto max-w-[1000px] px-5 pt-24 md:px-8">
+          <h2 id="race" className="reveal display text-center text-[34px] leading-[1.1] md:text-[46px]">
+            ₹1 lakh, followed two ways.
+          </h2>
+          <p className="reveal mx-auto mt-3 max-w-[36rem] text-center text-[15.5px] text-muted-foreground">
+            Our trend signals against the indicators every chart site shows.
+          </p>
+          <div className="reveal mt-10">
+            <MoneyRace />
           </div>
         </section>
 
+        {/* ---------------- Numbers ---------------- */}
+        <section aria-label="In numbers" className="mx-auto max-w-[1240px] px-5 pt-20 md:px-8">
+          <dl className="grid grid-cols-2 gap-y-8 border-y border-border py-10 md:grid-cols-4">
+            {(
+              [
+                [3600, "+", "NSE listings checked"],
+                [12871, "", "tested trades, 2019–26"],
+                [7, "", "signal rules"],
+                [5, " pm", "IST, every weekday"],
+              ] as const
+            ).map(([n, suf, label]) => (
+              <div key={label} className="flex flex-col-reverse items-center text-center">
+                <dt className="mt-2 text-[13px] text-muted-foreground">{label}</dt>
+                <dd className="num text-[34px] leading-none md:text-[42px]">
+                  <CountUp to={n} suffix={suf} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {/* ---------------- What's inside: small live pieces of the app ---------------- */}
+        <section aria-labelledby="inside" className="mx-auto max-w-[1240px] px-5 py-24 md:px-8">
+          <h2 id="inside" className="reveal display text-center text-[34px] leading-[1.1] md:text-[46px]">
+            Everything after the close, in one place.
+          </h2>
+          <div className="mt-12">
+            <FeatureGrid />
+          </div>
+        </section>
+
+        <ChartBand />
+
+        <SignalLayers />
+
         <PrivacyBand />
+
+        {/* ---------------- One page each ---------------- */}
+        <section aria-labelledby="explore" className="mx-auto max-w-[1240px] px-5 pt-24 md:px-8">
+          <h2 id="explore" className="reveal display text-[30px] leading-[1.1] md:text-[36px]">
+            Read more.
+          </h2>
+          <div className="mt-8">
+            <MorePages />
+          </div>
+        </section>
 
         {/* ---------------- A few questions; the rest on /faq ---------------- */}
         <section aria-labelledby="questions" className="mx-auto max-w-[1240px] px-5 py-24 md:px-8">
@@ -148,6 +164,17 @@ export default function Home() {
                 All questions and answers
               </Link>
             </div>
+          </div>
+        </section>
+
+        {/* ---------------- Close ---------------- */}
+        <section aria-labelledby="start" className="mx-auto max-w-[1240px] px-5 pb-24 md:px-8">
+          <div className="reveal panel flex flex-col items-center gap-5 px-6 py-14 text-center">
+            <h2 id="start" className="display text-[32px] leading-[1.1] md:text-[42px]">Start with three free months.</h2>
+            <SessionButtonLink href="/signup" signedInHref="/app" signedInLabel="Open the desk" size="lg">
+              Open an account
+            </SessionButtonLink>
+            <p className="text-[12.5px] text-muted-foreground">Research, not advice. No card needed.</p>
           </div>
         </section>
       </main>

@@ -354,6 +354,16 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-069 · The landing page gets its own motion rules: depth, scroll motion and real product pieces
+**Date** 2026-11-27 · **Status** accepted · amends ADR-054/057 for `/` only
+- **Why:** the owner asked for a home page as smooth and engaging as Groww's, with 3D motion, short copy and no
+  AI-generated look.
+- **Decision:** `design-system/quantspulse/pages/landing.md` overrides MASTER's 150–200 ms rule for `/`: 500–700 ms
+  entrances, CSS scroll-driven animations, pointer-led 3D on the hero, count-ups for marketing numbers. Every moving
+  thing is a piece of the product (example signal card, the ₹1 lakh race from `SAME_MONEY`, a chart, the extension's
+  bar); no gradients, glass, glow, blobs, particles, video or WebGL; no animation library; the page stays prerendered and
+  everything stops with "reduce motion". The app itself keeps MASTER's rules.
+
 ### ADR-068 · "Am I too late?" answers with the stage and the same money against common indicators
 **Date** 2026-11-27 · **Status** accepted · supersedes the table part of ADR-059's meter
 - **Why:** the owner found the per-rule, per-band median table hard to read and silent on the USP: why follow a
