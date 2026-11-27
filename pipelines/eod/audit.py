@@ -113,7 +113,9 @@ def overrides_by_day(rows: list[dict]) -> dict:
     return {(o["symbol"], pd.Timestamp(o["ts"]).tz_convert(IST).date()): o for o in rows or []}
 
 
-REPAIR_SHADOW = 60   # days after a repaired day in which a retired rule's frozen signals may differ from today's prices
+# Days after a repaired day in which a retired rule's frozen signals may differ from today's prices: RSI 14 carries a
+# changed close for about WARMUP sessions (LT's 3 Jun 2025 RSI exit moved with the 18 Mar 2025 repair, 77 days later).
+REPAIR_SHADOW = 180
 
 
 def near_repair(day, repaired_days) -> bool:

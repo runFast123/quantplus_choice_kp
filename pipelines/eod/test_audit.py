@@ -32,7 +32,8 @@ class RepairedDays(unittest.TestCase):
         fixed = [D(2025, 3, 18)]
         self.assertTrue(near_repair(D(2025, 3, 26), fixed))
         self.assertFalse(near_repair(D(2025, 3, 17), fixed))     # before the repair: prices unchanged
-        self.assertFalse(near_repair(D(2025, 6, 30), fixed))     # long after: the crossing no longer depends on it
+        self.assertTrue(near_repair(D(2025, 6, 3), fixed))       # LT: an RSI exit 77 days later still moved
+        self.assertFalse(near_repair(D(2025, 12, 1), fixed))     # long after: the crossing no longer depends on it
         self.assertFalse(near_repair(D(2025, 3, 26), []))
 
 

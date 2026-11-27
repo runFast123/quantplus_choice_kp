@@ -15,7 +15,7 @@ building something; it may already exist (then check `docs/CODEMAP.md`).
   repaired values whatever any writer sends (rescaled by splits recorded after the repair); restore and read RPCs;
   service role only. Test `supabase/tests/34_candle_overrides.sql`.
 - `audit.py` checks a repaired day against its override instead of Yahoo (`overrides_by_day`, `matches_override`),
-  and lists the retired rules' frozen signals within 60 days after a repaired day for review instead of failing
+  and lists the retired rules' frozen signals within 180 days after a repaired day for review instead of failing
   (`near_repair`; ICICIBANK's 26 Mar 2025 RSI exit was computed on the 18 Mar placeholder).
 - The repaired stocks' RSI crossings (`rsi_events`, not the daily rows) were deleted and rebuilt from all stored
   candles, as migration 47 did: the analytics only upsert, so crossings computed on the wrong prices stayed.
