@@ -23,11 +23,10 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { price as fmtPrice, volume as fmtVolume } from "@/lib/format";
 import { toTradingViewSymbol } from "@/lib/market";
-import { pineRuleForChart } from "@/lib/pine-script";
 import { explainMarker, isWinningExit, signalAction, tradeFor, type TradeView } from "@/lib/signal-trade";
+import { isRule, ruleTag, strategyName } from "@/lib/rules";
 import { deduplicateChartSignals, type RawChartMarker } from "@/lib/trade-plan";
 import type { Candle } from "@/lib/types";
-import { CopyPineButton } from "@/components/market/copy-pine-button";
 import { PlayCircleIcon } from "@phosphor-icons/react";
 import { ChartReplay } from "./chart-replay";
 import { TradeOdds } from "./trade-odds";
@@ -81,30 +80,6 @@ function computeSma(candles: Candle[], period: number) {
   return result;
 }
 
-/**
- * The least-squares line through the last 100 values of the 200-day average up to `time`: the regression line the
- * 200-day trend rule reads (migration 41: `regr_slope(sma200, k)` over 100 sessions).
- */
-function regressionLine(sma: { time: UTCTimestamp; value: number }[], time: UTCTimestamp | null) {
-  let end = sma.length - 1;
-  if (time != null) while (end >= 0 && sma[end].time > time) end--;
-  if (end < 99) return null;
-  const ys = sma.slice(end - 99, end + 1).map((p) => p.value);
-  const mean = ys.reduce((s, y) => s + y, 0) / 100;
-  let num = 0;
-  let den = 0;
-  ys.forEach((y, i) => {
-    num += (i - 49.5) * (y - mean);
-    den += (i - 49.5) * (i - 49.5);
-  });
-  const slope = num / den;
-  return {
-    // one point per session, so the part on screen still draws when the range starts inside the 100 days
-    points: sma.slice(end - 99, end + 1).map((p, i) => ({ time: p.time, value: mean + (i - 49.5) * slope })),
-    // the rule's measure: the line's change over 20 sessions, in % of the 200-day average (flat or rising = -0.25 or more)
-    pct: (2000 * slope) / sma[end].value,
-  };
-}
 
 const markerKey = (m: ChartMarker) => `${m.ts}|${m.label}`;
 
@@ -321,7 +296,6 @@ export function PriceChart({
   const chooseRule = (k: ChartStrategyFilter) => {
     setStrategyFilter(k);
     setSelectedSignal(null);
-    if (k === "ma200_trend") setShowSma200(true); // the rule reads the 200-day average and its regression line
     const list = markersFor(k);
     if (!list.length || !candles.length) return;
     const last = new Date(candles[candles.length - 1].ts).getTime();
@@ -339,14 +313,6 @@ export function PriceChart({
     () => rawStrategyMarkers.filter((m) => m.kind === "exit").length,
     [rawStrategyMarkers],
   );
-
-  // The 200-day trend's regression line: through the 100 values of the 200-day average up to the selected signal, or up
-  // to the latest day.
-  const lrLine = useMemo(() => {
-    if (strategyFilter !== "ma200_trend" || !showSma200) return null;
-    const at = selectedSignal?.strategy === "ma200_trend" ? toTime(selectedSignal.ts) : null;
-    return regressionLine(fullSma200, at);
-  }, [strategyFilter, showSma200, selectedSignal, fullSma200]);
 
   // Filtered and deduplicated markers
   const activeMarkers = useMemo(() => {
@@ -494,19 +460,6 @@ export function PriceChart({
       sma200.setData(fullSma200.filter((p) => p.time >= firstTime && p.time <= lastTime));
     }
 
-    if (lrLine) {
-      const line = chart.addSeries(LineSeries, {
-        color: cssVar("--foreground"),
-        lineWidth: 2,
-        lineStyle: LineStyle.Dashed,
-        title: `Trend line ${lrLine.pct >= 0 ? "+" : "−"}${Math.abs(lrLine.pct).toFixed(2)}%`,
-        priceLineVisible: false,
-        lastValueVisible: false,
-        crosshairMarkerVisible: false,
-      });
-      line.setData(lrLine.points.filter((p) => p.time >= firstTime && p.time <= lastTime));
-    }
-
     // Volume histogram
     if (showVolume) {
       const vol = chart.addSeries(HistogramSeries, {
@@ -542,9 +495,9 @@ export function PriceChart({
           let textLabel: string | undefined = undefined;
           if (showLabels) {
             if (isBuyEntry) {
-              textLabel = isKk(m.strategy) ? "KK BUY" : m.strategy === "ma200_trend" ? "200D BUY" : m.strategy === "secular_trend" ? "SEC BUY" : m.strategy === "supertrend_breakout" ? "ST BUY" : "BUY";
+              textLabel = isRule(m.strategy) ? `${ruleTag(m.strategy)} BUY` : "BUY";
             } else if (isSellEntry) {
-              textLabel = m.strategy === "kk_breakout" ? "KK SELL" : "SELL";
+              textLabel = "SELL";
             } else if (isCover) {
               if (m.resultType === "TARGET_2_HIT") textLabel = "Target 2";
               else if (
@@ -566,7 +519,7 @@ export function PriceChart({
               else if (m.resultType === "REVIEW_60") textLabel = "Review";
               else if (m.resultType === "BOUNCE") textLabel = "Bounce";
               else if (m.resultType === "TIME_10") textLabel = "10 days";
-              else textLabel = isKk(m.strategy) ? "KK EXIT" : "EXIT";
+              else textLabel = "EXIT";
             }
           }
 
@@ -628,7 +581,6 @@ export function PriceChart({
     showSma20,
     showSma50,
     showSma200,
-    lrLine,
     showVolume,
     showLabels,
     fullSma20,
@@ -823,7 +775,7 @@ export function PriceChart({
             type="button"
             onClick={() => setShowSma200((v) => !v)}
             aria-pressed={showSma200}
-            title="The 200-day average the 200-day trend rule reads; with that rule chosen, also its trend line over the last 100 days"
+            title="The 200-day average"
             className={clsx(
               "num inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[10.5px] transition-colors",
               showSma200 ? "border-foreground/30 bg-muted/40 text-foreground font-semibold" : "border-border text-muted-foreground hover:text-foreground",
@@ -930,10 +882,10 @@ export function PriceChart({
                   ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground",
               )}
-              title="KK signals: the KK dip rule (a push under the 20-day low in a rising stock, bought on the next dip, sold on the bounce) and the old KK breakout trades"
+              title="Springboard signals, with the old classic breakout signals"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-gain" />
-              <span>KK</span>
+              <span>Springboard</span>
               <span className="num text-[9.5px]">({kkCount})</span>
             </button>
 
@@ -948,9 +900,9 @@ export function PriceChart({
                   ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground",
               )}
-              title="Show only SMA 20/50 Golden and Death Cross trend signals"
+              title="Vanguard signals, with the old classic crossover signals"
             >
-              <span>SMA 20/50</span>
+              <span>Vanguard</span>
               <span className="num text-[9.5px]">({smaCount})</span>
             </button>
 
@@ -965,9 +917,9 @@ export function PriceChart({
                   ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground",
               )}
-              title="RSI signals: the RSI dip rule (a sharp two-day drop in a rising stock, bought on the next dip, sold on the bounce) and the old RSI reversal signals"
+              title="Recoil signals, with the old classic bounce signals"
             >
-              <span>RSI</span>
+              <span>Recoil</span>
               <span className="num text-[9.5px]">({rsiCount})</span>
             </button>
 
@@ -982,9 +934,9 @@ export function PriceChart({
                   ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground",
               )}
-              title="Show only Strong trend signals: a new 52-week high on heavy volume in a sunny market, with a safety stop and a 60-session review"
+              title="Only Apex signals"
             >
-              <span>Strong trend</span>
+              <span>Apex</span>
               <span className="num text-[9.5px]">({strongCount})</span>
             </button>
 
@@ -999,9 +951,9 @@ export function PriceChart({
                   ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground",
               )}
-              title="Show only 200-day trend signals: above a flat or rising 200-day average after a steady climb, with a safety stop and a 60-session review"
+              title="Only Bedrock signals"
             >
-              <span>200-day trend</span>
+              <span>Bedrock</span>
               <span className="num text-[9.5px]">({ma200Count})</span>
             </button>
 
@@ -1016,9 +968,9 @@ export function PriceChart({
                   ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground",
               )}
-              title="Show only Secular trend signals: Pring's Special K turning up through its 50/50 signal line from below -150 after a long slump, with a safety stop and a 60-session review"
+              title="Only Phoenix signals"
             >
-              <span>Secular trend</span>
+              <span>Phoenix</span>
               <span className="num text-[9.5px]">({secularCount})</span>
             </button>
 
@@ -1033,9 +985,9 @@ export function PriceChart({
                   ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground",
               )}
-              title="Show only SuperTrend breakout signals: SuperTrend turning up while the 195-day average rises, bought after a close above that day's high, sold at the next open after SuperTrend turns down (no safety stop)"
+              title="Only Voyager signals"
             >
-              <span>SuperTrend</span>
+              <span>Voyager</span>
               <span className="num text-[9.5px]">({superCount})</span>
             </button>
 
@@ -1071,7 +1023,6 @@ export function PriceChart({
               Clean (Off)
             </button>
           </div>
-          <CopyPineButton symbol={symbol} rule={pineRuleForChart(strategyFilter)} />
         </div>
 
         {/* Right: Direction Filter & Display density */}
@@ -1355,7 +1306,7 @@ export function PriceChart({
             <span className="font-medium text-foreground flex items-center gap-1.5">
               <span>Signals Timeline</span>
               <span className="num text-muted-foreground font-normal">
-                ({recentSignals.length} {strategyFilter === "all" ? "across all plans" : strategyFilter === "kk_breakout" ? "KK" : strategyFilter === "sma_cross" ? "SMA" : strategyFilter === "strong_trend" ? "Strong trend" : strategyFilter === "ma200_trend" ? "200-day trend" : strategyFilter === "secular_trend" ? "Secular trend" : strategyFilter === "supertrend_breakout" ? "SuperTrend breakout" : "RSI"} in {range})
+                ({recentSignals.length} {strategyFilter === "all" ? "across all plans" : strategyFilter === "kk_breakout" ? "Springboard" : strategyFilter === "sma_cross" ? "Vanguard" : strategyFilter === "rsi_reversal" ? "Recoil" : strategyName(strategyFilter)} in {range})
               </span>
             </span>
             <span className="text-[10px] text-muted-foreground">Click chip to focus candle</span>
@@ -1406,21 +1357,7 @@ export function PriceChart({
                   ) : null}
                   <span className="font-bold">{chipBadge}</span>
                   <span className="rounded bg-muted/50 px-1 py-0.2 text-[9px] font-semibold text-foreground">
-                    {isKk(sig.strategy)
-                      ? "KK"
-                      : sig.strategy === "ma200_trend"
-                        ? "200D"
-                        : sig.strategy === "secular_trend"
-                        ? "SEC"
-                        : sig.strategy === "supertrend_breakout"
-                        ? "ST"
-                        : sig.strategy?.includes("sma")
-                        ? "SMA"
-                        : sig.strategy?.includes("rsi")
-                          ? "RSI"
-                          : sig.strategy === "strong_trend"
-                            ? "Trend"
-                            : "SIG"}
+                    {ruleTag(sig.strategy)}
                   </span>
                   <span className="text-muted-foreground font-normal">
                     {new Date(sig.ts).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}

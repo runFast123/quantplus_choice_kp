@@ -44,7 +44,7 @@ test("each buy and sale next to the rule's whole trade, worked out on your money
   await proPage.getByTestId("compare-link").click();
   await expect(proPage).toHaveURL(/\/app\/portfolio\/compare$/);
   await expect(proPage.getByTestId("compare-summary")).toContainText("a rule was in the stock for");
-  await expect(proPage.getByTestId("compare-rules")).toContainText("SMA 20/50 trend");
+  await expect(proPage.getByTestId("compare-rules")).toContainText("Vanguard");
 
   await proPage.goto(`/app/portfolio/compare?stock=${SYMBOL}&rule=sma_trend`);
   const entry = Number(t.entry_price);
@@ -73,8 +73,8 @@ test("each buy and sale next to the rule's whole trade, worked out on your money
 test("the stock's history shows the same comparison; phones don't scroll sideways", async ({ proPage }) => {
   await proPage.goto(`/app/portfolio/${SYMBOL}`);
   const section = proPage.getByTestId("stock-compare");
-  await expect(section.getByTestId("compare-buy").filter({ hasText: "SMA 20/50 trend" }).first()).toBeVisible();
-  await expect(section.getByTestId("compare-sale").filter({ hasText: "SMA 20/50 trend" }).first()).toContainText("₹2,000.00 more");
+  await expect(section.getByTestId("compare-buy").filter({ hasText: "Vanguard" }).first()).toBeVisible();
+  await expect(section.getByTestId("compare-sale").filter({ hasText: "Vanguard" }).first()).toContainText("₹2,000.00 more");
 
   await proPage.setViewportSize({ width: 375, height: 812 });
   await proPage.goto(`/app/portfolio/compare?stock=${SYMBOL}`);

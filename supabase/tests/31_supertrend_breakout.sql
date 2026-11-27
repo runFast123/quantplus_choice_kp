@@ -86,7 +86,7 @@ select qp_t31.check((select entry_day = qp_t31.ist(279) and exit_day = qp_t31.is
 select qp_t31.check((select count(*) = 2 and count(result_pct) = 1 and max(result_pct) = 13.67
                      from public.signal_trades where symbol = 'QPST1' and strategy = 'supertrend_breakout'),
                     'signal_trades: its result, for rule health; the open trade has none');
-select qp_t31.check(private.rule_label('supertrend_breakout') = 'SuperTrend breakout', 'its name');
+select qp_t31.check(private.rule_label('supertrend_breakout') = 'Voyager', 'its name');
 select qp_t31.check((select made_pct = 41.0 and avg_pct = 5.28 and trades = 3158 from public.rule_expectations where strategy = 'supertrend_breakout'),
                     'its tested record is the yardstick for rule health');
 select qp_t31.check((select pg_get_constraintdef(oid) like '%supertrend_breakout%' from pg_constraint

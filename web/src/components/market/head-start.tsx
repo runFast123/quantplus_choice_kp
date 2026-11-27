@@ -1,33 +1,18 @@
 import clsx from "clsx";
-import { Badge, Delta, RangeBar } from "@/components/ui/data";
+import { RangeBar } from "@/components/ui/data";
 import { InfoTip } from "@/components/ui/info-tip";
-import { TableWrap, td, tdNum, th, thNum, tr } from "@/components/ui/layout";
 import { price } from "@/lib/format";
-import { BANDS, MIN_TRADES, PERIODS, rowsFor, stageOf, summaryOf, type RuleRow, type Verdict } from "@/lib/head-start";
-import type { RuleKey } from "@/lib/rules";
+import { SAME_MONEY, stageOf } from "@/lib/head-start";
 
 /**
- * "Am I too late?" on the stock page (lib/head-start.ts): where today's price stands against the 1-year low, and what
- * each rule's own trades did when they started from that stage in the tested record. Past results, never a forecast.
+ * "Am I too late?" on the stock page: where today's price stands against its 1-year low, the tested answer (a stock
+ * that had already risen was not a worse buy for our signals, research/strategies/head_start.py), and the same ₹10 lakh
+ * following our trend signals against the plain indicators other chart sites show (portfolio_plain.py). Past results,
+ * never a forecast.
  */
-export function HeadStart({
-  lastPrice,
-  low,
-  high,
-  live = [],
-}: {
-  lastPrice: number | null;
-  low: number | null;
-  high: number | null;
-  /** Rules with an open signal on this stock: listed first and marked. */
-  live?: readonly RuleKey[];
-}) {
+export function HeadStart({ lastPrice, low, high }: { lastPrice: number | null; low: number | null; high: number | null }) {
   const stage = stageOf(lastPrice, low, high);
-  if (!stage) {
-    return <p className="text-[13px] text-muted-foreground">Needs a year of prices for this stock.</p>;
-  }
-  const band = BANDS.find((b) => b.key === stage.band)!;
-  const rows = rowsFor(stage.band).sort((a, b) => Number(live.includes(b.rule)) - Number(live.includes(a.rule)));
+  if (!stage) return <p className="text-[13px] text-muted-foreground">Needs a year of prices for this stock.</p>;
 
   return (
     <div className="flex flex-col gap-4">
@@ -44,72 +29,49 @@ export function HeadStart({
         </div>
       </div>
 
-      <div>
-        <p className="eyebrow mb-1 flex items-center gap-1">
-          Past trades from stocks {band.label}
-          <InfoTip label="How this was tested" className="-my-1">
-            Each rule&apos;s own plan on each year&apos;s 300 most traded NSE stocks, July 2019 to October 2026, after 0.5% costs. The
-            median is the middle trade&apos;s result; under it, the rule&apos;s median over all its trades in the same years. Fewer than{" "}
-            {MIN_TRADES} trades show as too few. Being nearer the 1-year low did not make the rules&apos; trades better. Past results,
-            not a forecast or advice.
-          </InfoTip>
+      <div className="rounded-md border border-border p-3">
+        <p className="text-[14px] font-medium">Not by itself.</p>
+        <p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">
+          In testing, our signals did no worse on stocks that had already risen: for most of them the average trade was higher the
+          further the stock was above its 1-year low.
         </p>
-        <TableWrap label="Past trades from this stage">
-          <table className="w-full min-w-[560px]">
-            <thead>
-              <tr>
-                <th className={th}>Rule</th>
-                <th className={thNum}>Trades</th>
-                <th className={thNum}>Made money</th>
-                {PERIODS.map((p) => (
-                  <th key={p.key} className={thNum} title={p.label}>
-                    Median {p.short}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <Row key={r.rule} row={r} live={live.includes(r.rule)} />
-              ))}
-            </tbody>
-          </table>
-        </TableWrap>
       </div>
 
-      <p className="text-[13.5px] leading-6">{summaryOf(rows)}</p>
+      <div data-testid="same-money">
+        <p className="eyebrow mb-2 flex items-center gap-1">
+          ₹10 lakh, followed the same way
+          <InfoTip label="How this was tested" className="-my-1">
+            The same ₹10 lakh in 10 equal slots, each year&apos;s 300 most traded NSE stocks, after 0.5% costs a round trip. Our
+            trend signals are the five trend rules together; the others are the plain indicators chart sites show, bought and
+            sold the textbook way. Worst falls: ours −24.5% and −23.6%; Nifty 50 −38.4% and −15.8%. Past results, not a forecast
+            or advice.
+          </InfoTip>
+        </p>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {SAME_MONEY.periods.map((period, p) => {
+            const max = Math.max(...SAME_MONEY.rows.map((r) => r.end[p])); // each period on its own scale
+            return (
+            <div key={period} className="min-w-0">
+              <p className="mb-1.5 text-[12px] text-muted-foreground">{period}</p>
+              <ul className="flex flex-col gap-1.5">
+                {SAME_MONEY.rows.map((r) => (
+                  <li key={r.key} className="grid grid-cols-[minmax(0,9.5rem)_1fr_auto] items-center gap-2 text-[12.5px]">
+                    <span className={clsx("truncate", r.key === "ours" ? "font-medium text-foreground" : "text-muted-foreground")}>{r.name}</span>
+                    <span className="h-2 rounded-full bg-foreground/[0.06]" aria-hidden>
+                      <span
+                        className={clsx("block h-2 rounded-full", r.key === "ours" ? "bg-foreground" : "bg-foreground/30")}
+                        style={{ width: `${(100 * r.end[p]) / max}%` }}
+                      />
+                    </span>
+                    <span className={clsx("num text-right", r.key === "ours" && "font-semibold")}>₹{r.end[p].toFixed(1)} L</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }
-
-function Row({ row, live }: { row: RuleRow; live: boolean }) {
-  return (
-    <tr className={clsx(tr, live && "bg-foreground/[0.03]")}>
-      <td className={td}>
-        <span className="inline-flex items-center gap-2">
-          {row.name}
-          {live ? <Badge tone="ink">signal now</Badge> : null}
-        </span>
-      </td>
-      <td className={tdNum}>{row.band.n}</td>
-      <td className={tdNum}>{row.band.n >= MIN_TRADES && row.band.win != null ? `${Math.round(row.band.win)}%` : "—"}</td>
-      {row.periods.map((p) => (
-        <td key={p.key} className={clsx(tdNum, "py-1.5")}>
-          {p.verdict === "too few" ? (
-            <span className="text-muted-foreground">too few ({p.band.n})</span>
-          ) : (
-            <span className="inline-flex flex-col items-end leading-4">
-              <Delta value={p.band.median} />
-              <span className="mt-0.5 text-[11px] text-muted-foreground">
-                {word(p.verdict)} rule <span className="num">{signed(p.rule.median)}</span>
-              </span>
-            </span>
-          )}
-        </td>
-      ))}
-    </tr>
-  );
-}
-
-const word = (v: Verdict) => (v === "about the same" ? "about the same as" : v === "better" ? "better than" : "worse than");
-const signed = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : ""}${v.toFixed(1)}%`);

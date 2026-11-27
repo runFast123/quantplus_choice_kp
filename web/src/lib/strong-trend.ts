@@ -31,13 +31,13 @@ export function weatherView({ state, nifty, sma50, sma200, vix }: WeatherInput):
       return {
         state,
         label: "Sunny",
-        sentence: `The Nifty 50 is above its 200-day average and the market is calm${v ? ` (${v})` : ""}. Strong trend signals are on.`,
+        sentence: `The Nifty 50 is above its 200-day average and the market is calm${v ? ` (${v})` : ""}. Apex signals are on.`,
       };
     case "mixed":
       return {
         state,
         label: "Mixed",
-        sentence: `The Nifty 50's trend is unclear: it and its 50-day average sit on different sides of the 200-day average${v ? ` (${v})` : ""}. Strong trend signals wait for a sunny market.`,
+        sentence: `The Nifty 50's trend is unclear: it and its 50-day average sit on different sides of the 200-day average${v ? ` (${v})` : ""}. Apex signals wait for a sunny market.`,
       };
     case "stormy": {
       // Stormy = a falling trend, a nervous market (VIX above 22), or both: say which.
@@ -47,7 +47,7 @@ export function weatherView({ state, nifty, sma50, sma200, vix }: WeatherInput):
       ].filter(Boolean).join(" and ");
       const calm = !nervous && v ? ` (${v} is calm)` : "";
       const reason = why ? why[0].toUpperCase() + why.slice(1) : "The market is falling or nervous";
-      return { state, label: "Stormy", sentence: `${reason}${calm}. Strong trend signals pause until it clears.` };
+      return { state, label: "Stormy", sentence: `${reason}${calm}. Apex signals pause until it clears.` };
     }
     default:
       return { state: null, label: "Unknown", sentence: "Not enough Nifty 50 history yet to read the market." };

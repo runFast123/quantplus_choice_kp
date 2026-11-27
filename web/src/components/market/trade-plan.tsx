@@ -148,7 +148,7 @@ export function TradePlan({
             lastPrice <= plan.stop ? "border-loss/60 bg-loss-soft/30" : "border-border bg-card",
           )}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2 whitespace-nowrap">
             <div className="flex items-center gap-1.5 text-loss">
               <WarningCircleIcon size={14} aria-hidden />
               <span className="eyebrow text-loss">Stop loss</span>
@@ -205,7 +205,7 @@ export function TradePlan({
             lastPrice >= plan.t1 ? "border-gain/60 bg-gain-soft/30" : "border-border bg-card",
           )}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2 whitespace-nowrap">
             <div className="flex items-center gap-1.5 text-muted-foreground">
               <CrosshairIcon size={14} aria-hidden />
               <span className="eyebrow">Target 1</span>
@@ -262,7 +262,7 @@ export function TradePlan({
             lastPrice >= plan.t2 ? "border-gain/60 bg-gain-soft/30" : "border-border bg-card",
           )}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2 whitespace-nowrap">
             <div className="flex items-center gap-1.5 text-gain">
               <TargetIcon size={14} aria-hidden />
               <span className="eyebrow text-gain">Target 2</span>
@@ -319,7 +319,7 @@ export function TradePlan({
             lastPrice >= plan.t3 ? "border-gain/60 bg-gain-soft/30" : "border-border bg-card",
           )}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2 whitespace-nowrap">
             <div className="flex items-center gap-1.5 text-gain">
               <TrendUpIcon size={14} aria-hidden />
               <span className="eyebrow text-gain">Target 3</span>

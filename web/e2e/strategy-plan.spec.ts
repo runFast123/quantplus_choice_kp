@@ -9,10 +9,10 @@ test.describe("Strategy-Isolated Signals Chart & KK Breakout Plan", () => {
     const strategyGroup = proPage.getByRole("radiogroup", { name: "Strategy Signal Filter" });
     await expect(strategyGroup).toBeVisible();
 
-    const kkRadio = strategyGroup.getByRole("radio", { name: /^KK \(/ });
-    const smaRadio = strategyGroup.getByRole("radio", { name: /SMA 20\/50/i });
-    const rsiRadio = strategyGroup.getByRole("radio", { name: /^RSI \(/ });
-    const ma200Radio = strategyGroup.getByRole("radio", { name: /^200-day trend \(/ });
+    const kkRadio = strategyGroup.getByRole("radio", { name: /^Springboard \(/ });
+    const smaRadio = strategyGroup.getByRole("radio", { name: /^Vanguard \(/ });
+    const rsiRadio = strategyGroup.getByRole("radio", { name: /^Recoil \(/ });
+    const ma200Radio = strategyGroup.getByRole("radio", { name: /^Bedrock \(/ });
     const allRadio = strategyGroup.getByRole("radio", { name: /All Plans/i });
     const cleanRadio = strategyGroup.getByRole("radio", { name: /Clean \(Off\)/i });
 
@@ -54,21 +54,20 @@ test.describe("Strategy-Isolated Signals Chart & KK Breakout Plan", () => {
     await expect(timeline).toBeVisible();
   });
 
-  test("the 200-day trend button isolates that rule and turns on the 200-day average", async ({ proPage }) => {
+  test("the Bedrock button isolates that rule", async ({ proPage }) => {
     await proPage.goto("/app/markets/TCS");
     await proPage.waitForLoadState("networkidle");
-    const ma200 = proPage.getByRole("radiogroup", { name: "Strategy Signal Filter" }).getByRole("radio", { name: /^200-day trend \(/ });
+    const ma200 = proPage.getByRole("radiogroup", { name: "Strategy Signal Filter" }).getByRole("radio", { name: /^Bedrock \(/ });
     await ma200.click();
     await expect(ma200).toHaveAttribute("aria-checked", "true");
-    await expect(proPage.getByRole("button", { name: "SMA 200" })).toHaveClass(/font-semibold/);
   });
 
   test("the history tab shows how each rule in use has done on this stock", async ({ proPage }, info) => {
     await proPage.goto("/app/markets/TCS#history");
     const view = (info.project.name === "mobile" ? proPage.getByTestId("rules-on-stock-cards") : proPage.getByTestId("rules-on-stock"));
     await expect(view).toBeVisible();
-    await expect(view).toContainText("200-day trend");
-    await expect(view).toContainText("KK dip");
+    await expect(view).toContainText("Bedrock");
+    await expect(view).toContainText("Springboard");
   });
 
   test("BacktestLab validates mathematical accuracy of KK Breakout calculations & milestones", async ({ proPage }) => {

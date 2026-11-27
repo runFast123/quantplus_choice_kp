@@ -3,7 +3,6 @@ import Link from "next/link";
 import {
   BrowserIcon,
   CheckCircleIcon,
-  CodeIcon,
   DownloadSimpleIcon,
   FileCsvIcon,
   LockIcon,
@@ -17,7 +16,6 @@ import { relative } from "@/lib/format";
 import { can, requireSession } from "@/server/session";
 import { deleteAiKey } from "./actions";
 import { AiKeyForm } from "./forms";
-import { PineScriptGeneratorPanel } from "@/components/market/pine-script-generator-panel";
 
 export const metadata: Metadata = { title: "Integrations & Extensions" };
 
@@ -37,7 +35,7 @@ export default async function IntegrationsPage() {
     <div className="flex flex-col gap-8 max-w-4xl">
       <PageHeader
         title="Integrations & Extensions"
-        description="See QuantsPulse signals on your broker's chart, add our rules to TradingView, bring in holdings from your broker, or add your own AI key."
+        description="See QuantsPulse signals on your broker's chart, bring in holdings from your broker, or add your own AI key."
       />
 
       {/* 1. Chrome extension */}
@@ -107,17 +105,6 @@ export default async function IntegrationsPage() {
               </ol>
             </details>
           </div>
-        </Panel>
-      </section>
-
-      {/* 2. TradingView Indicator Integration */}
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <CodeIcon size={20} className="text-coral-ink" aria-hidden />
-          <h2 className="display text-[22px]">TradingView indicator</h2>
-        </div>
-        <Panel title="Our signal rules as a TradingView script (Pine v6)">
-          <PineScriptGeneratorPanel initialSymbol="NIFTY" />
         </Panel>
       </section>
 

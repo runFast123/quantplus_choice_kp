@@ -21,7 +21,7 @@ import {
 import { date, isoDaysAgo, price, strategyLabel } from "@/lib/format";
 import { markerFromSignal, signalAction, tradeFor, type SignalAction } from "@/lib/signal-trade";
 import { DIP_EXIT, dipStatus, dipTestedSentence, isDipRule } from "@/lib/dip-rules";
-import { hasSuperTrendExit } from "@/lib/rules";
+import { hasSuperTrendExit, keyOfSlug, slugOf } from "@/lib/rules";
 import {
   isTrendRule,
   MA200_TREND_TESTED as MA200,
@@ -71,58 +71,58 @@ type TradeRow = { strategy: string; side: "long" | "short"; trades: number; made
 const STRATEGIES: { key: string; title: string; short: string; rule: string; reads: string; tested?: string }[] = [
   {
     key: "strong_trend",
-    short: "A new 52-week high on heavy volume, in a sunny market.",
-    title: "Strong trend",
-    rule: "Buy when a stock closes at a new 52-week high on at least twice its usual volume, above its 50-day average, while the market is sunny (rising and calm).",
-    reads: `Follows strong stocks. Safety stop 4× the stock's normal daily move below the price; review after 60 trading sessions. No fixed target.`,
+    title: "Apex",
+    short: "Strength breaking out to new ground, in a healthy market.",
+    rule: "Follows strong stocks as they break out, only while the market is healthy.",
+    reads: "Safety stop below the price; review after 60 trading sessions. No fixed target.",
     tested: `Tested on past prices (${TESTED.period}, ${TESTED.trades.toLocaleString("en-IN")} trades): ${TESTED.madeMoneyPct} in 100 made money after costs, the average trade ${TESTED.avgTradePct > 0 ? "+" : ""}${TESTED.avgTradePct}% (winners about +${TESTED.avgWinPct}%, losers about ${TESTED.avgLossPct}%). ${TESTED.recent.period}: ${TESTED.recent.madeMoneyPct} in 100, +${TESTED.recent.avgTradePct}%.`,
   },
   {
     key: "sma_trend",
-    short: "The 20-day average crosses above the 50-day, in a market leader.",
-    title: "SMA 20/50 trend",
-    rule: "Buy when the 20-day average price rises above the 50-day average in a market leader: a stock whose 6-month return is in the top 30% of the 500 largest companies.",
-    reads: "Follows a turn up in a strong stock. Safety stop 4× the stock's normal daily move below the price; review after 60 trading sessions.",
-    tested: `Tested on past prices (${SMA.period}, ${SMA.trades.toLocaleString("en-IN")} trades): ${SMA.madeMoneyPct} in 100 made money after costs, the average trade +${SMA.avgTradePct}% (winners about +${SMA.avgWinPct}%, losers about ${SMA.avgLossPct}%). ${SMA.recent.period}: ${SMA.recent.madeMoneyPct} in 100, +${SMA.recent.avgTradePct}%. The old cross-in, cross-out rule: ${SMA.before.madeMoneyPct} in 100 (${SMA.before.recentMadeMoneyPct} in 2024–26).`,
+    title: "Vanguard",
+    short: "A market leader's trend turning up.",
+    rule: "Follows a turn up in the market's strongest stocks.",
+    reads: "Safety stop below the price; review after 60 trading sessions.",
+    tested: `Tested on past prices (${SMA.period}, ${SMA.trades.toLocaleString("en-IN")} trades): ${SMA.madeMoneyPct} in 100 made money after costs, the average trade +${SMA.avgTradePct}% (winners about +${SMA.avgWinPct}%, losers about ${SMA.avgLossPct}%). ${SMA.recent.period}: ${SMA.recent.madeMoneyPct} in 100, +${SMA.recent.avgTradePct}%. The classic rule it replaced: ${SMA.before.madeMoneyPct} in 100 (${SMA.before.recentMadeMoneyPct} in 2024–26).`,
   },
   {
     key: "ma200_trend",
-    short: "Above a flat or rising 200-day average, climbing steadily.",
-    title: "200-day trend",
-    rule: "Buy when a stock is above its 200-day average, that average is flat or rising (measured with a straight regression line through its last 100 days), and the price has climbed fairly steadily over the last 100 days.",
-    reads: "Follows a stock whose long-term trend has turned up. Safety stop 4× the stock's normal daily move below the price; review after 60 trading sessions.",
-    tested: `Tested on past prices (${MA200.period}, ${MA200.trades.toLocaleString("en-IN")} trades): ${MA200.madeMoneyPct} in 100 made money after costs, the average trade +${MA200.avgTradePct}% (winners about +${MA200.avgWinPct}%, losers about ${MA200.avgLossPct}%). ${MA200.recent.period}: ${MA200.recent.madeMoneyPct} in 100, +${MA200.recent.avgTradePct}%; buying on a random day above the 200-day average: ${MA200.random.recentMadeMoneyPct} in 100, +${MA200.random.recentAvgTradePct}%.`,
+    title: "Bedrock",
+    short: "A long, steady uptrend that has just been confirmed.",
+    rule: "Follows a stock whose long-term trend has turned up and is climbing steadily.",
+    reads: "Safety stop below the price; review after 60 trading sessions.",
+    tested: `Tested on past prices (${MA200.period}, ${MA200.trades.toLocaleString("en-IN")} trades): ${MA200.madeMoneyPct} in 100 made money after costs, the average trade +${MA200.avgTradePct}% (winners about +${MA200.avgWinPct}%, losers about ${MA200.avgLossPct}%). ${MA200.recent.period}: ${MA200.recent.madeMoneyPct} in 100, +${MA200.recent.avgTradePct}%; a random buy in the same kind of trend: ${MA200.random.recentMadeMoneyPct} in 100, +${MA200.random.recentAvgTradePct}%.`,
   },
   {
     key: "secular_trend",
+    title: "Phoenix",
     short: "A deep, long slump starting to turn up.",
-    title: "Secular trend",
-    rule: "Buy when Secular trend (Pring's Special K: twelve smoothed price changes from two weeks to two years) crosses above its signal line (its 50-day average, averaged again over 50 days) while it is flat or rising and still below −150: a deep, long slump starting to turn up.",
-    reads: "Few signals: it waits for a long fall. Safety stop 4× the stock's normal daily move below the price; review after 60 trading sessions.",
-    tested: `Tested on past prices (${SEC.period}, ${SEC.trades} trades, most of them in the 2020 rebound): ${SEC.madeMoneyPct} in 100 made money after costs, the average trade +${SEC.avgTradePct}% (winners about +${SEC.avgWinPct}%, losers about ${SEC.avgLossPct}%). ${SEC.recent.period}: ${SEC.recent.trades} trades, ${SEC.recent.madeMoneyPct} in 100, +${SEC.recent.avgTradePct}%; buying on a random day below −150: ${SEC.random.recentMadeMoneyPct} in 100, ${SEC.random.recentAvgTradePct}%.`,
+    rule: "Waits for a stock that has fallen for a long time to start turning up. Few signals.",
+    reads: "Safety stop below the price; review after 60 trading sessions.",
+    tested: `Tested on past prices (${SEC.period}, ${SEC.trades} trades, most of them in the 2020 rebound): ${SEC.madeMoneyPct} in 100 made money after costs, the average trade +${SEC.avgTradePct}% (winners about +${SEC.avgWinPct}%, losers about ${SEC.avgLossPct}%). ${SEC.recent.period}: ${SEC.recent.trades} trades, ${SEC.recent.madeMoneyPct} in 100, +${SEC.recent.avgTradePct}%; a random buy in the same kind of slump: ${SEC.random.recentMadeMoneyPct} in 100, ${SEC.random.recentAvgTradePct}%.`,
   },
   {
     key: "supertrend_breakout",
-    short: "SuperTrend turns up while the long-term trend rises.",
-    title: "SuperTrend breakout",
-    rule: "Buy when SuperTrend (10 days, 3×) turns up while the 195-day average is rising (its 25-day regression line slopes up), and a later close goes above that day's high before SuperTrend turns down again. Bought at the next open.",
-    reads: "Rides a trend until SuperTrend turns down, then sells at the next open. No safety stop and no time limit, so a trade can fall a long way before it sells. Trades last about 33 sessions in the middle.",
-    tested: `Tested on past prices (${STB.period}, ${STB.trades.toLocaleString("en-IN")} trades): ${STB.madeMoneyPct} in 100 made money after costs, the average trade +${STB.avgTradePct}% (winners about +${STB.avgWinPct}%, losers about ${STB.avgLossPct}%): a few big winners pay for many small losses. ${STB.recent.period}: ${STB.recent.trades.toLocaleString("en-IN")} trades, ${STB.recent.madeMoneyPct} in 100, +${STB.recent.avgTradePct}%; buying on a random day with SuperTrend up, sold the same way: ${STB.random.recentMadeMoneyPct} in 100, +${STB.random.recentAvgTradePct}%. It did not pass the check the other rules passed; it is included with this record.`,
+    title: "Voyager",
+    short: "A fresh trend in a rising market, ridden until it turns.",
+    rule: "Buys a fresh trend while the long-term market for the stock is rising.",
+    reads: "Rides the trend until it turns down, then sells at the next open. No safety stop and no time limit, so a trade can fall a long way before it sells.",
+    tested: `Tested on past prices (${STB.period}, ${STB.trades.toLocaleString("en-IN")} trades): ${STB.madeMoneyPct} in 100 made money after costs, the average trade +${STB.avgTradePct}% (winners about +${STB.avgWinPct}%, losers about ${STB.avgLossPct}%): a few big winners pay for many small losses. ${STB.recent.period}: ${STB.recent.trades.toLocaleString("en-IN")} trades, ${STB.recent.madeMoneyPct} in 100, +${STB.recent.avgTradePct}%; a random buy in the same kind of trend: ${STB.random.recentMadeMoneyPct} in 100, +${STB.random.recentAvgTradePct}%.`,
   },
   {
     key: "rsi_dip",
-    short: "A sharp one- or two-day dip in a rising stock.",
-    title: "RSI dip",
-    rule: "When a stock above its 200-day average drops sharply for a day or two (2-day RSI under 10), buy the next day only if it dips one normal day's move lower.",
-    reads: `Buys a short dip in a rising stock and ${DIP_EXIT.toLowerCase()}. Safety stop 5× the normal daily move under the buy price.`,
+    title: "Recoil",
+    short: "A sharp, short pullback in a rising stock.",
+    rule: "Buys a sharp pullback in a rising stock, only if it dips a little further the next day.",
+    reads: `${DIP_EXIT}. Safety stop under the buy price.`,
     tested: dipTestedSentence("rsi_dip"),
   },
   {
     key: "kk_dip",
-    short: "A push under the 20-day low in a rising stock.",
-    title: "KK dip",
-    rule: "When a stock above its 200-day average pushes at least 1% under its 20-day low, buy the next day only if it dips one normal day's move lower.",
-    reads: `Buys a deeper dip in a rising stock and ${DIP_EXIT.toLowerCase()}. Often fires with RSI dip on the same stock.`,
+    title: "Springboard",
+    short: "A deeper pullback in a rising stock.",
+    rule: "Buys a deeper pullback in a rising stock, only if it dips a little further the next day.",
+    reads: `${DIP_EXIT}. Often fires with Recoil on the same stock.`,
     tested: dipTestedSentence("kk_dip"),
   },
 ];
@@ -148,13 +148,13 @@ const ACTION_LABEL: Record<SignalAction, string> = { buy: "BUY", exit: "EXIT", s
 const CHECKS: { rule: CheckRule; title: string; what: string }[] = [
   {
     rule: "rsi_dip",
-    title: "RSI dip check",
-    what: "Scores each RSI dip on 25 numbers known at its close (the stock's trend, swings and volume, and the market) against how past dips like it turned out, and tags those that score like the best third of past dips.",
+    title: "Recoil check",
+    what: "Scores each Recoil signal on 25 facts known at its close against how past ones like it turned out, and tags those that score like the best third.",
   },
   {
     rule: "strong_trend",
-    title: "Strong trend check",
-    what: "Tags a Strong trend buy when the rule's last 30 finished trades in the same market weather lost money over their first 20 sessions.",
+    title: "Apex check",
+    what: "Tags an Apex buy when the rule's last 30 finished trades in the same market weather lost money over their first 20 sessions.",
   },
 ];
 
@@ -179,9 +179,7 @@ export default async function SignalsPage({
   const sp = await searchParams;
   const scope = sp.scope === "all" ? "all" : "mine";
   const strategy =
-    typeof sp.strategy === "string" && ORDER.includes(sp.strategy)
-      ? sp.strategy
-      : "";
+    typeof sp.strategy === "string" ? (keyOfSlug(sp.strategy) ?? (ORDER.includes(sp.strategy) ? sp.strategy : "")) : "";
   const statusFilter = typeof sp.status === "string" && ["open", "closed"].includes(sp.status) ? sp.status : "";
   // Which rules the list shows: the ones in use (default), the old ones they replaced, or both.
   const rules = typeof sp.rules === "string" && ["old", "all"].includes(sp.rules) ? sp.rules : "";
@@ -299,11 +297,11 @@ export default async function SignalsPage({
         evaluation: null,
         own: {
           stop: null,
-          stopTitle: "No safety stop: the rule sells only when SuperTrend turns down",
+          stopTitle: "No safety stop: the rule sells only when its trend turns down",
           status: { label: "Open", tone: "neutral" as const },
-          next: "Sells when SuperTrend turns down",
+          next: "Sells when its trend turns down",
           nextSub: "at the next open",
-          nextTitle: "No target and no time limit: sold at the next open after the first close that turns SuperTrend down",
+          nextTitle: "No target and no time limit: sold at the next open after its trend turns down",
         },
       };
     }
@@ -316,7 +314,7 @@ export default async function SignalsPage({
         evaluation: null,
         own: {
           stop,
-          stopTitle: "Safety stop: 4× the stock's normal daily move below the signal close",
+          stopTitle: "Safety stop below the signal price",
           status: strongTrendStatus(stop, last),
           next: `Review ~${date(reviewDate(sg.generated_at).toISOString())}`,
           nextSub: "after 60 sessions",
@@ -331,7 +329,7 @@ export default async function SignalsPage({
         evaluation: null,
         own: {
           stop,
-          stopTitle: "Safety stop: 5× the stock's normal daily move under the buy price",
+          stopTitle: "Safety stop under the buy price",
           status: dipStatus(stop, last),
           next: "Sell on the bounce",
           nextSub: "within 10 sessions",
@@ -373,7 +371,7 @@ export default async function SignalsPage({
   const link = (patch: Record<string, string>, hash = "all") => {
     const p = new URLSearchParams({
       scope,
-      ...(strategy ? { strategy } : {}),
+      ...(strategy ? { strategy: slugOf(strategy) } : {}),
       ...(statusFilter ? { status: statusFilter } : {}),
       ...(rules ? { rules } : {}),
       ...patch,
@@ -423,7 +421,7 @@ export default async function SignalsPage({
                   </div>
                   {own ? (
                     <p className="mt-auto flex justify-between gap-2 border-t border-border pt-2 text-[11.5px] text-muted-foreground">
-                      <span title={own.stopTitle}>
+                      <span title={own.stopTitle} className="shrink-0 whitespace-nowrap">
                         {own.stop != null ? (
                           <>
                             Stop <span className="num text-loss">₹{price(own.stop)}</span>
@@ -432,7 +430,7 @@ export default async function SignalsPage({
                           "No safety stop"
                         )}
                       </span>
-                      <span title={own.nextTitle}>
+                      <span title={own.nextTitle} className="text-right">
                         {own.next} <span className="text-muted-foreground/80">{own.nextSub}</span>
                       </span>
                     </p>
@@ -736,7 +734,7 @@ export default async function SignalsPage({
                   <p className="mt-1">{st.tested}</p>
                 </details>
               ) : null}
-              <Link prefetch={false} href={link({ strategy: st.key, rules: "" })} className="mt-auto text-[12.5px] font-medium hover:underline">
+              <Link prefetch={false} href={link({ strategy: slugOf(st.key), rules: "" })} className="mt-auto text-[12.5px] font-medium hover:underline">
                 See its signals →
               </Link>
             </article>
@@ -748,9 +746,9 @@ export default async function SignalsPage({
         <InfoTip label="How the rules are checked">
           Each rule&apos;s last 40 finished trades are compared with how it did in testing, and every losing trade is sorted by what
           went wrong. A rule that drifts outside its normal range is flagged for review, because a short bad run is usually just
-          noise. RSI dip, KK dip and SMA 20/50 trend replaced the old RSI reversal, KK breakout and SMA 20/50 cross rules, whose
-          signals stay under &ldquo;Old rules&rdquo;. 200-day trend, Secular trend (9 Nov 2026) and SuperTrend breakout (18 Nov 2026)
-          were added in November 2026; their records here start with the stored prices.
+          noise. Recoil, Springboard and Vanguard replaced three classic indicator rules, whose signals stay under &ldquo;Old
+          rules&rdquo;. Bedrock, Phoenix (9 Nov 2026) and Voyager (18 Nov 2026) were added in November 2026; their records here
+          start with the stored prices.
         </InfoTip>
       </p>
     </div>

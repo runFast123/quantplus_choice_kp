@@ -4,7 +4,7 @@ import { reviewDate, STRONG_TREND_TESTED, strongTrendStatus, weatherView } from 
 import { ruleSentence } from "./signal-trade";
 import { defaultHorizon } from "./trade-odds";
 
-test("weather: each state says whether Strong trend is on, and why", () => {
+test("weather: each state says whether Apex is on, and why", () => {
   const sunny = weatherView({ state: "sunny", nifty: 110, sma50: 105, sma200: 100, vix: 13.2 });
   assert.match(sunny.sentence, /signals are on/);
   assert.match(sunny.sentence, /VIX 13\.2/);
@@ -28,8 +28,8 @@ test("review: about 87 calendar days (60 sessions) after the signal", () => {
   assert.equal(reviewDate("2026-01-01T10:25:00Z").toISOString().slice(0, 10), "2026-03-29");
 });
 
-test("rule sentences and the odds horizon know Strong trend", () => {
-  assert.match(ruleSentence("strong_trend", "buy"), /52-week high/);
+test("rule sentences and the odds horizon know Apex", () => {
+  assert.match(ruleSentence("strong_trend", "buy"), /^Apex: /);
   assert.match(ruleSentence("strong_trend", "exit", "STOP_HIT"), /safety stop/);
   assert.match(ruleSentence("strong_trend", "exit", "REVIEW_60"), /60 trading sessions/);
   assert.equal(defaultHorizon("strong_trend"), 20);
@@ -42,12 +42,12 @@ test("tested record: internally consistent", () => {
   assert.ok(t.higher20Pct > t.randomHigher20Pct);
 });
 
-test("SMA 20/50 trend: same plan as Strong trend, a leader's cross, better than the old cross", async () => {
+test("Vanguard: same plan as Apex, a leader's cross, better than the old cross", async () => {
   const { isTrendRule, SMA_TREND_TESTED } = await import("./strong-trend");
   const { strategyLabel } = await import("./format");
   assert.ok(isTrendRule("sma_trend") && isTrendRule("strong_trend") && isTrendRule("ma200_trend") && !isTrendRule("sma_20_50_cross"));
-  assert.equal(strategyLabel.sma_trend, "SMA 20/50 trend");
-  assert.equal(strategyLabel.sma_20_50_cross, "SMA 20/50 cross (old rule)");
+  assert.equal(strategyLabel.sma_trend, "Vanguard");
+  assert.equal(strategyLabel.sma_20_50_cross, "Classic crossover (old rule)");
   assert.match(ruleSentence("sma_trend", "buy"), /market leader/);
   assert.match(ruleSentence("sma_trend", "exit", "REVIEW_60"), /60 trading sessions/);
   assert.equal(defaultHorizon("sma_trend"), 20);
@@ -55,12 +55,12 @@ test("SMA 20/50 trend: same plan as Strong trend, a leader's cross, better than 
   assert.ok(SMA_TREND_TESTED.recent.madeMoneyPct > SMA_TREND_TESTED.before.recentMadeMoneyPct);
 });
 
-test("200-day trend: same plan as the trend rules, its own sentence, and tested against random days", async () => {
+test("Bedrock: same plan as the trend rules, its own sentence, and tested against random days", async () => {
   const { MA200_TREND_TESTED: t } = await import("./strong-trend");
   const { strategyLabel, signalDisplayName } = await import("./format");
-  assert.equal(strategyLabel.ma200_trend, "200-day trend");
-  assert.equal(signalDisplayName("ma200_trend", "exit"), "200-day trend exit");
-  assert.match(ruleSentence("ma200_trend", "buy"), /200-day average.*regression line.*flat or rising/);
+  assert.equal(strategyLabel.ma200_trend, "Bedrock");
+  assert.equal(signalDisplayName("ma200_trend", "exit"), "Bedrock exit");
+  assert.match(ruleSentence("ma200_trend", "buy"), /^Bedrock: /);
   assert.match(ruleSentence("ma200_trend", "exit", "STOP_HIT"), /safety stop/);
   assert.equal(defaultHorizon("ma200_trend"), 20);
   assert.ok(t.trades > 1000 && t.madeMoneyPct > 0 && t.madeMoneyPct < 100 && t.avgWinPct > 0 && t.avgLossPct < 0);

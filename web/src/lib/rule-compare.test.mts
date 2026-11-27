@@ -41,7 +41,7 @@ const trade = (o: Partial<RuleTrade> = {}): RuleTrade => ({
   exit_price: 1180,
   exit_entry_fill: 900,
   result: "REVIEW_60",
-  exit_label: "SMA 20/50 trend: 60-session review",
+  exit_label: "Vanguard: 60-session review",
   ...o,
 });
 const last = new Map([["HDFCBANK", { price: 1188, day: "2026-11-06" }]]);
@@ -73,7 +73,7 @@ test("the owner's example: the rule bought earlier and lower, and its whole trad
   assert.equal(m.ruleReason, "60-session review");
   assert.equal(m.yourStatus, "held");
   assert.deepEqual(c.summary.perRule[0], {
-    strategy: "sma_trend", ruleName: "SMA 20/50 trend", buys: 1, paidLess: 1, paidMore: 0,
+    strategy: "sma_trend", ruleName: "Vanguard", buys: 1, paidLess: 1, paidMore: 0,
     ruleGain: 3382.22, yourGain: 860, priced: 1, ruleBetter: 1, ruleWorse: 0,
   });
 });
@@ -155,10 +155,10 @@ test("a stock with no last price: your side is unknown, so no 'made more' is cla
 });
 
 test("reasons and CSV", () => {
-  assert.equal(reasonOf({ exit_label: "KK dip: sold on the bounce", result: "BOUNCE" }), "sold on the bounce");
+  assert.equal(reasonOf({ exit_label: "Springboard: sold on the bounce", result: "BOUNCE" }), "sold on the bounce");
   assert.equal(reasonOf({ exit_label: null, result: "REVIEW_60" }), "60-session review");
   const csv = comparisonCsv(run());
   const [head, row] = csv.trim().split("\n");
   assert.ok(head.startsWith("type,symbol,rule,your_date"));
-  assert.ok(row.startsWith("buy,HDFCBANK,SMA 20/50 trend,2026-03-12,10,1100,2026-02-20,900,2026-05-15,1180,60-session review,false,2000,3382.22,860,2522.22"));
+  assert.ok(row.startsWith("buy,HDFCBANK,Vanguard,2026-03-12,10,1100,2026-02-20,900,2026-05-15,1180,60-session review,false,2000,3382.22,860,2522.22"));
 });

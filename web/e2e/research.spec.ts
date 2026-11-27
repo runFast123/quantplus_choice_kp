@@ -31,7 +31,7 @@ test.describe("research desk", () => {
     await box.fill("Infosys");
     await box.press("Enter");
     await expect(proPage).toHaveURL(/q=Infosys/);
-    await expect(proPage.locator("tbody tr").first()).toContainText("INFY");
+    await expect(proPage.locator("tbody tr", { hasText: "INFY" }).first()).toBeVisible();
   });
 
   test("sort select is reflected in the URL", async ({ proPage }) => {

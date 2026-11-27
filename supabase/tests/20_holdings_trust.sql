@@ -99,7 +99,7 @@ select qp_t20.check((select quantity = 20 from public.holdings where user_id = '
 -- Exit messages
 select qp_t20.check((select count(*) = 1 from public.notifications n join sig s on s.id::text = n.data ->> 'signal_id'
                      where n.user_id = '20202020-0000-4000-8000-00000000000a' and s.strategy = 'sma_trend'
-                       and n.title = 'SMA 20/50 trend closed its trade in TCS'
+                       and n.title = 'Vanguard closed its trade in TCS'
                        and n.body = 'Its safety stop was hit at ₹3,500.00. This is the rule''s own research trade, not advice. Your holding is unchanged.'),
                     'exit: names the rule, the reason, and that the holding is unchanged');
 select qp_t20.check((select count(*) = 0 from public.notifications n join sig s on s.id::text = n.data ->> 'signal_id'
@@ -107,7 +107,7 @@ select qp_t20.check((select count(*) = 0 from public.notifications n join sig s 
                     'exit: dip rules are off by default');
 select qp_t20.check((select count(*) = 1 from public.notifications n join sig s on s.id::text = n.data ->> 'signal_id'
                      where n.user_id = '20202020-0000-4000-8000-00000000000b' and s.strategy = 'kk_dip'
-                       and n.title = 'KK dip closed its trade in TCS' and n.body like 'It sold on the bounce at ₹3,510.00.%')
+                       and n.title = 'Springboard closed its trade in TCS' and n.body like 'It sold on the bounce at ₹3,510.00.%')
                 and (select count(*) = 0 from public.notifications n join sig s on s.id::text = n.data ->> 'signal_id'
                      where n.user_id = '20202020-0000-4000-8000-00000000000b' and s.strategy = 'sma_trend'),
                     'exit: a person''s own choice of rules is followed');

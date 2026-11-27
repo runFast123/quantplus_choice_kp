@@ -8,11 +8,11 @@ test.describe("signal checks @mobile", () => {
   test("the panel shows both checks, their record and the wrong years", async ({ proPage }, info) => {
     await proPage.goto("/app/signals?scope=all#record");
     await expect(proPage.getByRole("heading", { name: "Signal checks" })).toBeVisible();
-    const rsi = proPage.getByRole("region", { name: "RSI dip check" });
-    const trend = proPage.getByRole("region", { name: "Strong trend check" });
+    const rsi = proPage.getByRole("region", { name: "Recoil check" });
+    const trend = proPage.getByRole("region", { name: "Apex check" });
     await expect(rsi).toContainText("Stronger dip");
-    await expect(rsi).toContainText(/Since 2023, RSI dips tagged stronger made money \d+ times in 100/);
-    await expect(rsi).toContainText(/In 2025 the \d+ tagged dips made money only/);
+    await expect(rsi).toContainText(/Since 2023, Recoil signals tagged stronger made money \d+ times in 100/);
+    await expect(rsi).toContainText(/In 2025 the \d+ tagged signals made money only/);
     await expect(rsi).toContainText(/On this site/);
     await expect(trend).toContainText("Weak lately");
     await expect(trend).toContainText(/9 of 18 months/);

@@ -137,28 +137,28 @@ export function signedInt(n: number): string {
 }
 
 export const strategyLabel: Record<string, string> = {
-  sma_20_50_cross: "SMA 20/50 cross (old rule)",
-  sma_trend: "SMA 20/50 trend",
-  ma200_trend: "200-day trend",
-  secular_trend: "Secular trend",
-  supertrend_breakout: "SuperTrend breakout",
-  rsi_reversal: "RSI reversal (old rule)",
-  kk_breakout: "KK breakout (old rule)",
-  strong_trend: "Strong trend",
-  rsi_dip: "RSI dip",
-  kk_dip: "KK dip",
+  sma_20_50_cross: "Classic crossover (old rule)",
+  sma_trend: "Vanguard",
+  ma200_trend: "Bedrock",
+  secular_trend: "Phoenix",
+  supertrend_breakout: "Voyager",
+  rsi_reversal: "Classic bounce (old rule)",
+  kk_breakout: "Classic breakout (old rule)",
+  strong_trend: "Apex",
+  rsi_dip: "Recoil",
+  kk_dip: "Springboard",
 };
 
 /** Direction-aware strategy name: e.g. "SMA Golden Cross" (buy) vs "SMA Death Cross" (exit). */
 export function signalDisplayName(strategy: string, kind: "buy" | "exit"): string {
   if (strategy === "sma_20_50_cross") {
-    return kind === "buy" ? "SMA Golden Cross" : "SMA Death Cross";
+    return kind === "buy" ? "Classic crossover buy" : "Classic crossover exit";
   }
   if (strategy === "rsi_reversal") {
-    return kind === "buy" ? "RSI Oversold Bounce" : "RSI Overbought Pullback";
+    return kind === "buy" ? "Classic bounce buy" : "Classic bounce exit";
   }
   if (strategy === "kk_breakout") {
-    return kind === "buy" ? "KK 20d Breakout Buy" : "KK 20d Breakdown Sell";
+    return kind === "buy" ? "Classic breakout buy" : "Classic breakdown sell";
   }
   if (
     strategy === "strong_trend" ||

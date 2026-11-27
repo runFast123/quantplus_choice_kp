@@ -5,6 +5,26 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Changed — brand names for the rules; "Am I too late?" shows why our signals (ADR-067, ADR-068, migration 66, 27 Nov 2026)
+- Why: the owner asked that members never learn the technique behind a signal, and that the meter show why following
+  our signals beats a normal indicator on another platform.
+- Names: Apex, Vanguard, Bedrock, Phoenix, Voyager, Recoil, Springboard (old rules: "Classic … (old rule)") in
+  `lib/rules.ts`, `lib/format.ts`, chart chips and markers, Signals page, Dry Run, settings, exit messages and research
+  notes (migration 66 `private.rule_label`). Descriptions say what each rule is for, not how; `?strategy=` links use the
+  brand slug; stored payload labels are no longer shown for live rules (`markerFromSignal`).
+- Removed for members: the Pine script export (chart button, Integrations section) and Bedrock's regression line on the
+  chart; `lib/pine-script.ts` is kept.
+- "Am I too late?": the stage in one line, "Not by itself" with the tested reason, and what ₹10 lakh became following our
+  trend signals against a 20/50 crossover, an RSI-30 bounce, a golden cross and the Nifty 50 (`SAME_MONEY` in
+  `lib/head-start.ts`, from `research/strategies/portfolio_plain.py`; `head_start_plain.py` kept as the per-trade check
+  that did not pass).
+- Tests: unit, DB (16, 20, 24, 31) and e2e specs updated for the names; `chart-trade-view` checks no code is offered.
+
+### Changed — small polish (27 Nov 2026)
+- `SectionTabs`: one underline slides to the chosen tab (200 ms ease-out, none with reduced motion; the tab draws its own
+  until measured). Trade-plan card headers no longer wrap ("Target / 1 / Hit"); fresh-buy cards keep the stop on one
+  line. 3D tilt, glow and glass ideas from 21st.dev were left out: MASTER.md rules them out.
+
 ### Changed — shorter pages: explanations behind an "i" (27 Nov 2026)
 - Why: the owner found the signed-in app too wordy (sub-headings, footnotes and sentences under every title) and asked
   for a clean, few-words interface with instructions in a hover "i".

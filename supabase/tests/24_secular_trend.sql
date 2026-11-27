@@ -69,7 +69,7 @@ select qp_t24.check((select entry_day = (qp_t24.day(895) at time zone 'Asia/Kolk
                     'rule_trades: its trade, entry to exit (your trades next to the rules)');
 select qp_t24.check((select count(*) = 1 and bool_and(result_pct > 0) from public.signal_trades where symbol = 'QPSK1' and strategy = 'secular_trend'),
                     'signal_trades: its result, for rule health');
-select qp_t24.check(private.rule_label('secular_trend') = 'Secular trend', 'its name');
+select qp_t24.check(private.rule_label('secular_trend') = 'Phoenix', 'its name');
 select qp_t24.check((select made_pct = 52.9 and trades = 450 from public.rule_expectations where strategy = 'secular_trend'),
                     'its tested record is the yardstick for rule health');
 select qp_t24.check((select pg_get_constraintdef(oid) like '%secular_trend%' from pg_constraint

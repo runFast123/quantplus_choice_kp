@@ -46,8 +46,8 @@ test("tested record: totals match the research and the line says where the tag w
   assert.equal(Math.round(trend.rest.made), 57);
 
   const r = standingLine("rsi_dip", CHECK_TESTED.rsi_dip.years);
-  assert.match(r, /^Since 2023, RSI dips tagged stronger made money 80 times in 100 \(205 signals\) vs 59 for the rest\./);
-  assert.match(r, /In 2025 the 6 tagged dips made money only 50 times in 100, below the 57 of the rest\./);
+  assert.match(r, /^Since 2023, Recoil signals tagged stronger made money 80 times in 100 \(205 signals\) vs 59 for the rest\./);
+  assert.match(r, /In 2025 the 6 tagged signals made money only 50 times in 100, below the 57 of the rest\./);
   assert.doesNotMatch(r, /In 2024/);
   const t = standingLine("strong_trend", CHECK_TESTED.strong_trend.years);
   assert.match(t, /tagged weak made money 40 times in 100 \(427 signals\) vs 57 for the rest\./);

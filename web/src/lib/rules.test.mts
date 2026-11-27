@@ -27,11 +27,11 @@ test("old rules are history with their own tags; unknown keys never pass as a ru
   for (const o of OLD_RULES) {
     assert.ok(isOldRule(o.key) && !isRule(o.key) && !isTrendRule(o.key));
     assert.match(strategyLabel[o.key], /\(old rule\)/);
-    assert.match(ruleTag(o.key), /·old$/);
+    assert.equal(ruleTag(o.key), "OLD");
   }
-  assert.equal(ruleTag("ma200_trend"), "200D");
-  assert.equal(ruleTag("secular_trend"), "SEC");
-  assert.equal(ruleTag("supertrend_breakout"), "ST");
+  assert.equal(ruleTag("ma200_trend"), "BDR");
+  assert.equal(ruleTag("secular_trend"), "PHX");
+  assert.equal(ruleTag("supertrend_breakout"), "VOY");
   assert.equal(ruleTag("something_else"), "Signal");
   assert.equal(ruleOf("nope"), undefined);
   assert.ok(!isRule(null) && !isTrendRule(undefined));
@@ -45,6 +45,6 @@ test("holders hear from the first three trend rules by default, as notification_
   const now = readFileSync(new URL("../../../supabase/migrations/20261001000062_supertrend_breakout.sql", import.meta.url), "utf8");
   const allowed = now.match(/check \(exit_rules <@ array\[([^\]]+)\]\)/)?.[1] ?? "";
   for (const r of RULES) assert.ok(allowed.includes(`'${r.key}'`), `${r.key} can be chosen (migration 62)`);
-  assert.ok(!DEFAULT_EXIT_RULES.includes("secular_trend"), "Secular trend is chosen, not on by default");
-  assert.ok(!DEFAULT_EXIT_RULES.includes("supertrend_breakout"), "SuperTrend breakout is chosen, not on by default");
+  assert.ok(!DEFAULT_EXIT_RULES.includes("secular_trend"), "Phoenix is chosen, not on by default");
+  assert.ok(!DEFAULT_EXIT_RULES.includes("supertrend_breakout"), "Voyager is chosen, not on by default");
 });

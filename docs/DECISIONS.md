@@ -354,6 +354,36 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-068 · "Am I too late?" answers with the stage and the same money against common indicators
+**Date** 2026-11-27 · **Status** accepted · supersedes the table part of ADR-059's meter
+- **Why:** the owner found the per-rule, per-band median table hard to read and silent on the USP: why follow a
+  QuantsPulse signal rather than a normal indicator on another platform.
+- **Research (decisions written before each run):** `research/strategies/head_start_plain.py` compared single trades
+  by stage with three textbook indicators (golden cross 50/200, 20/50 crossover, RSI-30 bounce). No claim passed: the
+  plain indicators hold far longer (median 162 / 41 / 69 sessions against our 10-60), so per-trade results are not a fair
+  test. `portfolio_plain.py` puts every signal set through the same 10-slot portfolio (₹ in 10 equal slots, each year's
+  300 most traded stocks, 0.5 % costs). The five trend rules beat all three indicators in both periods (2019-23 +48.7 %
+  a year, worst fall -24.5 %; 2024-26 +18.5 %, -23.6 %); the two dip rules alone did not, so they are not claimed.
+  Against the Nifty 50 there is no claim: in 2024-26 our worst fall was deeper (-23.6 % against -15.8 %).
+- **Decision:** the meter shows the stage in one line, the tested answer ("not by itself": for most rules the average
+  trade was higher the further the stock was above its 1-year low) and what ₹10 lakh became following our trend
+  signals and each common indicator, both periods, with the method and worst falls behind an "i".
+
+### ADR-067 · Brand names for the seven rules; members never see the technique
+**Date** 2026-11-27 · **Status** accepted
+- **Why:** the owner does not want members (or competitors) to infer the indicators behind the signals from their names
+  or descriptions.
+- **Decision:** members see Apex (strong_trend), Vanguard (sma_trend), Bedrock (ma200_trend), Phoenix (secular_trend),
+  Voyager (supertrend_breakout), Recoil (rsi_dip) and Springboard (kk_dip); the replaced rules read "Classic crossover /
+  bounce / breakout (old rule)". Names and plain reasons live in `lib/rules.ts` and `lib/format.ts`; the database names
+  in `private.rule_label` (migration 66). Descriptions, tooltips, chart labels and the trade explainer say what the rule
+  is for, never how it is computed; links use the brand slug (`?strategy=apex`). The chart no longer draws Bedrock's
+  regression line, and the Pine script export (chart button, Integrations section) is off for members because it is
+  each rule's code; `lib/pine-script.ts` stays for the owner.
+- **Kept:** internal keys in the database, API and page data (renaming them would touch every table and history row);
+  the admin console and research keep the real names. The public site's method page and blog still describe the rules:
+  a separate decision for the owner.
+
 ### ADR-066 · Choice FinX as a second source to check and repair our Yahoo prices (not the feed)
 **Date** 2026-11-27 · **Status** accepted
 - **Context:** the owner set up Choice FinX market data (broker API, `iron_Condors` engine) and asked whether it is a

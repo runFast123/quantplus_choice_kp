@@ -9,8 +9,8 @@ begin
   raise notice 'PASS [%]', p_label;
 end $$;
 
-select qp_t16.check(private.rule_label('ma200_trend') = '200-day trend' and private.rule_label('kk_dip') = 'KK dip'
-                    and private.rule_label('rsi_reversal') = 'RSI reversal (old rule)' and private.rule_label('new_rule') = 'new rule',
+select qp_t16.check(private.rule_label('ma200_trend') = 'Bedrock' and private.rule_label('kk_dip') = 'Springboard'
+                    and private.rule_label('rsi_reversal') = 'Classic bounce (old rule)' and private.rule_label('new_rule') = 'new rule',
                     'names: every rule key reads as its name, an unknown key without underscores');
 
 -- A stock with 120 rising sessions; the analytics write its quote.
@@ -37,7 +37,7 @@ select qp_t16.check((select last_signal = 'buy' and last_signal_strategy = 'ma20
 select qp_t16.check(private.refresh_last_signal(array['QPRN1']) = 0, 'last signal: re-running changes nothing');
 
 select private.refresh_research_notes(array['QPRN1']);
-select qp_t16.check((select f->>'detail' like '%(200-day trend)%'
+select qp_t16.check((select f->>'detail' like '%(Bedrock)%'
                        from public.research_notes n, jsonb_array_elements(n.factors) f
                       where n.symbol = 'QPRN1' and f->>'key' = 'signal' order by n.as_of desc limit 1),
                     'research note: the Signals line names the rule');

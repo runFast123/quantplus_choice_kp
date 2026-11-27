@@ -41,7 +41,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <line x1="250" x2="250" y1="20" y2="140" className="stroke-coral" strokeWidth="1" strokeDasharray="3 3" />
           <circle cx="250" cy="58" r="5" className="fill-coral" />
           <text x="258" y="18" className="fill-muted-foreground font-mono" fontSize="10">
-            SMA 20/50 TREND · BUY
+            VANGUARD · BUY
           </text>
         </svg>
       </aside>

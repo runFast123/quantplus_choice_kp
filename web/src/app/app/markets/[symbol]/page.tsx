@@ -22,7 +22,7 @@ import { Badge, Delta, RangeBar, ScoreBar, StanceBadge } from "@/components/ui/d
 import { Empty, Panel, PlanGate, TableWrap, td, tdNum, th, thNum, tr } from "@/components/ui/layout";
 import { date, price, priceMean, qty, rupees, signedInt, strategyLabel, volume } from "@/lib/format";
 import { DIP_EXIT, isDipRule } from "@/lib/dip-rules";
-import { RULE_KEYS, RULES, hasSuperTrendExit, isRule, ruleOf } from "@/lib/rules";
+import { RULE_KEYS, RULES, hasSuperTrendExit, ruleOf } from "@/lib/rules";
 import { isTrendRule, reviewDate } from "@/lib/strong-trend";
 import { checkKey, signalDayOf } from "@/lib/signal-checks";
 import { CheckTag } from "@/components/market/check-tag";
@@ -175,14 +175,14 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
             <InfoTip label={`About the ${strategyLabel[t.strategy]} signal`}>
               {ruleOf(t.strategy) ? `Why: ${ruleOf(t.strategy)!.why}. ` : ""}
               {hasSuperTrendExit(t.strategy)
-                ? `Bought at the next open. It sells at the next open after SuperTrend turns down${t.payload.supertrend ? ` (its line was ₹${price(Number(t.payload.supertrend))} at the signal)` : ""}. No safety stop and no time limit.`
+                ? "Bought at the next open. It sells at the next open after its trend turns down. No safety stop and no time limit."
                 : "No fixed target: in testing, holding to the review after 60 trading sessions did better than taking profit early."}
             </InfoTip>
           </p>
           <p className="num mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-muted-foreground">
             <span>Signal ₹{price(Number(t.payload.close))}</span>
             {hasSuperTrendExit(t.strategy) ? (
-              <span className="font-sans">Sells when SuperTrend turns down</span>
+              <span className="font-sans">Sells when its trend turns down</span>
             ) : (
               <>
                 <span>
@@ -249,13 +249,8 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
         ) : null}
         {q.segment !== "index" ? (
           can(s, "head_start") ? (
-            <Panel title="Am I too late?" info="How far the stock has run from its 1-year low, and what the rules' past trades did when they started from a stage like this.">
-              <HeadStart
-                lastPrice={q.last_price}
-                low={q.low_52w}
-                high={q.high_52w}
-                live={[...openTrends, ...openDips].map((x) => x.strategy).filter(isRule)}
-              />
+            <Panel title="Am I too late?" info="How far the stock has already run, and why following our signals has paid better than following the common indicators.">
+              <HeadStart lastPrice={q.last_price} low={q.low_52w} high={q.high_52w} />
             </Panel>
           ) : (
             <PlanGate feature="Am I too late?" />

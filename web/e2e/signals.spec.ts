@@ -22,23 +22,23 @@ test.describe("signals @mobile", () => {
 
     await tabs.getByRole("tab", { name: "Rules", exact: true }).click();
     await expect(proPage).toHaveURL(/#rules$/);
-    const strong = proPage.getByRole("article", { name: "Strong trend" });
-    await expect(strong).toContainText("52-week high");
+    const strong = proPage.getByRole("article", { name: "Apex" });
+    await expect(strong).toContainText("breaking out");
     await strong.getByText("Tested record").click();
     await expect(strong).toContainText("made money after costs");
-    for (const rule of ["SMA 20/50 trend", "200-day trend", "Secular trend", "SuperTrend breakout", "RSI dip", "KK dip"]) await expect(proPage.getByRole("article", { name: rule })).toBeVisible();
+    for (const rule of ["Vanguard", "Bedrock", "Phoenix", "Voyager", "Recoil", "Springboard"]) await expect(proPage.getByRole("article", { name: rule })).toBeVisible();
 
     await tabs.getByRole("tab", { name: "Track record" }).click();
     await expect(proPage.getByRole("heading", { name: "Track record" })).toBeVisible();
   });
 
   test("the Strong trend filter lists only its signals", async ({ proPage }) => {
-    await proPage.goto("/app/signals?scope=all&strategy=strong_trend#all");
+    await proPage.goto("/app/signals?scope=all&strategy=apex#all");
     const rows = proPage.locator("main").locator("tbody tr:visible, [data-testid=signal-cards] > li:visible");
     await expect(rows.first().or(proPage.getByText("No signals.", { exact: true }))).toBeVisible();
     const n = await rows.count();
     test.skip(n === 0, "No Strong trend signals stored yet.");
-    for (let i = 0; i < Math.min(n, 10); i++) await expect(rows.nth(i)).toContainText("Strong trend");
+    for (let i = 0; i < Math.min(n, 10); i++) await expect(rows.nth(i)).toContainText("Apex");
   });
 
   test("the list shows the five rules unless the old rules are asked for", async ({ proPage }) => {

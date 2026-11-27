@@ -1,4 +1,5 @@
 import { signalDisplayName } from "./format";
+import { isRule } from "./rules";
 import type { RawChartMarker } from "./trade-plan";
 import type { Signal } from "./types";
 
@@ -46,12 +47,12 @@ export const KK_RESULTS: Record<string, string> = {
 export const STRONG_TREND_RESULTS: Record<string, string> = {
   STOP_HIT: "The price fell to the safety stop.",
   REVIEW_60: "60 trading sessions passed: time to review.",
-  ST_RED: "SuperTrend turned down: sold at the next open.",
+  ST_RED: "The trend turned down: sold at the next open.",
 };
 
 // How a dip trade ended (RSI dip / KK dip, migration 35).
 export const DIP_RESULTS: Record<string, string> = {
-  BOUNCE: "It closed above its 5-day average: sold on the bounce.",
+  BOUNCE: "It bounced: sold at the close.",
   TIME_10: "No bounce within 10 sessions: sold at the close.",
   STOP_HIT: "The price fell to the safety stop.",
 };
@@ -72,36 +73,36 @@ export function ruleSentence(strategy: string, action: SignalAction, resultType?
       if (action === "buy") return "Price dipped at least 1% below its 20-day low, then traded back above that day's high within 5 sessions.";
       if (action === "sell") return "Price rose at least 1% above its 20-day high, then traded back below that day's low within 5 sessions (short).";
       const result = KK_RESULTS[resultType ?? ""];
-      return `The KK ${action === "cover" ? "short" : "long"} trade closed. ${result ?? ""}`.trim();
+      return `The classic breakout ${action === "cover" ? "short" : "long"} trade closed. ${result ?? ""}`.trim();
     }
     case "rsi_dip":
       return action === "buy"
-        ? "A sharp two-day drop (2-day RSI under 10) in a stock above its 200-day average; bought the next day only on a further dip of one normal day's move."
-        : `The RSI dip trade closed. ${DIP_RESULTS[resultType ?? ""] ?? ""}`.trim();
+        ? "Recoil: a sharp, short pullback in a rising stock, bought only if it dipped a little further the next day."
+        : `The Recoil trade closed. ${DIP_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "kk_dip":
       return action === "buy"
-        ? "The price pushed at least 1% under its 20-day low in a stock above its 200-day average; bought the next day only on a further dip of one normal day's move."
-        : `The KK dip trade closed. ${DIP_RESULTS[resultType ?? ""] ?? ""}`.trim();
+        ? "Springboard: a deeper pullback in a rising stock, bought only if it dipped a little further the next day."
+        : `The Springboard trade closed. ${DIP_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "sma_trend":
       return action === "buy"
-        ? "The 20-day average closed above the 50-day average in a market leader (6-month return in the top 30% of the 500 largest companies)."
-        : `The SMA 20/50 trend trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
+        ? "Vanguard: a market leader's trend turned up."
+        : `The Vanguard trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "ma200_trend":
       return action === "buy"
-        ? "Closed above its 200-day average while that average's regression line was flat or rising, and the last 100 days' prices leaned up in a fairly straight line."
-        : `The 200-day trend trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
+        ? "Bedrock: a long, steady uptrend was confirmed."
+        : `The Bedrock trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "secular_trend":
       return action === "buy"
-        ? "Secular trend (Pring's Special K, read against a −150 line) crossed above its signal line while flat or rising and still below −150: a deep, long slump starting to turn up."
-        : `The Secular trend trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
+        ? "Phoenix: a deep, long slump started to turn up."
+        : `The Phoenix trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "supertrend_breakout":
       return action === "buy"
-        ? "SuperTrend (10 days, 3×) turned up while the 195-day average was rising (its 25-day regression line sloping up), and a later close went above that day's high: bought at the next open. No safety stop."
-        : `The SuperTrend breakout trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
+        ? "Voyager: a fresh trend started in a rising market; bought at the next open. No safety stop."
+        : `The Voyager trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "strong_trend":
       return action === "buy"
-        ? "Closed at a new 52-week high on at least twice its usual volume, above its 50-day average, while the market was rising and calm."
-        : `The Strong trend trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
+        ? "Apex: strength broke out to new ground while the market was healthy."
+        : `The Apex trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
     default:
       return "";
   }
@@ -190,7 +191,9 @@ export function markerFromSignal(sg: Signal): RawChartMarker {
   return {
     ts: sg.generated_at,
     kind: sg.signal_type,
-    label: plainLabel((sg.payload?.label as string) || signalDisplayName(sg.strategy, sg.signal_type)),
+    label: isRule(sg.strategy)
+      ? signalDisplayName(sg.strategy, sg.signal_type)
+      : plainLabel((sg.payload?.label as string) || signalDisplayName(sg.strategy, sg.signal_type)),
     strategy: sg.strategy,
     price: Number(sg.payload.close ?? sg.payload.trigger_price ?? sg.payload.entry ?? 0) || null,
     stop: Number(sg.payload.stop ?? 0) || null,

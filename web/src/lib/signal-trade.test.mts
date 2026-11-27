@@ -74,7 +74,7 @@ describe("explainMarker", () => {
     assert.match(explainMarker(m({ ts: "x", kind: "buy", strategy: "rsi_reversal", label: "RSI" })), /climbed back above 30/);
     assert.equal(
       explainMarker(m({ ts: "x", kind: "exit", action: "cover", strategy: "kk_breakout", label: "KK Cover", resultType: "SL_HIT", realizedR: -1, pnlPct: -4 })),
-      "The KK short trade closed. The stop was hit. Result −4.00%.",
+      "The classic breakout short trade closed. The stop was hit. Result −4.00%.",
     );
   });
 });

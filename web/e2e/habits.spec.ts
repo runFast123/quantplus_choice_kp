@@ -45,9 +45,9 @@ test("Am I too late? shows the stage and the rules' tested trades", async ({ pro
   await proPage.goto(`/app/markets/${SYMBOL}`);
   await expect(proPage.getByRole("heading", { level: 2, name: "Am I too late?" })).toBeVisible();
   await expect(proPage.getByText(/above its 1-year low/).first()).toBeVisible();
-  const table = proPage.getByRole("table").filter({ hasText: "Made money" });
-  await expect(table).toContainText("Strong trend");
-  await expect(table).toContainText("RSI dip");
+  const same = proPage.getByTestId("same-money").first();
+  await expect(same).toContainText("Our trend signals");
+  await expect(same).toContainText("Golden cross");
   await proPage.getByRole("button", { name: "How this was tested" }).click();
   await expect(proPage.locator("[data-info-bubble]")).toContainText("Past results, not a forecast or advice.");
 });

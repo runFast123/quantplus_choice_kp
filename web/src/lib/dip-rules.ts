@@ -8,7 +8,7 @@ export type DipRule = "rsi_dip" | "kk_dip";
 export const isDipRule = (s: string | null | undefined): s is DipRule => s === "rsi_dip" || s === "kk_dip";
 
 /** The exit, in plain words (shown where other rules show a target). */
-export const DIP_EXIT = "Sell on the first close above the 5-day average, at most 10 sessions";
+export const DIP_EXIT = "Sell on the bounce, at most 10 sessions";
 
 /** Status of an open dip trade against its safety stop. */
 export function dipStatus(stop: number | null, last: number | null): { label: string; tone: "neutral" | "loss" } {

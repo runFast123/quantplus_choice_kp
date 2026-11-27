@@ -14,15 +14,15 @@ export const CHECK_TAG: Record<CheckRule, { label: string; title: string }> = {
   strong_trend: {
     label: "Weak lately",
     title:
-      "The last 30 finished Strong trend trades in this kind of market lost money over their first 20 sessions. " +
+      "The last 30 finished Apex trades in this kind of market lost money over their first 20 sessions. " +
       "In testing, signals tagged like this made money less often (40 in 100 vs 57), but that held in only half the " +
       "months. A research check, not advice.",
   },
   rsi_dip: {
     label: "Stronger dip",
     title:
-      "Past RSI dips that looked like this one made money more often than usual (in testing 80 in 100 vs 61 for all " +
-      "RSI dips, 2023–26), though not in 2025. A research ranking from past patterns, not advice.",
+      "Past Recoil signals that looked like this one made money more often than usual (in testing 80 in 100 vs 61 for " +
+      "all Recoil signals, 2023–26), though not in 2025. A research ranking from past patterns, not advice.",
   },
 };
 
@@ -126,12 +126,12 @@ export function standingLine(rule: CheckRule, years: CheckYear[]): string {
   );
   const head =
     rule === "rsi_dip"
-      ? `Since ${first}, RSI dips tagged stronger made money ${pct(t.tagged.made)} times in 100 (${t.tagged.n.toLocaleString("en-IN")} signals) vs ${pct(t.rest.made)} for the rest.`
-      : `Since ${first}, Strong trend signals tagged weak made money ${pct(t.tagged.made)} times in 100 (${t.tagged.n.toLocaleString("en-IN")} signals) vs ${pct(t.rest.made)} for the rest.`;
+      ? `Since ${first}, Recoil signals tagged stronger made money ${pct(t.tagged.made)} times in 100 (${t.tagged.n.toLocaleString("en-IN")} signals) vs ${pct(t.rest.made)} for the rest.`
+      : `Since ${first}, Apex signals tagged weak made money ${pct(t.tagged.made)} times in 100 (${t.tagged.n.toLocaleString("en-IN")} signals) vs ${pct(t.rest.made)} for the rest.`;
   const tail = wrong
     .map((y) =>
       rule === "rsi_dip"
-        ? ` In ${y.year} the ${y.tagged.n} tagged dips made money only ${pct(y.tagged.made)} times in 100, below the ${pct(y.rest.made)} of the rest.`
+        ? ` In ${y.year} the ${y.tagged.n} tagged signals made money only ${pct(y.tagged.made)} times in 100, below the ${pct(y.rest.made)} of the rest.`
         : ` In ${y.year} the ${y.tagged.n} tagged signals did better than the rest (${pct(y.tagged.made)} vs ${pct(y.rest.made)} in 100).`,
     )
     .join("");

@@ -100,3 +100,20 @@ export function summaryOf(rows: RuleRow[]): string {
   if (!parts.length) return "In the tested record, no rule did steadily better or worse from this stage: the two periods disagree or there were too few trades.";
   return `In the tested record, ${parts.join("; ")}.${rest ? ` For the other ${rest === 1 ? "rule" : `${rest} rules`} the two periods disagree or there were too few trades.` : ""}`;
 }
+
+/**
+ * The same ₹10 lakh through one 10-slot portfolio (research/strategies/portfolio_plain.py, 27 Nov 2026): the five trend
+ * rules against the plain indicators chart sites show, each year's 300 most traded NSE stocks, 0.5 % round-trip cost.
+ * `end` = what ₹10 lakh became (₹ lakh), `fall` = worst fall (%). The trend rules beat every plain indicator in both
+ * periods (the decision written before the run); the dip rules alone did not, so they are not claimed here.
+ */
+export const SAME_MONEY = {
+  periods: ["Jul 2019 – Dec 2023", "Jan 2024 – Oct 2026"],
+  rows: [
+    { key: "ours", name: "Our trend signals", end: [59.5, 16.2], fall: [-24.5, -23.6] },
+    { key: "cross2050", name: "20/50 average crossover", end: [21.1, 14.9], fall: [-31.4, -21.5] },
+    { key: "rsi30", name: "RSI 30 bounce", end: [19.9, 11.4], fall: [-39.1, -24.1] },
+    { key: "nifty50", name: "Nifty 50", end: [18.3, 10.6], fall: [-38.4, -15.8] },
+    { key: "golden", name: "Golden cross (50/200)", end: [15.8, 9.3], fall: [-39.2, -26.3] },
+  ],
+} as const;
