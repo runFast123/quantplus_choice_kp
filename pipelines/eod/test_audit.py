@@ -5,9 +5,35 @@ from datetime import date
 
 import pandas as pd
 
-from audit import REVIEWED_GAPS, repeats_side, revised_since, sessions_behind, spike_days, split_extra, vendor_has_history, widespread
+from audit import (REVIEWED_GAPS, matches_override, near_repair, overrides_by_day, repeats_side, revised_since, sessions_behind, spike_days,
+                   split_extra, vendor_has_history, widespread)
 
 D = date
+
+
+class RepairedDays(unittest.TestCase):
+    """Days repaired from another source (migration 65, ADR-066) are checked against their override, not Yahoo."""
+
+    ov = {"symbol": "ABB", "ts": "2025-03-18T10:00:00+00:00", "open": 5216.95, "high": 5425.0, "low": 5216.95,
+          "close": 5410.9, "volume": 508165}
+
+    def test_overrides_are_keyed_by_symbol_and_ist_day(self):
+        self.assertEqual(list(overrides_by_day([self.ov])), [("ABB", D(2025, 3, 18))])
+        self.assertEqual(overrides_by_day(None), {})
+
+    def test_a_stored_day_holding_its_override_passes_anything_else_fails(self):
+        stored = {"open": "5216.9500", "high": "5425.0000", "low": "5216.9500", "close": "5410.9000", "volume": 508165}
+        self.assertTrue(matches_override(stored, self.ov))
+        self.assertFalse(matches_override({**stored, "close": "5187.6500"}, self.ov))   # Yahoo's placeholder came back
+        self.assertFalse(matches_override({**stored, "volume": 0}, self.ov))
+
+    def test_retired_rule_signals_shortly_after_a_repaired_day_are_history(self):
+        # ICICIBANK: 18 Mar 2025 repaired; the retired RSI rule's 26 Mar 2025 exit was computed on the placeholder
+        fixed = [D(2025, 3, 18)]
+        self.assertTrue(near_repair(D(2025, 3, 26), fixed))
+        self.assertFalse(near_repair(D(2025, 3, 17), fixed))     # before the repair: prices unchanged
+        self.assertFalse(near_repair(D(2025, 6, 30), fixed))     # long after: the crossing no longer depends on it
+        self.assertFalse(near_repair(D(2025, 3, 26), []))
 
 
 class PriceGuard(unittest.TestCase):

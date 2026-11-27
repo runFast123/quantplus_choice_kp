@@ -174,6 +174,7 @@ delete from private.platform_admins where user_id = '<id>';
   export_seed.py`, then `cd supabase/scripts && npm run seed:ref` (idempotent). Cross-check on a live copy first:
   `python ../dump_live.py ../../..`, `node check_live.mjs ../../..`, `python check_live.py`.
 
+- **Repaired price bars (ADR-066):** a bar fixed from another source goes into `candle_overrides` (`python pipelines/eod/overrides.py <backup.jsonl> --basis <day the prices' split adjustment matches>`); the database then keeps it whatever Yahoo sends, rescaled by later splits. To undo a repair, remove its overrides first (`--remove`), then write the old bars back. Yahoo's flat, zero-volume placeholder bars are never stored (eod.py and eod-sync.ts).
 - **Owner strategy records (ADR-065):** to replace the stored Monthly Breakout / Cycle Analysis records with new files,
   `python research/strategies/load_owner_strategies.py --breakout <file> --portfolio <file> --dry-run` (check the
   matched and flagged stocks), then without `--dry-run`. The admin tab picks it up within an hour. These are records,

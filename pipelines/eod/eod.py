@@ -22,6 +22,9 @@ Data notes (see docs/DECISIONS.md ADR-026, ADR-027):
     notifier and research SQL assume.
   * Today's candle is skipped until 15:45 IST: before that Yahoo serves a
     partial, still-moving bar.
+  * Yahoo's flat, zero-volume placeholder bars are not stored, and days repaired
+    from another source (public.candle_overrides, ADR-066) keep the repaired
+    values whatever Yahoo sends for them (a trigger in the database).
   * Yahoo's terms allow personal, non-commercial use. A licensed feed should
     replace this for a paid product; only fetch() and universe.py touch Yahoo.
 """
@@ -120,6 +123,11 @@ def to_candles(symbol: str, frame, settled: date) -> tuple[list[Candle], list[st
             problems.append(f"{symbol} {day}: inconsistent OHLC {o}/{h}/{l}/{c}")
             continue
         vol = _num(r.get("Volume")) or 0
+        if vol == 0 and o == h == l == c:
+            # Yahoo's placeholder: a flat, zero-volume copy of the last price, for a day the stock did not trade or
+            # Yahoo has no bar for (18 Mar 2025: 467 of 488 stored bars, real sessions; ADR-066). Not a price: never
+            # stored, so it can't overwrite a real stored bar. eod-sync.ts drops the same bars.
+            continue
         out.append(Candle(symbol, day, round(o, 2), round(h, 2), round(l, 2), round(c, 2), int(vol)))
     return out, problems
 
@@ -557,6 +565,10 @@ def main(argv: list[str] | None = None) -> int:
     if replaced:
         print(f"eod: replaced the history of {len(replaced)} repaired symbol(s)")
     db.upsert("market_candles", rows, "symbol,exchange,interval,ts")
+    # Repaired bars (migration 65, ADR-066): the database stores them in place of whatever was sent for those days; a
+    # replaced history has none for the days whose Yahoo copy was a placeholder (dropped above), so put them back.
+    if replaced:
+        print(f"eod: {db.rpc('svc_restore_candle_overrides', {'p_symbols': sorted(replaced)})} repaired bar(s) restored")
     # The price guard (migration 57, ADR-053) flags days that look wrong as the candles are written; list the recent
     # ones still waiting for a review, so the run log shows them.
     try:

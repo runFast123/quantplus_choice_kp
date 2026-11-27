@@ -66,6 +66,18 @@ class ToCandles(unittest.TestCase):
     def test_empty_frame(self):
         self.assertEqual(to_candles("TCS", None, date(2026, 9, 30)), ([], ["TCS: no rows"]))
 
+    def test_flat_zero_volume_placeholder_not_stored(self):
+        # ABB, 18 Mar 2025: Yahoo's copy of the 17th's close with no volume; NSE has 5,410.90 on 508,165 shares (ADR-066)
+        f = frame([
+            ("2025-03-17", 5160.0, 5218.45, 5101.0, 5187.65, 5187.65, 276511.0),
+            ("2025-03-18", 5187.65, 5187.65, 5187.65, 5187.65, 5187.65, 0.0),
+            ("2025-03-19", 5432.6, 5512.8, 5346.75, 5475.6, 5475.6, 0.0),   # zero volume but a real range: kept
+            ("2025-03-20", 5460.7, 5460.7, 5460.7, 5460.7, 5460.7, 1200.0),  # flat but traded: kept
+        ])
+        candles, problems = to_candles("ABB", f, date(2026, 9, 30))
+        self.assertEqual(problems, [])
+        self.assertEqual([c.day for c in candles], [date(2025, 3, 17), date(2025, 3, 19), date(2025, 3, 20)])
+
 
 class Splits(unittest.TestCase):
     def test_split_or_bonus_detected(self):

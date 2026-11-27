@@ -5,6 +5,41 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Added — a guard so Yahoo can't bring repaired prices back (ADR-066, migration 65, 27 Nov 2026)
+- Why: the repair below rewrote bars Yahoo still serves wrong; the nightly ten-day re-fetch, a long backfill or a
+  per-stock `--repair` would have written them back (the 13 and 20 Nov 2026 fixes the same evening), and Yahoo keeps
+  emitting new placeholder days.
+- `eod.py` `to_candles` no longer stores Yahoo's flat, zero-volume placeholder bars (as `eod-sync.ts` already did), so
+  one can't overwrite a stored real bar; after a history reload it calls `svc_restore_candle_overrides`.
+- Migration 65 `candle_overrides`: the repaired bars, and a trigger on `market_candles` that stores an overridden day's
+  repaired values whatever any writer sends (rescaled by splits recorded after the repair); restore and read RPCs;
+  service role only. Test `supabase/tests/34_candle_overrides.sql`.
+- `audit.py` checks a repaired day against its override instead of Yahoo (`overrides_by_day`, `matches_override`),
+  and lists the retired rules' frozen signals within 60 days after a repaired day for review instead of failing
+  (`near_repair`; ICICIBANK's 26 Mar 2025 RSI exit was computed on the 18 Mar placeholder).
+- The repaired stocks' RSI crossings (`rsi_events`, not the daily rows) were deleted and rebuilt from all stored
+  candles, as migration 47 did: the analytics only upsert, so crossings computed on the wrong prices stayed.
+- `pipelines/eod/overrides.py` loads a repair's bars into the table (`--remove` before a rollback); tests
+  `test_overrides.py` (in CI), `test_eod.py` placeholder case, `test_audit.py` repaired days.
+
+### Fixed — 6,406 wrong daily bars in 916 stocks, repaired from Choice FinX (ADR-066, 27 Nov 2026)
+- Why: the owner asked to double-check our Yahoo prices against the Choice FinX data set up in `iron_Condors`. On 905
+  sampled stocks 97.8 % of closes and all volumes matched; where they differed, NSE's bhavcopy agreed with Choice in
+  every case checked. Yahoo had left placeholder bars (flat, zero volume, the previous close) on 18 Mar 2025 (467 of
+  488 stored bars) and 15 Jan 2024 (93 of 429), wrong bars on 2 May 2025 (~100 stocks; Ambuja 528.45 vs NSE 531.70),
+  short runs where a small stock's last trade was stored instead of its official close, recent-window rights/demerger
+  adjustments that broke a series for a week (GENESYS Jul 2026 about 32 % low, SHIVAMAUTO Oct 2026 16 % low), and opens
+  copied from the close on illiquid stocks.
+- What: production `market_candles` rewritten for those bars only (4,921 placeholder days, 495 short-run days, 990
+  open/high/low fixes), each scaled to our own split/bonus adjustment where it differs (KIMS 1:5 split, Siemens Energy
+  demerger, CCAVENUE 10:1 consolidation); then analytics, signal checks and research notes rebuilt for those stocks
+  (the alert notifier was not run). 16 repaired days are now held by the price guard (ADR-053) until reviewed.
+- Not changed: corporate-action stretches where only the adjustment differs (ours is right: Choice leaves splits and
+  demergers unadjusted and adjusted CONCOR's bonus twice); differences of a paisa (Choice truncates some prices);
+  special sessions Choice has and we skip; ARIHANTACA, DUCON, OLIL and the MIDCAP ETF (held for review).
+- Where: one-off scripts, the plan and a full backup of every old bar in `reports/choice_repair_2026-11-27/` (local,
+  not committed; `python apply.py --rollback` removes their overrides and restores the old bars).
+
 ### Added — admin: Owner strategies, the owner's two records as they are (ADR-065, 26 Nov 2026)
 - Why: the owner asked to add two strategies from result files, a signal strategy (Monthly Breakout) and a portfolio
   (Cycle Analysis), "as they are". Neither file says what makes a buy, so they are stored and shown as records, priced

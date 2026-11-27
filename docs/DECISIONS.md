@@ -354,6 +354,32 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-066 · Choice FinX as a second source to check and repair our Yahoo prices (not the feed)
+**Date** 2026-11-27 · **Status** accepted
+- **Context:** the owner set up Choice FinX market data (broker API, `iron_Condors` engine) and asked whether it is a
+  better source than Yahoo (ADR-026). Compared on 905 stocks and every stored day: closes identical on 97.8 % of
+  459,000 stock-days, volumes identical; every difference checked against NSE's bhavcopy sided with Choice on the
+  prices of the day. But Choice leaves some splits and every demerger unadjusted, adjusted CONCOR's 2025 bonus twice,
+  has only weeks of history for ~2 % of stocks (a new token after a series change), truncates some prices by a paisa,
+  only answers from the IP its key is bound to (not Vercel or GitHub Actions), allows one session per account (a
+  pipeline login would end the iron_Condors engine's session), and serving it to other users may need exchange
+  vendor empanelment.
+- **Decision (owner: "Yes, repair them"):** keep Yahoo as the feed with our own corporate-action adjustment, and use
+  Choice from the owner's machine, through the engine's stored session (never a new login), to find and repair bad
+  bars: placeholders, short wrong runs between agreeing stretches, wrong open/high/low; scaled to our adjustment; with
+  a backup and a rollback. Done once on 27 Nov 2026 (CHANGELOG).
+- **Rejected:** switching the feed to Choice (adjustments inconsistent, IP-bound, one session, licensing); copying
+  Choice's history wholesale (it would undo our split adjustment and import its double-adjusted stretches).
+- **Guard (migration 65, owner: "Yes, add the guard"):** the repaired bars are kept in `candle_overrides` and a trigger
+  on `market_candles` stores them whatever any writer sends for that day (Yahoo's copy on the nightly re-fetch, a long
+  backfill, `eod-sync.ts`), divided by splits recorded in `corporate_actions` after the repair; a reloaded history gets
+  them back (`svc_restore_candle_overrides`); Yahoo's flat, zero-volume placeholders are never stored; the audit checks a
+  repaired day against its override. Rejected: a list of repaired days in the repo (Choice-derived prices in git, and
+  only eod.py would read it).
+- **Limits:** a break `repair_series` fixes itself (a demerger Yahoo doesn't report) after the repair is not applied
+  to an override; an override outlives a later Yahoo correction of the same day (remove it with `overrides.py
+  --remove`). A stock that genuinely did not trade has no bar for that day (as on NSE and Choice), not a flat copy.
+
 ### ADR-065 · The owner's two strategy records, stored as they are in the admin console (no live signals)
 **Date** 2026-11-26 · **Status** accepted
 - **Context:** the owner brought two result files to add: *Monthly Breakout* (724 trades in 360 stocks, 2009–2026: buy at

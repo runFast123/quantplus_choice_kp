@@ -108,6 +108,26 @@ def vendor_has_history(fresh_days: int, stored_days: int) -> bool:
     return fresh_days > 2 or stored_days <= 2 * fresh_days
 
 
+def overrides_by_day(rows: list[dict]) -> dict:
+    """svc_candle_overrides rows -> {(symbol, IST day): row}: the repaired days (migration 65, ADR-066)."""
+    return {(o["symbol"], pd.Timestamp(o["ts"]).tz_convert(IST).date()): o for o in rows or []}
+
+
+REPAIR_SHADOW = 60   # days after a repaired day in which a retired rule's frozen signals may differ from today's prices
+
+
+def near_repair(day, repaired_days) -> bool:
+    """A retired rule's signal on `day` was computed on prices repaired since (ADR-066): its stored history can't match
+    a recomputation on the repaired prices (RSI and SMA crossings move for a while after a changed close)."""
+    return any(r <= day <= r + timedelta(days=REPAIR_SHADOW) for r in repaired_days)
+
+
+def matches_override(stored: dict, override: dict) -> bool:
+    """A repaired day is right when it holds its override (the database writes it whatever Yahoo sends)."""
+    return all(abs(float(stored[k]) - float(override[k])) <= TOL_PRICE for k in ("open", "high", "low", "close")) \
+        and int(stored["volume"]) == int(override["volume"])
+
+
 def split_extra(extra: list, newest_stored, strict: bool) -> tuple[list, list]:
     """Stored days Yahoo's fresh copy lacks -> (fail, review). The newest stored session is often not on Yahoo yet
     (it publishes some tickers late and its copy flips between runs); thinly traded funds lose past days on Yahoo.
@@ -194,6 +214,23 @@ def main(argv=None) -> int:
                         {x: {c.day for c in to_candles(x, frames.get(x), settled)[0] if c.volume > 0} for x in CALENDAR_STOCKS})
     latest_dates = {}
     late = []                                           # Yahoo has a newer session than the DB
+    # Days repaired from another source (ADR-066) are checked against their override, not against Yahoo's copy.
+    try:
+        rows, off = [], 0
+        while True:                                     # every repaired day of these symbols, past PostgREST's 1,000 rows
+            part = db.call("POST", f"rpc/svc_candle_overrides?order=symbol,ts&limit=1000&offset={off}",
+                           {"p_symbols": symbols, "p_since": None}) or []
+            rows += part
+            if len(part) < 1000:
+                break
+            off += 1000
+        all_overrides = overrides_by_day(rows)
+        window_start = settled - timedelta(days=args.days)
+        overrides = {k: v for k, v in all_overrides.items() if k[1] >= window_start}
+    except RuntimeError as e:
+        all_overrides = {}
+        overrides = {}
+        r.warn(False, f"repaired bars: candle_overrides not readable ({str(e)[:80]})")
     for s in symbols:
         fresh, _ = to_candles(s, frames.get(s), settled)
         if calendar:
@@ -209,7 +246,14 @@ def main(argv=None) -> int:
         if not vendor_has_history(len(fresh_days), len(st)):
             r.warn(False, f"{s}: Yahoo returns {len(fresh_days)} bar(s) for the last {args.days} days, the DB has {len(st)}; not cross-checked")
             continue
+        repaired = {d for (x, d) in overrides if x == s}
+        for d in sorted(repaired & set(st)):
+            r.check(matches_override(st[d], overrides[(s, d)]),
+                    f"{s} {d}: repaired day differs from its override: DB {st[d]['close']} v{st[d]['volume']}, "
+                    f"override {overrides[(s, d)]['close']} v{overrides[(s, d)]['volume']}")
         for c in fresh:
+            if c.day in repaired:
+                continue
             row = st.get(c.day)
             if row is None:
                 # Yahoo has a newer session than the DB: published after the load; the next run stores it.
@@ -225,7 +269,7 @@ def main(argv=None) -> int:
                 r.warn(False, label + " (the newest session's volume, revised by Yahoo after the close)")
             else:
                 r.check(ohlc and int(row["volume"]) == c.volume, label)
-        hard, soft = split_extra(sorted(set(st) - fresh_days), latest_dates[s], s in strict)
+        hard, soft = split_extra(sorted(set(st) - fresh_days - repaired), latest_dates[s], s in strict)
         r.check(not hard, f"{s}: DB has days Yahoo doesn't: {hard}")
         r.warn(not soft, f"{s}: DB has days Yahoo's copy lacks today (not published yet, or dropped for a thin day): {soft}")
 
@@ -384,6 +428,11 @@ def main(argv=None) -> int:
         rsi_on = {t.date(): v for t, v in rsi.items()}
         revised = {x for x in got - exp if x[0] == "rsi_reversal" and revised_since(stored_rsi[x], rsi_on.get(x[2]))}
         revised |= {x for x in got - exp if x[0] == "sma_20_50_cross" and repeats_side(x, got)}
+        # Days repaired after the rules retired (ADR-066): their frozen signals around those days stay as history.
+        fixed = [d for (x, d) in all_overrides if x == s]
+        shadow = {x for x in exp ^ got if near_repair(x[2], fixed)}
+        r.warn(not shadow, f"{s}: retired-rule signals near a repaired price (kept as history): {sorted(shadow)[:3]}")
+        exp, got = exp - shadow, got - shadow
         r.check(exp <= got and not (got - exp - revised), f"{s}: signals differ — missing {sorted(exp - got)[:3]}, unexpected {sorted(got - exp - revised)[:3]}")
         r.warn(not revised, f"{s}: retired-rule signals written before Yahoo revised a price (kept as history): {sorted(revised)[:3]}")
 
