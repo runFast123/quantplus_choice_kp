@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { CheckIcon, CopyIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
+import { InfoTip } from "@/components/ui/info-tip";
 import { PINE_RULES, pineRuleLabel, pineScript, type PineRule } from "@/lib/pine-script";
 
 const ABOUT: Record<PineRule, string> = {
@@ -79,11 +80,15 @@ export function PineScriptGeneratorPanel({ initialSymbol = "NIFTY" }: { initialS
       <div className="rounded-lg border border-border bg-background/60 p-4 text-[12.5px] leading-relaxed">
         <p className="font-medium text-foreground">{pineRuleLabel(rule)}</p>
         <p className="mt-1 text-muted-foreground">{ABOUT[rule]}</p>
-        <p className="mt-3 text-muted-foreground">
-          One script per rule, so a TradingView chart shows that rule&apos;s buy and exit marks and nothing else, with the same safety stop
-          and exit as QuantsPulse. Paste it in TradingView&apos;s <strong>Pine Editor</strong> (bottom bar) and press <strong>Add to chart</strong>,
-          on the daily chart of an NSE stock. Small differences can happen where TradingView&apos;s history starts on another day or its prices
-          differ from ours.
+        <p className="mt-3 flex items-center gap-1 text-muted-foreground">
+          <span>
+            Paste it in TradingView&apos;s <strong>Pine Editor</strong> and press <strong>Add to chart</strong>.
+          </span>
+          <InfoTip label="About the script" className="-my-1">
+            One script per rule, so a chart shows that rule&apos;s buy and exit marks and nothing else, with the same safety stop and exit
+            as QuantsPulse. Use the daily chart of an NSE stock. Small differences can happen where TradingView&apos;s history starts on
+            another day or its prices differ from ours.
+          </InfoTip>
         </p>
       </div>
     </div>

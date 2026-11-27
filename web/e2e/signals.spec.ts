@@ -8,14 +8,19 @@ test.describe("signals @mobile", () => {
   test("today first, then the seven rules and the track record in their own tabs", async ({ proPage }, info) => {
     await proPage.goto("/app/signals?scope=all");
     await expect(proPage.getByRole("region", { name: "Market weather" })).toContainText(/Market weather: (Sunny|Mixed|Stormy|Unknown)/);
-    await expect(proPage.getByText("Signals are research prompts, not advice.", { exact: false })).toBeVisible();
+    // The page's explanation sits behind its "i": it opens on a tap and Escape closes it.
+    const bubble = proPage.locator("[data-info-bubble]");
+    await proPage.getByRole("button", { name: "About this page" }).click();
+    await expect(bubble).toContainText("Signals are research prompts, not advice.");
+    await proPage.keyboard.press("Escape");
+    await expect(bubble).toHaveCount(0);
     const tabs = proPage.getByRole("tablist", { name: "Signals" });
     await expect(tabs.getByRole("tab", { name: "Today" })).toHaveAttribute("aria-selected", "true");
-    await expect(proPage.getByRole("heading", { name: "Fresh buys from the seven rules" })).toBeVisible();
-    await expect(proPage.getByRole("heading", { name: "Dip-buy levels for the next session" })).toBeVisible();
+    await expect(proPage.getByRole("heading", { name: "Fresh buys" })).toBeVisible();
+    await expect(proPage.getByRole("heading", { name: "Dip-buy levels" })).toBeVisible();
     await proPage.screenshot({ path: info.outputPath("signals.png"), fullPage: true });
 
-    await tabs.getByRole("tab", { name: "The seven rules" }).click();
+    await tabs.getByRole("tab", { name: "Rules", exact: true }).click();
     await expect(proPage).toHaveURL(/#rules$/);
     const strong = proPage.getByRole("article", { name: "Strong trend" });
     await expect(strong).toContainText("52-week high");

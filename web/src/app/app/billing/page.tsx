@@ -24,7 +24,7 @@ export default async function BillingPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Account" title="Plan & billing" description="Plans are per person, per workspace, billed yearly in rupees." />
+      <PageHeader title="Plan & billing" description="Plans are per person, per workspace, billed yearly in rupees." />
 
       <Panel>
         {ent ? (

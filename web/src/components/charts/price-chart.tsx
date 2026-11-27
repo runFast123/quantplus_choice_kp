@@ -546,22 +546,22 @@ export function PriceChart({
             } else if (isSellEntry) {
               textLabel = m.strategy === "kk_breakout" ? "KK SELL" : "SELL";
             } else if (isCover) {
-              if (m.resultType === "TARGET_2_HIT") textLabel = "T2 +2R";
+              if (m.resultType === "TARGET_2_HIT") textLabel = "Target 2";
               else if (
                 m.resultType === "TARGET_1_HIT_TIME_EXIT" ||
                 m.resultType === "T1_HIT_THEN_TIME_EXIT"
               )
-                textLabel = "T1 +0.75R";
+                textLabel = "Target 1";
               else if (m.resultType === "SL_HIT") textLabel = "SL Cover";
               else textLabel = "COVER";
             } else {
-              if (m.resultType === "TARGET_2_HIT") textLabel = "T2 +2R";
+              if (m.resultType === "TARGET_2_HIT") textLabel = "Target 2";
               else if (
                 m.resultType === "TARGET_1_HIT_TIME_EXIT" ||
                 m.resultType === "T1_HIT_THEN_TIME_EXIT"
               )
-                textLabel = "T1 +0.75R";
-              else if (m.resultType === "SL_HIT") textLabel = "SL -1R";
+                textLabel = "Target 1";
+              else if (m.resultType === "SL_HIT") textLabel = "Stop";
               else if (m.resultType === "STOP_HIT") textLabel = "Stop";
               else if (m.resultType === "REVIEW_60") textLabel = "Review";
               else if (m.resultType === "BOUNCE") textLabel = "Bounce";
@@ -659,7 +659,7 @@ export function PriceChart({
       const add = (price: number, color: string, title: string, lineStyle: LineStyle) =>
         lines.push(series.createPriceLine({ price, color, title, lineStyle, lineWidth: 1, axisLabelVisible: true }));
       add(trade.entryPrice, cssVar("--foreground"), "Entry", LineStyle.Solid);
-      if (trade.stop != null) add(trade.stop, cssVar("--loss"), "Stop −1R", LineStyle.Dashed);
+      if (trade.stop != null) add(trade.stop, cssVar("--loss"), "Stop", LineStyle.Dashed);
       for (const t of trade.targets) add(t.price, cssVar("--gain"), t.label, LineStyle.Dashed);
       // Rules without a fixed target (the trend and dip rules): show where the trade closed and how it did.
       if (!trade.targets.length && trade.exit?.price) {
@@ -1221,13 +1221,8 @@ export function PriceChart({
               <span className="font-semibold text-foreground">· {activeSignal.label}</span>
               {activeSignal.price ? <span>@ ₹{fmtPrice(activeSignal.price)}</span> : null}
               {activeSignal.stop ? <span className="text-muted-foreground">(Stop: ₹{fmtPrice(activeSignal.stop)})</span> : null}
-              {activeSignal.target1 ? <span className="text-gain font-semibold">(T1: ₹{fmtPrice(activeSignal.target1)})</span> : null}
-              {activeSignal.target2 ? <span className="text-gain font-semibold">(T2: ₹{fmtPrice(activeSignal.target2)})</span> : null}
-              {activeSignal.realizedR != null ? (
-                <span className={clsx("font-bold px-1.5 py-0.2 rounded text-[10px]", activeSignal.realizedR >= 0 ? "bg-gain/20 text-gain" : "bg-loss/20 text-loss")}>
-                  {activeSignal.realizedR >= 0 ? "+" : ""}{activeSignal.realizedR.toFixed(2)}R
-                </span>
-              ) : null}
+              {activeSignal.target1 ? <span className="text-gain font-semibold">(Target 1: ₹{fmtPrice(activeSignal.target1)})</span> : null}
+              {activeSignal.target2 ? <span className="text-gain font-semibold">(Target 2: ₹{fmtPrice(activeSignal.target2)})</span> : null}
               {activeSignal.pnlPct != null ? (
                 <span className={clsx("font-bold", activeSignal.pnlPct >= 0 ? "text-gain" : "text-loss")}>
                   ({activeSignal.pnlPct >= 0 ? "+" : ""}{activeSignal.pnlPct.toFixed(2)}%)
@@ -1282,8 +1277,7 @@ export function PriceChart({
                 className="animate-fade-quick num absolute rounded bg-card/95 px-1.5 py-0.5 text-[11px] font-medium text-foreground shadow-xs ring-1 ring-border"
                 style={{ left: overlay.label.left, top: overlay.label.top }}
               >
-                {trade.direction === "long" ? "▲ Long" : "▼ Short"} · 1R = ₹{fmtPrice(trade.risk)} (
-                {((trade.risk / trade.entryPrice) * 100).toFixed(1)}%)
+                {trade.direction === "long" ? "▲ Long" : "▼ Short"} · stop {((trade.risk / trade.entryPrice) * 100).toFixed(1)}% away
                 {trade.exit ? null : " · open"}
               </span>
             ) : null}
@@ -1432,9 +1426,9 @@ export function PriceChart({
                     {new Date(sig.ts).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
                   </span>
                   {sig.price ? <span className="font-medium text-foreground">₹{fmtPrice(sig.price)}</span> : null}
-                  {sig.realizedR != null ? (
-                    <span className={clsx("font-bold text-[9.5px]", sig.realizedR >= 0 ? "text-gain" : "text-loss")}>
-                      {sig.realizedR >= 0 ? "+" : ""}{sig.realizedR.toFixed(2)}R
+                  {sig.pnlPct != null ? (
+                    <span className={clsx("font-bold text-[9.5px]", sig.pnlPct >= 0 ? "text-gain" : "text-loss")}>
+                      {sig.pnlPct >= 0 ? "+" : ""}{sig.pnlPct.toFixed(2)}%
                     </span>
                   ) : null}
                   <span className="hidden text-[10px] text-muted-foreground sm:inline">({sig.label})</span>

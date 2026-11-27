@@ -6,7 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { NewsList } from "@/components/news/news-list";
 import { Badge, Delta, Sparkline, Stat, StanceBadge } from "@/components/ui/data";
 import { Empty, Panel, TableWrap, td, tdNum, th, thNum, tr } from "@/components/ui/layout";
-import { daysUntil, date, isoDaysAgo, longDate, pct, price, qty, relative, rupeesCompact, strategyLabel } from "@/lib/format";
+import { daysUntil, date, isoDaysAgo, longDate, price, relative, rupeesCompact, strategyLabel } from "@/lib/format";
 import { SignalBadge } from "@/components/market/signal-badge";
 import { nseSession } from "@/lib/market";
 import type { Holding, Signal, WatchlistItem } from "@/lib/types";
@@ -50,24 +50,16 @@ export default async function OverviewPage() {
     getQuotes(db, tracked),
     getSparks(db, radarSymbols, 45),
     tracked.length
-      ? db.from("trading_signals").select("*", { count: "exact" }).in("symbol", tracked).gte("generated_at", since).order("generated_at", { ascending: false }).limit(12)
+      ? db.from("trading_signals").select("*").in("symbol", tracked).gte("generated_at", since).order("generated_at", { ascending: false }).limit(12)
       : Promise.resolve({ data: [] as Signal[] }),
     getResearch(db, radarSymbols),
     getNews(db, { symbols: tracked, limit: 6, kind: "news" }),
   ]);
   const noteBySymbol = new Map(notes.map((n) => [n.symbol, n]));
   const signals = (signalsRes.data ?? []) as Signal[];
-  const signalCount = ("count" in signalsRes && typeof signalsRes.count === "number" ? signalsRes.count : null) ?? signals.length;
 
   const ps = positions(holdings, allQuotes);
   const port = summarize(ps);
-  // The holding that moved the portfolio the most in the direction it actually went.
-  const leader = [...ps]
-    .filter((p) => (port.dayPnl >= 0 ? p.dayPnl > 0 : p.dayPnl < 0))
-    .sort((a, b) => Math.abs(b.dayPnl) - Math.abs(a.dayPnl))[0];
-
-  const advancers = qty(breadth.up);
-  const decliners = qty(breadth.down);
   const asOf = breadth.asOf;
 
   // First-run checklist: what makes the app useful, in the order it pays off.
@@ -75,17 +67,17 @@ export default async function OverviewPage() {
     {
       key: "radar",
       label: "Add 3 stocks to Market Radar",
-      detail: radarSymbols.length ? `${radarSymbols.length} so far. Signals and research follow what you add.` : "Signals, research and news follow what you add.",
+      detail: `${radarSymbols.length} of 3 added`,
       href: "/app/markets",
       done: radarSymbols.length >= 3,
     },
     ...(can(s, "alerts")
-      ? [{ key: "alert", label: "Set a price alert", detail: "Checked against each day's high and low after the close.", href: "/app/alerts", done: (alertsRes.count ?? 0) > 0 }]
+      ? [{ key: "alert", label: "Set a price alert", detail: "Checked after every close", href: "/app/alerts", done: (alertsRes.count ?? 0) > 0 }]
       : []),
     {
       key: "push",
       label: "Turn on browser notifications",
-      detail: "Alerts and signal changes reach you without opening the app.",
+      detail: "Get alerts without opening the app",
       href: "/app/settings?tab=notifications",
       done: (pushRes.count ?? 0) > 0,
     },
@@ -94,18 +86,6 @@ export default async function OverviewPage() {
   const ent = s.entitlements;
   const expiringIn = ent ? daysUntil(ent.current_period_end) : null;
   const session = nseSession();
-
-  // The desk note: one plain sentence assembled from the numbers, not generated prose.
-  const note =
-    holdings.length
-      ? `Your portfolio closed ${port.dayPnl > 0 ? "up" : port.dayPnl < 0 ? "down" : "flat"}${port.dayPnl ? ` ${pct(Math.abs(port.dayPct)).replace(/^[+−]/, "")}` : ""} on the last session${
-          leader ? `, ${port.dayPnl >= 0 ? "led" : "dragged"} by ${leader.holding.symbol}` : ""
-        }. ${signalCount ? `${signalCount} signal${signalCount > 1 ? "s" : ""} fired on stocks you follow in the past fortnight.` : "No signals on your stocks this fortnight."}`
-      : radarSymbols.length
-        ? `${radarSymbols.length} stock${radarSymbols.length > 1 ? "s" : ""} on your radar; ${
-            signalCount ? `${signalCount} signal${signalCount > 1 ? "s" : ""} fired on them in the past fortnight.` : "none of them has signalled in the past fortnight."
-          } Across the market, ${advancers} stocks rose and ${decliners} fell on the last session.`
-        : `On the last session, ${advancers} stocks rose and ${decliners} fell. Add a few stocks to your Market Radar and this page starts working for you.`;
 
   return (
     <div className="flex flex-col gap-6">
@@ -118,7 +98,6 @@ export default async function OverviewPage() {
           <h1 className="display mt-2 text-[34px] leading-[1.08] md:text-[44px]">
             {greeting()}, <em>{displayName(s).split(" ")[0]}</em>.
           </h1>
-          <p className="mt-3 max-w-[62ch] text-[15px] leading-7 text-muted-foreground">{note}</p>
         </div>
         {ent && expiringIn != null && expiringIn <= 14 ? (
           <div className="panel flex items-center gap-4 border-coral/50 p-4">
@@ -126,7 +105,7 @@ export default async function OverviewPage() {
               <p className="text-[13px] font-medium">
                 {ent.plan_name} {ent.status === "trialing" ? "trial" : "plan"} ends in {Math.max(expiringIn, 0)} day{expiringIn === 1 ? "" : "s"}
               </p>
-              <p className="text-[12px] text-muted-foreground">Renew to keep your radar and alerts running.</p>
+              
             </div>
             <ButtonLink href="/app/billing" size="sm" variant="coral">
               Renew
@@ -148,9 +127,9 @@ export default async function OverviewPage() {
           <div className="col-span-2 flex flex-col justify-center gap-1 p-4 md:col-span-3">
             <span className="eyebrow">Portfolio</span>
             <p className="text-[13px] text-muted-foreground">
-              Track holdings, day and overall P&amp;L on Pro.{" "}
+              Holdings and P&amp;L are on Pro.{" "}
               <Link href="/app/billing" className="text-foreground underline underline-offset-4">
-                Compare plans
+                See plans
               </Link>
             </p>
           </div>
@@ -171,7 +150,7 @@ export default async function OverviewPage() {
       <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <Panel
           title="Market Radar"
-          meta={radarSymbols.length ? `${radarSymbols.length} stocks · last 45 sessions` : undefined}
+          meta={radarSymbols.length ? `${radarSymbols.length} stocks` : undefined}
           actions={
             <Link href="/app/watchlist" className="inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground">
               Manage <ArrowUpRightIcon size={12} aria-hidden />
@@ -180,7 +159,7 @@ export default async function OverviewPage() {
         >
           {radarSymbols.length === 0 ? (
             <Empty title="Your radar is empty." action={<ButtonLink href="/app/markets" size="sm">Browse the market</ButtonLink>}>
-              Add up to {ent?.max_watchlist_symbols ?? 10} stocks. We&apos;ll chart them here and flag every signal that fires.
+              Add up to {ent?.max_watchlist_symbols ?? 10} stocks to follow.
             </Empty>
           ) : (
             <TableWrap>
@@ -246,9 +225,9 @@ export default async function OverviewPage() {
         </Panel>
 
         <div className="flex min-w-0 flex-col gap-6">
-          <Panel title="Signals on your stocks" meta="14 days" bodyClassName="p-0">
+          <Panel title="Your signals" meta="14 days" info="Buy and exit signals on stocks on your radar or in your portfolio, from the last 14 days." bodyClassName="p-0">
             {signals.length === 0 ? (
-              <p className="px-4 py-6 text-[13px] text-muted-foreground">Quiet fortnight. Signals for stocks on your radar or in your portfolio appear here.</p>
+              <p className="px-4 py-6 text-[13px] text-muted-foreground">No signals in the last 14 days.</p>
             ) : (
               <ol>
                 {signals.map((sg) => (
@@ -272,7 +251,7 @@ export default async function OverviewPage() {
           </Panel>
 
           <Panel
-            title="Headlines on your stocks"
+            title="Your headlines"
             actions={
               <Link href="/app/news" className="inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground">
                 All news <ArrowUpRightIcon size={12} aria-hidden />
@@ -280,7 +259,7 @@ export default async function OverviewPage() {
             }
           >
             {headlines.length === 0 ? (
-              <p className="text-[13px] text-muted-foreground">No stories have named your stocks in the last two weeks.</p>
+              <p className="text-[13px] text-muted-foreground">No headlines on your stocks yet.</p>
             ) : (
               <NewsList items={headlines} showSummary={false} />
             )}

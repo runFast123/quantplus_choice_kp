@@ -97,9 +97,15 @@ export default async function ResearchPage({ searchParams }: PageProps<"/app/res
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        eyebrow={asOf ? `Session of ${date(asOf)} · rebuilt as headlines arrive` : "Rule-based"}
+        eyebrow={asOf ? date(asOf) : undefined}
         title="Research desk"
-        description="A short note on every stock after each close: is it rising, is it stretched, what our rules say and what the news says. Open a stock to see the reasons."
+        description={
+          <>
+            A short note on every stock after each close, rebuilt as headlines arrive. Five signs, each scored from −2 to +2 and
+            weighted: trend 30%, momentum 20%, place in the 52-week range 10%, the latest rule signal 15% and news tone 25%. The total
+            runs from −100 to +100: constructive is +25 and above, cautious −25 and below. Mechanical summaries, not recommendations.
+          </>
+        }
       />
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
@@ -168,15 +174,15 @@ export default async function ResearchPage({ searchParams }: PageProps<"/app/res
         <section aria-label="What changed" className="grid gap-3 md:grid-cols-2">
           {(
             [
-              ["Turned constructive", "Signs turned up at the latest note", up, ArrowUpRightIcon],
-              ["Turned cautious", "Signs turned down at the latest note", down, ArrowDownRightIcon],
+              ["Turned constructive", "", up, ArrowUpRightIcon],
+              ["Turned cautious", "", down, ArrowDownRightIcon],
             ] as const
           ).map(([title, sub, rows, Icon]) => (
             <div key={title} className="panel p-3.5">
               <p className="flex items-center gap-1.5 text-[13px] font-semibold">
                 <Icon size={14} weight="bold" aria-hidden className={title === "Turned constructive" ? "text-gain" : "text-loss"} />
                 {title}
-                <span className="text-[11.5px] font-normal text-muted-foreground">· {sub}</span>
+                {sub ? <span className="text-[11.5px] font-normal text-muted-foreground">· {sub}</span> : null}
               </p>
               {rows.length === 0 ? (
                 <p className="mt-2 text-[12px] text-muted-foreground">None this session.</p>
@@ -205,7 +211,6 @@ export default async function ResearchPage({ searchParams }: PageProps<"/app/res
       <Panel title={`${total.toLocaleString("en-IN")} notes`} meta={q ? `matching “${q}”` : stance ? STANCE_MEANS[stance]?.toLowerCase() : undefined}>
         {loadFailed ? (
           <Empty title="The notes didn't load.">
-            That&apos;s on our side, not your filters.{" "}
             <Link prefetch={false} href={keep({})} className="text-foreground underline underline-offset-4">
               Try again
             </Link>
@@ -217,7 +222,7 @@ export default async function ResearchPage({ searchParams }: PageProps<"/app/res
                 Clear the search
               </Link>
             ) : scope === "mine" ? (
-              "Add stocks to your radar or portfolio, or switch to everything covered."
+              "Add stocks to your radar, or switch to every stock."
             ) : (
               "Notes are rebuilt after each close."
             )}
@@ -307,14 +312,6 @@ export default async function ResearchPage({ searchParams }: PageProps<"/app/res
         )}
         <Pager path="/app/research" params={params} page={page} pageSize={PAGE_SIZE} total={total} />
       </Panel>
-      <details className="text-[12px] leading-5 text-muted-foreground">
-        <summary className="cursor-pointer select-none text-foreground">How a note is scored</summary>
-        <p className="mt-1 max-w-3xl">
-          Five signs, each scored from −2 to +2 and weighted: trend 30%, momentum 20%, where it sits in its 52-week range 10%, the
-          latest rule signal 15% and news tone 25% (damped below three headlines). The total runs from −100 to +100. Constructive is
-          +25 and above, cautious −25 and below. Research notes are mechanical summaries, not recommendations.
-        </p>
-      </details>
     </div>
   );
 }

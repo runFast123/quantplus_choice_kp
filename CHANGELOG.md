@@ -5,6 +5,30 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Changed — shorter pages: explanations behind an "i" (27 Nov 2026)
+- Why: the owner found the signed-in app too wordy (sub-headings, footnotes and sentences under every title) and asked
+  for a clean, few-words interface with instructions in a hover "i".
+- New `components/ui/info-tip.tsx` `InfoTip`: opens on hover, focus or tap, closes on Escape or a tap elsewhere, stays
+  open under the pointer; the text is also in the page for screen readers. `PageHeader`'s `description` and the new
+  `Panel` `info` prop now render one instead of a paragraph; `PageHeader` gains `subtitle` for a short visible line.
+- Overview: the greeting's summary sentence is gone (the cards already show it); shorter set-up steps and empty states.
+- Stock page: open signals are one line of numbers (signal, stop, review) with the reasoning behind an "i"; the Stay-in
+  Plan, "Am I too late?", trade plan, history and backtest lose their long metas and footnotes.
+- Signals: each rule card shows a one-line summary (the full rule behind its "i"), "Fresh buys" / "Dip-buy levels" /
+  "Rules" titles, the weather sentence and the checks' method behind "i"; rule-health cards keep the numbers only.
+- Every other app page (Market Radar, Markets, Alerts, Portfolio and its sub-pages, Research, News, Dry Run, Workspace,
+  Integrations, Billing, Settings): filler eyebrows removed, descriptions and footnotes moved behind "i", empty states cut
+  to a line. Dry Run's full disclosure still shows at the gate; later screens show one line with the rest behind "i".
+- No R multiples anywhere a member looks: the trade plan shows "Stop loss" and "Target 1/2/3" with their % only (no
+  "1R / 0.75R / 2.0R", "De-risking", "Core objective"); chart markers, price lines and the timeline say "Target 1" /
+  "Stop"; KK results, the chart explainer and the Backtest Lab show % (its R column and CSV column are gone); the
+  trade-odds read and the landing page specimen drop R. Files: `trade-plan.tsx`, `price-chart.tsx`, `backtest-lab.tsx`,
+  `lib/signal-trade.ts`, `lib/backtest-engine.ts`, `lib/trade-odds.ts`, `marketing/sections.tsx`. The maths is unchanged.
+- Chrome extension 1.2.3: the side-panel ladder and the bundled Pine script label "Stop loss" / "Target 1–3" without R;
+  `public/downloads/quantspulse-terminal.zip` rebuilt from `extension/`.
+- e2e: updated texts in `signals`, `setups`, `habits`, `rule-health`, `signal-checks`, `strategy-plan`,
+  `chart-trade-view` specs; `signals`, `habits` and `signal-checks` now open an `InfoTip`.
+
 ### Added — a guard so Yahoo can't bring repaired prices back (ADR-066, migration 65, 27 Nov 2026)
 - Why: the repair below rewrote bars Yahoo still serves wrong; the nightly ten-day re-fetch, a long backfill or a
   per-stock `--repair` would have written them back (the 13 and 20 Nov 2026 fixes the same evening), and Yahoo keeps

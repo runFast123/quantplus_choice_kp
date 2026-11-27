@@ -35,7 +35,7 @@ export default async function ComparePage({ searchParams }: PageProps<"/app/port
     return (
       <div className="flex flex-col gap-6">
         {back}
-        <PageHeader eyebrow="Portfolio" title={TITLE} description={DESCRIPTION} />
+        <PageHeader title={TITLE} description={DESCRIPTION} />
         <PlanGate feature="Your trades next to the rules" />
       </div>
     );
@@ -57,7 +57,7 @@ export default async function ComparePage({ searchParams }: PageProps<"/app/port
     return (
       <div className="flex flex-col gap-6">
         {back}
-        <PageHeader eyebrow="Portfolio" title={TITLE} description={DESCRIPTION} />
+        <PageHeader title={TITLE} description={DESCRIPTION} />
         <Empty
           title="No trades to compare yet."
           action={
@@ -92,7 +92,6 @@ export default async function ComparePage({ searchParams }: PageProps<"/app/port
     <div className="flex flex-col gap-6">
       {back}
       <PageHeader
-        eyebrow="Portfolio"
         title={TITLE}
         description={DESCRIPTION}
         actions={<CompareExport csv={comparisonCsv(c)} disabled={!c.buys.length && !c.sales.length} />}
@@ -127,7 +126,10 @@ export default async function ComparePage({ searchParams }: PageProps<"/app/port
       </section>
 
       {summary.perRule.length ? (
-        <Panel title="By rule" meta="each rule's trades next to the same buys of yours">
+        <Panel
+          title="By rule"
+          info="Each rule's trades next to the same buys of yours. A buy can match more than one rule, so the rows don't add up to your total. Amounts are after the same charges as your trades; open trades are valued at the last close."
+        >
           <TableWrap>
             <table className="w-full min-w-[720px]" data-testid="compare-rules">
               <thead>
@@ -164,10 +166,6 @@ export default async function ComparePage({ searchParams }: PageProps<"/app/port
               </tbody>
             </table>
           </TableWrap>
-          <p className="mt-3 text-[12px] leading-5 text-muted-foreground">
-            A buy can match more than one rule, so the rows don&apos;t add up to your total. Amounts are after the same charges as
-            your trades; trades still open are valued at the last close.
-          </p>
         </Panel>
       ) : null}
 
@@ -235,7 +233,7 @@ export default async function ComparePage({ searchParams }: PageProps<"/app/port
               Show everything
             </Link>
           ) : (
-            "When one of our rules trades a stock around the day you buy or sell it, the two trades show here side by side."
+            "They show here when a rule trades a stock around the day you buy or sell it."
           )}
         </Empty>
       )}

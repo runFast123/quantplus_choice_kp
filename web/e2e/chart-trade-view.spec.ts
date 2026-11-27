@@ -49,7 +49,7 @@ test.describe("price chart trade view @chart", () => {
 
     await expect(proPage.getByTestId("trade-zone-risk")).toBeVisible();
     await expect(proPage.getByTestId("trade-zone-reward")).toBeVisible();
-    await expect(proPage.getByText(/1R = ₹/)).toBeVisible();
+    await expect(proPage.getByText(/stop [0-9.]+% away/)).toBeVisible();
     await expect(proPage.getByTestId("signal-explainer")).toContainText(/20-day (low|high)/);
 
     // Reward sits on the profit side of risk: above it for a long, below for a short.

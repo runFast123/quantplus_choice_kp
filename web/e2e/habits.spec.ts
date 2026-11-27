@@ -44,11 +44,12 @@ test("your trading habits read from your own buys and sales", async ({ proPage }
 test("Am I too late? shows the stage and the rules' tested trades", async ({ proPage }) => {
   await proPage.goto(`/app/markets/${SYMBOL}`);
   await expect(proPage.getByRole("heading", { level: 2, name: "Am I too late?" })).toBeVisible();
-  await expect(proPage.getByText(/above its 1-year low of/)).toBeVisible();
+  await expect(proPage.getByText(/above its 1-year low/).first()).toBeVisible();
   const table = proPage.getByRole("table").filter({ hasText: "Made money" });
   await expect(table).toContainText("Strong trend");
   await expect(table).toContainText("RSI dip");
-  await expect(proPage.getByText("Past results, not a forecast or advice.", { exact: false })).toBeVisible();
+  await proPage.getByRole("button", { name: "How this was tested" }).click();
+  await expect(proPage.locator("[data-info-bubble]")).toContainText("Past results, not a forecast or advice.");
 });
 
 test("Stay-in Plan: the card on a stock a trend rule bought, and the off-by-default message choice", async ({ proPage }) => {

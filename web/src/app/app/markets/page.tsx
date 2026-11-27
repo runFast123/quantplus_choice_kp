@@ -14,6 +14,17 @@ import { Pager, pageParam } from "@/components/ui/pager";
 import type { Quote } from "@/lib/types";
 import { normalizeQuote } from "@/server/market-data";
 import { requireSession } from "@/server/session";
+import { InfoTip } from "@/components/ui/info-tip";
+
+// What each column means, behind the list's "i".
+const COLUMNS = [
+  ["Last · Chg", "The last closing price, and how much it moved that day."],
+  ["Volume", "Shares traded that day (L = lakh, Cr = crore)."],
+  ["52-week range", "The lowest and highest close of the past year; the dot is the price now."],
+  ["RSI", "A 0–100 gauge of recent moves: 70 or more rose fast, 30 or less fell hard."],
+  ["Signal", "The last time one of our rules fired: Buy or Exit. Research, not advice."],
+  ["Setups", "Chart patterns the last close matched, such as a new 20-day high."],
+] as const;
 
 export const metadata: Metadata = { title: "Markets" };
 
@@ -65,7 +76,7 @@ export default async function MarketsPage({ searchParams }: PageProps<"/app/mark
       <PageHeader
         eyebrow={asOf ? `End of day · ${date(asOf)} · ${PRICE_SOURCE}` : `End of day · ${PRICE_SOURCE}`}
         title="Markets"
-        description="Every NSE-listed stock, SME issue, major ETF and NSE index, with the last session's move, where it sits in its 52-week range, momentum, the most recent rule-based signal, and the chart setups its last close matched."
+        description="Every NSE stock, SME issue, major ETF and NSE index, with the last close."
       />
 
       <SectorPulse />
@@ -113,33 +124,30 @@ export default async function MarketsPage({ searchParams }: PageProps<"/app/mark
       {setup ? (
         <p className="-mt-3 text-[12.5px] text-muted-foreground" data-testid="setup-rule">
           <span className="font-medium text-foreground">{SETUPS.find((x) => x.key === setup)?.label}:</span>{" "}
-          {SETUPS.find((x) => x.key === setup)?.rule} Tagged on each stock&apos;s last close. A setup is a rule match on a chart, not a recommendation.
+          {SETUPS.find((x) => x.key === setup)?.rule}{" "}
+          <InfoTip label="About setups" className="-my-1">
+            Tagged on each stock&apos;s last close. A setup is a rule match on a chart, not a recommendation.
+          </InfoTip>
         </p>
       ) : null}
 
-      <Panel title={`${total.toLocaleString("en-IN")} ${segment === "index" ? "indices" : segment === "etf" ? "ETFs" : "symbols"}`} meta={sector || undefined}>
+      <Panel
+        title={`${total.toLocaleString("en-IN")} ${segment === "index" ? "indices" : segment === "etf" ? "ETFs" : "symbols"}`}
+        meta={sector || undefined}
+        info={
+          <>
+            {COLUMNS.map(([k, v]) => (
+              <span key={k} className="block">
+                <strong className="font-medium">{k}:</strong> {v}
+              </span>
+            ))}
+          </>
+        }
+      >
         {rows.length === 0 ? (
-          <Empty title="Nothing matches.">Loosen a filter — oversold stocks in a single sector can be rare on any given day.</Empty>
+          <Empty title="Nothing matches.">Try fewer filters.</Empty>
         ) : (
           <>
-          <details className="group mb-3 rounded-md border border-border bg-background/60 px-3 py-2 text-[12.5px]">
-            <summary className="text-muted-foreground transition-colors hover:text-foreground">What do these columns mean?</summary>
-            <dl className="mt-2 grid gap-x-6 gap-y-1.5 leading-5 sm:grid-cols-2">
-              {[
-                ["Last · Chg", "The last closing price, and how much it moved on that day."],
-                ["Volume", "How many shares changed hands that day (L = lakh, Cr = crore)."],
-                ["52-week range", "The lowest and highest close of the past year; the dot is where the price sits now."],
-                ["RSI", "A 0–100 gauge of recent moves: 70 or more means it rose fast, 30 or less means it fell hard."],
-                ["Signal", "The last time one of our rules fired on this stock: Buy or Exit. Research, not advice."],
-                ["Setups", "Chart patterns the last close matched, such as a new 20-day high."],
-              ].map(([k, v]) => (
-                <div key={k}>
-                  <dt className="inline font-medium text-foreground">{k}: </dt>
-                  <dd className="inline text-muted-foreground">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          </details>
           <TableWrap>
             <table className="w-full min-w-[1040px]">
               <thead>

@@ -28,6 +28,7 @@ import { checkKey, signalDayOf } from "@/lib/signal-checks";
 import { CheckTag } from "@/components/market/check-tag";
 import { HealthChip } from "@/components/market/rule-health";
 import { SectionTabs } from "@/components/ui/section-tabs";
+import { InfoTip } from "@/components/ui/info-tip";
 import { PRICE_SOURCE } from "@/lib/market";
 import { setAsideSentence, type CandleCheck } from "@/lib/price-checks";
 import type { Holding, Quote, RetiredSymbol, Signal } from "@/lib/types";
@@ -168,29 +169,26 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
       {openTrends.map((t) => (
         <div key={t.id} className="rounded-md border border-border p-3 text-[13px] leading-5">
           <p className="flex flex-wrap items-center gap-2 font-medium">
-            Open {strategyLabel[t.strategy]} signal from {date(t.generated_at)}
+            Open {strategyLabel[t.strategy]} signal · {date(t.generated_at)}
             {t.strategy === "strong_trend" && tagged.has(checkKey(t.strategy, symbol, signalDayOf(t))) ? <CheckTag rule="strong_trend" /> : null}
             <HealthChip row={health.latest.get(t.strategy)} prefix="Rule:" />
+            <InfoTip label={`About the ${strategyLabel[t.strategy]} signal`}>
+              {ruleOf(t.strategy) ? `Why: ${ruleOf(t.strategy)!.why}. ` : ""}
+              {hasSuperTrendExit(t.strategy)
+                ? `Bought at the next open. It sells at the next open after SuperTrend turns down${t.payload.supertrend ? ` (its line was ₹${price(Number(t.payload.supertrend))} at the signal)` : ""}. No safety stop and no time limit.`
+                : "No fixed target: in testing, holding to the review after 60 trading sessions did better than taking profit early."}
+            </InfoTip>
           </p>
-          <p className="mt-1 text-muted-foreground">
-            Closed at ₹{price(Number(t.payload.close))}
-            {ruleOf(t.strategy) ? `, ${ruleOf(t.strategy)!.why}` : ""}
+          <p className="num mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-muted-foreground">
+            <span>Signal ₹{price(Number(t.payload.close))}</span>
             {hasSuperTrendExit(t.strategy) ? (
-              <>
-                . Bought at the next open. It sells at the next open after SuperTrend turns down
-                {t.payload.supertrend ? (
-                  <>
-                    {" "}
-                    (its line was <span className="num">₹{price(Number(t.payload.supertrend))}</span> at the signal; while SuperTrend is up it only stays level or rises)
-                  </>
-                ) : null}
-                . No safety stop and no time limit.
-              </>
+              <span className="font-sans">Sells when SuperTrend turns down</span>
             ) : (
               <>
-                . Safety stop <span className="num text-loss">₹{price(Number(t.payload.stop))}</span>; review around{" "}
-                {date(reviewDate(t.generated_at).toISOString())} (60 trading sessions). No fixed target: in testing, holding to
-                the review did better than taking profit early.
+                <span>
+                  Stop <span className="text-loss">₹{price(Number(t.payload.stop))}</span>
+                </span>
+                <span>Review ~{date(reviewDate(t.generated_at).toISOString())}</span>
               </>
             )}
           </p>
@@ -199,28 +197,37 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
       {openDips.map((d) => (
         <div key={d.id} className="rounded-md border border-border p-3 text-[13px] leading-5">
           <p className="flex flex-wrap items-center gap-2 font-medium">
-            Open {strategyLabel[d.strategy]} trade from {date(d.generated_at)}
+            Open {strategyLabel[d.strategy]} trade · {date(d.generated_at)}
             {d.strategy === "rsi_dip" && tagged.has(checkKey(d.strategy, symbol, signalDayOf(d))) ? <CheckTag rule="rsi_dip" /> : null}
             <HealthChip row={health.latest.get(d.strategy)} prefix="Rule:" />
+            <InfoTip label={`About the ${strategyLabel[d.strategy]} trade`}>Bought on a dip in a rising stock. {DIP_EXIT}.</InfoTip>
           </p>
-          <p className="mt-1 text-muted-foreground">
-            Bought at ₹{price(Number(d.payload.fill))} on a dip in a rising stock. {DIP_EXIT}; safety stop{" "}
-            <span className="num text-loss">₹{price(Number(d.payload.stop))}</span>.
+          <p className="num mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-muted-foreground">
+            <span>Bought ₹{price(Number(d.payload.fill))}</span>
+            <span>
+              Stop <span className="text-loss">₹{price(Number(d.payload.stop))}</span>
+            </span>
           </p>
         </div>
       ))}
       {watches.map((w) => (
         <div key={w.strategy} className="rounded-md border border-border p-3 text-[13px] leading-5">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
-            <span>
-              {strategyLabel[w.strategy]} level for the next session: buy only at or under <span className="num">₹{price(Number(w.limit_price))}</span>
-            </span>
+            <span>{strategyLabel[w.strategy]} level for the next session</span>
             {w.strategy === "rsi_dip" && tagged.has(checkKey(w.strategy, symbol, w.signal_day)) ? <CheckTag rule="rsi_dip" /> : null}
             <HealthChip row={health.latest.get(w.strategy)} prefix="Rule:" />
+            <InfoTip label="About this level">
+              From the close of {date(w.signal_day)}. If the price trades down to the level in the next session the rule buys
+              there; otherwise the level expires.
+            </InfoTip>
           </p>
-          <p className="mt-1 text-muted-foreground">
-            From the close of {date(w.signal_day)}. If the price trades down there in the next session the rule buys;
-            otherwise the level expires. Safety stop about <span className="num text-loss">₹{price(Number(w.stop))}</span>.
+          <p className="num mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-muted-foreground">
+            <span>
+              Buy at or under <span className="text-foreground">₹{price(Number(w.limit_price))}</span>
+            </span>
+            <span>
+              Stop ~<span className="text-loss">₹{price(Number(w.stop))}</span>
+            </span>
           </p>
         </div>
       ))}
@@ -233,16 +240,16 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
         {openTrends.length || openDips.length || watches.length ? <div className="flex flex-col gap-3">{notes}</div> : null}
         {stayIn ? (
           can(s, "stay_in") ? (
-            <Panel title="Stay-in Plan" meta="optional: hold the trend instead of selling on day 60">
+            <Panel title="Stay-in Plan" info="Optional: instead of selling on the 60th session, hold a trend-rule buy until the stock closes below its 200-day average.">
               <StayInCard state={stayIn} held={held > 0} messages={stayInMessages} />
             </Panel>
           ) : (
-            <PlanGate feature="Stay-in Plan — hold a trend-rule buy until it closes below its 200-day average" />
+            <PlanGate feature="Stay-in Plan" />
           )
         ) : null}
         {q.segment !== "index" ? (
           can(s, "head_start") ? (
-            <Panel title="Am I too late?" meta="How far it has run, and what the rules' past trades did from here">
+            <Panel title="Am I too late?" info="How far the stock has run from its 1-year low, and what the rules' past trades did when they started from a stage like this.">
               <HeadStart
                 lastPrice={q.last_price}
                 low={q.low_52w}
@@ -251,17 +258,14 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
               />
             </Panel>
           ) : (
-            <PlanGate feature="Am I too late? — how far a stock has run, against the rules' tested trades" />
+            <PlanGate feature="Am I too late?" />
           )
         ) : null}
         {q.last_price ? (
           <Panel
             title="Trade plan & targets"
-            meta={
-              latestBuySignal
-                ? `From the last ${strategyLabel[latestBuySignal.strategy] ?? latestBuySignal.strategy} buy signal`
-                : "From today's price: a stop and three targets for your own plan"
-            }
+            meta={latestBuySignal ? `From the ${strategyLabel[latestBuySignal.strategy] ?? latestBuySignal.strategy} buy` : "From today's price"}
+            info="A stop and three price targets for your own plan, worked out from the price, its averages and RSI."
           >
             <TradePlan
               key={q.symbol}
@@ -352,7 +356,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)]">
       <Panel
         title="Research note"
-        meta={note ? `session of ${date(note.as_of)}` : undefined}
+        meta={note ? date(note.as_of) : undefined}
         actions={
           <Link href="/app/research" className="text-[12px] text-muted-foreground hover:text-foreground">
             All notes
@@ -361,7 +365,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
       >
         {!note ? (
           <div className="flex flex-col gap-5">
-            <Empty title="No note yet.">Notes are rebuilt after each close and whenever new headlines arrive.</Empty>
+            <Empty title="No note yet." />
             <div className="flex flex-col gap-4 border-t border-border pt-4">{aiBlock}</div>
           </div>
         ) : (
@@ -383,9 +387,9 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
         )}
       </Panel>
 
-      <Panel title="Headlines" meta={news.length ? `${news.length} most recent` : undefined}>
+      <Panel title="Headlines">
         {news.length === 0 ? (
-          <Empty title="No headlines matched yet.">We look for the company name, its common short names and its ticker across market feeds.</Empty>
+          <Empty title="No headlines yet." />
         ) : (
           <>
             <NewsList items={news.slice(0, 5)} showSummary={false} hideSymbol={q.symbol} />
@@ -423,7 +427,10 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
 
   const historyTab = (
     <div className="flex flex-col gap-5">
-    <Panel title={`Each rule on ${q.symbol}`} meta="Before costs">
+    <Panel
+      title={`Each rule on ${q.symbol}`}
+      info="Every trade each rule took on this stock, closed the way the rule closes it, before costs. A handful of trades on one stock says little about a rule: its full record is on the Signals page."
+    >
       {/* Phones: one card per rule */}
       <ul className="flex flex-col divide-y divide-border sm:hidden" data-testid="rules-on-stock-cards">
         {perRule.map(({ rule, closed, made, avg, open }) => (
@@ -489,14 +496,10 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
         </table>
       </TableWrap>
       </div>
-      <p className="mt-3 text-[12px] leading-5 text-muted-foreground">
-        Every trade each rule took on this stock in the prices we hold, closed the way the rule closes it. A handful of trades on
-        one stock says little about a rule; its full record is on the Signals page.
-      </p>
     </Panel>
-    <Panel title="Signal history" meta={`${signals.length} most recent`}>
+    <Panel title="Signal history">
       {signals.length === 0 ? (
-        <Empty title="No signals yet.">Rules haven&apos;t fired on {q.symbol} in the history we hold.</Empty>
+        <Empty title="No signals yet." />
       ) : (
         <TableWrap>
           <table className="w-full min-w-[460px]">
@@ -547,8 +550,8 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
   );
 
   const backtestTab = (
-    <Panel title="Backtest Lab" meta="Try a monthly SIP or a rule on past prices">
-      {candles.length >= 20 ? <BacktestLab candles={candles} symbol={q.symbol} /> : <Empty title="Insufficient candle history to run backtest." />}
+    <Panel title="Backtest Lab" info="Try a monthly SIP or a rule on this stock's past prices.">
+      {candles.length >= 20 ? <BacktestLab candles={candles} symbol={q.symbol} /> : <Empty title="Not enough price history yet." />}
     </Panel>
   );
 
@@ -575,7 +578,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
           </div>
           {setupsOf(q.setups).length ? (
             <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[12px] text-muted-foreground" data-testid="symbol-setups">
-              <span>Matched on the last close:</span>
+              <span>Setups:</span>
               {setupsOf(q.setups).map((x) => (
                 <Link
                   key={x.key}
@@ -603,19 +606,23 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
             <>
               <p className={clsx("text-[15px] font-medium", vs200 >= 0 ? "text-gain" : "text-loss")}>{vs200 >= 0 ? "▲ Rising" : "▼ Falling"}</p>
               <p className="text-[11.5px] leading-4 text-muted-foreground">
-                {Math.abs(vs200).toFixed(1)}% {vs200 >= 0 ? "above" : "below"} its 200-day average
+                {Math.abs(vs200).toFixed(1)}% {vs200 >= 0 ? "above" : "below"} 200-day avg
               </p>
             </>
           ) : (
             <p className="text-[13px] text-muted-foreground">Not enough history</p>
           )}
         </Glance>
-        <Glance label="How hot it is" className="border-b border-border md:border-r xl:border-b-0">
+        <Glance
+          label="How hot it is"
+          info="RSI 14: 70 or more means it rose fast lately, 30 or less that it fell fast."
+          className="border-b border-border md:border-r xl:border-b-0"
+        >
           {q.rsi != null ? (
             <>
               <p className="text-[15px] font-medium">{q.rsi >= 70 ? "Running hot" : q.rsi <= 30 ? "Beaten down" : "Calm"}</p>
               <p className="text-[11.5px] leading-4 text-muted-foreground">
-                RSI 14 at {q.rsi.toFixed(1)} {q.rsi >= 70 ? "(70+ = rose fast)" : q.rsi <= 30 ? "(30 or less = fell fast)" : "(between 30 and 70)"}
+                RSI <span className="num">{q.rsi.toFixed(1)}</span>
               </p>
             </>
           ) : (
@@ -625,7 +632,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
         <Glance label="Within its year" className="border-b border-r border-border md:border-r-0 xl:border-b-0 xl:border-r">
           <RangeBar low={q.low_52w} high={q.high_52w} value={q.last_price} />
           <p className="mt-2 text-[11.5px] leading-4 text-muted-foreground">
-            {inRange != null ? `${inRange.toFixed(0)}% of the way from the 52-week low to the high` : "—"}
+            {inRange != null ? `${inRange.toFixed(0)}% of its 52-week range` : "—"}
           </p>
         </Glance>
         <Glance label="Our rules now" className="border-b border-border md:border-b-0 md:border-r">
@@ -643,7 +650,6 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
           ) : (
             <>
               <p className="text-[14px] font-medium">No open signal</p>
-              <p className="text-[11.5px] text-muted-foreground">None of our rules is in a trade here</p>
             </>
           )}
         </Glance>
@@ -689,10 +695,13 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
   );
 }
 
-function Glance({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+function Glance({ label, info, className, children }: { label: string; info?: string; className?: string; children: ReactNode }) {
   return (
     <div className={clsx("flex min-w-0 flex-col gap-1 p-3.5", className)}>
-      <span className="eyebrow">{label}</span>
+      <span className="eyebrow flex items-center gap-1">
+        <span>{label}</span>
+        {info ? <InfoTip label={`About ${label}`} className="-my-1">{info}</InfoTip> : null}
+      </span>
       {children}
     </div>
   );

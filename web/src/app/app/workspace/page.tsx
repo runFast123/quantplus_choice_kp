@@ -41,9 +41,8 @@ export default async function WorkspacePage() {
     return (
       <div className="flex flex-col gap-6">
         <PageHeader
-          eyebrow="Workspaces"
           title="Your personal workspace"
-          description="Everything you track lives here by default. Organisations let an advisory firm or desk manage plans and members together — without ever seeing each other's holdings."
+          description="Everything you track lives here by default. Organisations let an advisory firm or desk manage plans and members together, without ever seeing each other's holdings."
         />
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <Panel title="Start an organisation" id="new">
@@ -100,7 +99,7 @@ export default async function WorkspacePage() {
       <PageHeader
         eyebrow={`Organisation · you are ${s.activeRole}`}
         title={tenant.name}
-        description={tenant.slug ? <span className="num">{tenant.slug}</span> : undefined}
+        subtitle={tenant.slug ? <span className="num">{tenant.slug}</span> : undefined}
         actions={
           !owner ? (
             <form action={leaveWorkspace}>
@@ -115,8 +114,8 @@ export default async function WorkspacePage() {
       {!admin ? (
         <Panel title="Membership">
           <p className="text-[13px] leading-6 text-muted-foreground">
-            You&apos;re a member of {tenant.name}. Admins here can see your name, email, plan and how often you use features — never your
-            holdings, watchlists, alerts or AI keys.
+            You&apos;re a member of {tenant.name}. Admins see your name, email, plan and feature use, never your holdings, watchlists,
+            alerts or AI keys.
           </p>
         </Panel>
       ) : (
@@ -202,7 +201,7 @@ export default async function WorkspacePage() {
               ) : null}
             </Panel>
 
-            <Panel title="Feature usage" meta="last 30 days · counts only">
+            <Panel title="Feature usage" meta="last 30 days" info="Counts only: we record that a feature was used, never which stock it was used on.">
               {usageByUser.size === 0 ? (
                 <Empty title="No activity yet." />
               ) : (
@@ -232,7 +231,6 @@ export default async function WorkspacePage() {
                   </table>
                 </TableWrap>
               )}
-              <p className="mt-3 text-[12px] text-muted-foreground">We record that a feature was used, never which stock it was used on.</p>
             </Panel>
           </div>
 

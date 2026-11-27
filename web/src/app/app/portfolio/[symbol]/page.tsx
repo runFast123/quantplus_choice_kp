@@ -117,7 +117,7 @@ export default async function StockHistoryPage({ params, searchParams }: PagePro
     return (
       <div className="flex flex-col gap-6">
         {back}
-        <PageHeader eyebrow="Your trades" title={symbol} description={name ?? undefined} />
+        <PageHeader eyebrow="Your trades" title={symbol} subtitle={name ?? undefined} />
         <Empty
           title={`No trades in ${symbol} yet.`}
           action={
@@ -140,7 +140,8 @@ export default async function StockHistoryPage({ params, searchParams }: PagePro
       <PageHeader
         eyebrow="Your trades"
         title={symbol}
-        description={`${name ? `${name}. ` : ""}Every buy and sell you recorded. Shares are sold oldest first, as your broker's profit and loss report and Indian tax count them.`}
+        subtitle={name ?? undefined}
+        description="Every buy and sell you recorded. Shares are sold oldest first, as your broker's P&L report and Indian tax count them."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Link href={`/app/markets/${encodeURIComponent(symbol)}`} className={buttonClass("secondary", "md")}>
@@ -176,7 +177,11 @@ export default async function StockHistoryPage({ params, searchParams }: PagePro
         />
       </section>
 
-      <Panel title="Trades" meta={`${trades.length} recorded`}>
+      <Panel
+        title="Trades"
+        meta={`${trades.length}`}
+        info="An opening balance is what you held on that date, as you entered it. Editing or deleting a trade works your holding and gains out again; a change that would leave a sale bigger than the shares you held is refused."
+      >
         <TableWrap>
           <table className="w-full min-w-[820px]" data-testid="trades">
             <thead>
@@ -238,14 +243,10 @@ export default async function StockHistoryPage({ params, searchParams }: PagePro
             </tbody>
           </table>
         </TableWrap>
-        <p className="mt-3 text-[12px] leading-5 text-muted-foreground">
-          An opening balance is what you held on that date, as you entered it. Editing or deleting a trade works your holding and gains
-          out again; a change that would leave a sale bigger than the shares you held is refused.
-        </p>
       </Panel>
 
       {open.length ? (
-        <Panel title="Shares you still hold" meta="each purchase, in today's shares">
+        <Panel title="Shares you still hold" info="Each purchase, in today's shares.">
           <TableWrap>
             <table className="w-full min-w-[640px]" data-testid="lots">
               <thead>
@@ -291,7 +292,7 @@ export default async function StockHistoryPage({ params, searchParams }: PagePro
 
       <Panel
         title="Next to the rules"
-        meta="what our rules did in this stock around your trades"
+        info="What our rules did in this stock around your trades. Opening balances aren't compared: they have no buy date or price."
         actions={
           <Link href={`/app/portfolio/compare?stock=${encodeURIComponent(symbol)}`} className="text-[12px] text-muted-foreground hover:text-foreground hover:underline">
             All your trades next to the rules
@@ -310,14 +311,13 @@ export default async function StockHistoryPage({ params, searchParams }: PagePro
         ) : (
           <p className="text-[13px] leading-5 text-muted-foreground" data-testid="stock-compare-none">
             None of our rules traded {symbol} around your trades
-            {comparison.summary.recordsFrom ? ` (their records start ${date(comparison.summary.recordsFrom)})` : ""}. Opening
-            balances aren&apos;t compared, as they have no buy date or price.
+            {comparison.summary.recordsFrom ? ` (their records start ${date(comparison.summary.recordsFrom)})` : ""}.
           </p>
         )}
       </Panel>
 
       {sales.length ? (
-        <Panel title="Sales" meta="after charges, oldest shares sold first">
+        <Panel title="Sales" info="After charges, oldest shares sold first.">
           <TableWrap>
             <table className="w-full min-w-[640px]" data-testid="stock-sales">
               <thead>

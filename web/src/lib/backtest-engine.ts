@@ -1140,13 +1140,13 @@ export function generateKkChartMarkers(
     if (t.exitReason !== "end_of_period") {
       let exitLabel = isBuy ? "KK Exit" : "KK Cover";
       if (t.resultType === "TARGET_2_HIT") {
-        exitLabel = isBuy ? "KK Target 2 (+2.0R)" : "KK Target 2 Cover (+2.0R)";
+        exitLabel = isBuy ? "KK Target 2" : "KK Target 2 Cover";
       } else if (t.resultType === "TARGET_1_HIT_TIME_EXIT") {
-        exitLabel = isBuy ? "KK T1 (+0.75R) + Time Exit" : "KK T1 Cover + Time Exit";
+        exitLabel = isBuy ? "KK Target 1 + Time Exit" : "KK Target 1 Cover + Time Exit";
       } else if (t.resultType === "SL_HIT_AFTER_TARGET_1") {
-        exitLabel = isBuy ? "KK T1 (+0.75R) + SL Hit" : "KK T1 Cover + SL Hit";
+        exitLabel = isBuy ? "KK Target 1 + Stop" : "KK Target 1 Cover + Stop";
       } else if (t.resultType === "SL_HIT") {
-        exitLabel = isBuy ? "KK Stop Loss (-1.0R)" : "KK Stop Loss Cover";
+        exitLabel = isBuy ? "KK Stop Loss" : "KK Stop Loss Cover";
       } else {
         exitLabel = isBuy ? "KK 5-Day Time Exit" : "KK 5-Day Time Cover";
       }

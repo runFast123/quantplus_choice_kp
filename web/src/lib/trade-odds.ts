@@ -310,10 +310,10 @@ export function oddsVerdict(sim: SimOdds): { headline: string; detail: string; n
   const odds = `target first ${pct(sim.pTarget)} vs stop first ${pct(sim.pStop)}`;
   const detail = oneR
     ? `${odds}.`
-    : `At ${+sim.rAtTarget.toFixed(2)}R the target has to come first in ${(even * 100).toFixed(0)}% of the replays that hit a side to break even; it did in ${(share * 100).toFixed(0)}% (${odds}).`;
+    : `To break even the target has to come first in ${(even * 100).toFixed(0)}% of the replays that hit a side; it did in ${(share * 100).toFixed(0)}% (${odds}).`;
   if (sim.pNeither > 0.4) notes.push(`${pct(sim.pNeither)} hit neither within ${sim.horizon} sessions; where the price closes decides those.`);
   if (Math.abs(gap) >= 0.05 && sim.avgR !== 0 && sim.avgR > 0 !== gap > 0) {
-    notes.push(`Average result is ${sim.avgR >= 0 ? "+" : "−"}${Math.abs(sim.avgR).toFixed(2)}R all the same: the replays that hit neither pull it the other way.`);
+    notes.push(`The average result still ${sim.avgR >= 0 ? "made money" : "lost money"}: the replays that hit neither pull it the other way.`);
   }
   return { headline, detail, notes };
 }

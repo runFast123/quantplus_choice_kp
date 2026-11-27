@@ -35,9 +35,9 @@ export function isWinningExit(m: RawChartMarker): boolean {
 
 // How a KK trade ended, from payload.result.
 export const KK_RESULTS: Record<string, string> = {
-  TARGET_2_HIT: "Target 2 (+2R) was reached.",
-  TARGET_1_HIT_TIME_EXIT: "Target 1 (+0.75R) was reached, then the 5-session time limit closed the rest.",
-  SL_HIT_AFTER_TARGET_1: "Target 1 (+0.75R) was reached, then the stop closed the rest.",
+  TARGET_2_HIT: "Target 2 was reached.",
+  TARGET_1_HIT_TIME_EXIT: "Target 1 was reached, then the 5-session time limit closed the rest.",
+  SL_HIT_AFTER_TARGET_1: "Target 1 was reached, then the stop closed the rest.",
   SL_HIT: "The stop was hit.",
   TIME_EXIT: "Neither target nor stop was hit within 5 sessions.",
 };
@@ -111,8 +111,8 @@ export function ruleSentence(strategy: string, action: SignalAction, resultType?
 export function explainMarker(m: RawChartMarker): string {
   const action = signalAction(m);
   const parts = [ruleSentence(m.strategy ?? "", action, m.resultType)];
-  if (m.realizedR != null && (action === "exit" || action === "cover")) {
-    parts.push(`Result ${m.realizedR >= 0 ? "+" : "−"}${Math.abs(m.realizedR).toFixed(2)}R.`);
+  if (m.pnlPct != null && (action === "exit" || action === "cover")) {
+    parts.push(`Result ${m.pnlPct >= 0 ? "+" : "−"}${Math.abs(m.pnlPct).toFixed(2)}%.`);
   }
   return parts.filter(Boolean).join(" ");
 }
@@ -164,13 +164,25 @@ export function tradeFor(selected: RawChartMarker, markers: RawChartMarker[]): T
 
   const stop = sideOk(entry.stop, true) ? (entry.stop as number) : null;
   const risk = stop != null ? Math.abs(entryPrice - stop) : null;
-  const rLabel = (p: number) => (risk ? ` +${(Math.abs(p - entryPrice) / risk).toFixed(2).replace(/\.?0+$/, "")}R` : "");
   const raw = [entry.target1, entry.target2].filter((p): p is number => sideOk(p, false));
   const targets = [...new Set(raw)]
     .sort((a, b) => Math.abs(a - entryPrice) - Math.abs(b - entryPrice))
-    .map((p, i, all) => ({ label: `${all.length > 1 ? `T${i + 1}` : "Target"}${rLabel(p)}`, price: p }));
+    .map((p, i, all) => ({ label: all.length > 1 ? `Target ${i + 1}` : "Target", price: p }));
 
   return { direction, entry, exit, entryPrice, stop, risk, targets };
+}
+
+/**
+ * A stored label without the plan's R maths: older KK rows say "KK T1 (+0.75R) + Time Exit" or "KK Stop Loss (-1.0R)";
+ * members see "KK Target 1 + Time Exit" and "KK Stop Loss".
+ */
+export function plainLabel(label: string): string {
+  return label
+    .replace(/\s*\([+\-−]?\d+(?:\.\d+)?R\)/g, "")
+    .replace(/(^|\s)T([123])(?=\s|$)/g, "$1Target $2")
+    .replace(/(^|\s)SL Hit(?=\s|$)/g, "$1Stop")
+    .replace(/\s{2,}/g, " ")
+    .trim();
 }
 
 /** A stored signal (trading_signals row) as a chart marker: price, stop, targets and result from its payload. */
@@ -178,7 +190,7 @@ export function markerFromSignal(sg: Signal): RawChartMarker {
   return {
     ts: sg.generated_at,
     kind: sg.signal_type,
-    label: (sg.payload?.label as string) || signalDisplayName(sg.strategy, sg.signal_type),
+    label: plainLabel((sg.payload?.label as string) || signalDisplayName(sg.strategy, sg.signal_type)),
     strategy: sg.strategy,
     price: Number(sg.payload.close ?? sg.payload.trigger_price ?? sg.payload.entry ?? 0) || null,
     stop: Number(sg.payload.stop ?? 0) || null,

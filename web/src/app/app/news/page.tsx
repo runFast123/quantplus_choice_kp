@@ -72,9 +72,8 @@ export default async function NewsPage({ searchParams }: PageProps<"/app/news">)
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        eyebrow="Headlines"
         title="News"
-        description="Headlines from public feeds, matched to the stocks they name and marked positive, negative or neutral. Tap a stock to see its chart and note; the story opens on the publisher's site."
+        description="Headlines from public feeds, matched to the stocks they name and marked positive, negative or neutral. Stories open on the publisher's site."
         actions={
           <div role="tablist" aria-label="Stocks" className="flex rounded-md border border-border p-0.5 text-[12.5px]">
             {(["mine", "all"] as const).map((k) => (
@@ -99,17 +98,13 @@ export default async function NewsPage({ searchParams }: PageProps<"/app/news">)
       </div>
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <Panel title={scope === "mine" ? "On your radar and portfolio" : "Whole market"} meta={before ? "older" : "latest first"} className="order-2 xl:col-start-1 xl:row-span-2 xl:row-start-1">
+        <Panel title={scope === "mine" ? "On your radar and portfolio" : "Whole market"} meta={before ? "older" : undefined} className="order-2 xl:col-start-1 xl:row-span-2 xl:row-start-1">
           {items.length === 0 ? (
             <Empty title={scope === "mine" ? "Nothing on your stocks yet." : "No headlines match."}>
               {scope === "mine" ? (
-                <>
-                  Headlines appear here when a story names a stock on your radar or in your portfolio.{" "}
-                  <Link prefetch={false} href="/app/news?scope=all" className="text-foreground underline underline-offset-4">
-                    See the whole market
-                  </Link>
-                  .
-                </>
+                <Link prefetch={false} href="/app/news?scope=all" className="text-foreground underline underline-offset-4">
+                  See the whole market
+                </Link>
               ) : null}
             </Empty>
           ) : (
@@ -124,7 +119,11 @@ export default async function NewsPage({ searchParams }: PageProps<"/app/news">)
           )}
         </Panel>
 
-          <Panel title="Stocks in the news" className="order-1 xl:col-start-2 xl:row-start-1" meta={recent.length ? `latest ${recent.length} headlines` : undefined}>
+          <Panel
+            title="Stocks in the news"
+            className="order-1 xl:col-start-2 xl:row-start-1"
+            info={`From the latest ${recent.length} headlines. ▲ positive and ▼ negative. Many headlines is attention, not a verdict.`}
+          >
             {inNews.length === 0 ? (
               <p className="text-[12.5px] text-muted-foreground">No stock named yet.</p>
             ) : (
@@ -148,16 +147,20 @@ export default async function NewsPage({ searchParams }: PageProps<"/app/news">)
                 ))}
               </ul>
             )}
-            <p className="mt-3 text-[11.5px] leading-4 text-muted-foreground">▲ positive and ▼ negative headlines. Many headlines is attention, not a verdict.</p>
           </Panel>
 
-          <Panel title="How tone is scored" className="order-3 xl:col-start-2 xl:row-start-2">
-            <p className="text-[12.5px] leading-5 text-muted-foreground">
-              Each headline and summary is checked against two published word lists: <em>surges, beats estimates, upgrade</em> on one
-              side, <em>plunges, misses estimates, probe</em> on the other. One word alone is damped, so a single &ldquo;gains&rdquo;
-              won&apos;t call a story positive. Hover a tone badge to see what matched.
-            </p>
-            <details className="mt-3">
+          <Panel
+            title="How tone is scored"
+            className="order-3 xl:col-start-2 xl:row-start-2"
+            info={
+              <>
+                Each headline and summary is checked against two published word lists: <em>surges, beats estimates, upgrade</em> on one
+                side, <em>plunges, misses estimates, probe</em> on the other. One word alone is damped, so a single &ldquo;gains&rdquo;
+                won&apos;t call a story positive. Hover a tone badge to see what matched.
+              </>
+            }
+          >
+            <details>
               <summary className="cursor-pointer select-none text-[12px] text-foreground">Sources ({(sourcesRes.data ?? []).length})</summary>
               <ul className="mt-2 flex flex-col gap-1 text-[12.5px]">
                 {(sourcesRes.data ?? []).map((src) => (

@@ -1,5 +1,6 @@
 import clsx from "clsx";
 import { Badge, Delta, RangeBar } from "@/components/ui/data";
+import { InfoTip } from "@/components/ui/info-tip";
 import { TableWrap, td, tdNum, th, thNum, tr } from "@/components/ui/layout";
 import { price } from "@/lib/format";
 import { BANDS, MIN_TRADES, PERIODS, rowsFor, stageOf, summaryOf, type RuleRow, type Verdict } from "@/lib/head-start";
@@ -31,10 +32,8 @@ export function HeadStart({
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <p className="text-[15px] leading-6">
-          At <span className="num">₹{price(lastPrice)}</span> this stock is{" "}
-          <strong className="num font-semibold">{Math.round(stage.run * 100)}%</strong> above its 1-year low of{" "}
-          <span className="num">₹{price(low)}</span>, {stage.where} of its 1-year range.
+        <p className="text-[14px] leading-6">
+          <strong className="num font-semibold">{Math.round(stage.run * 100)}%</strong> above its 1-year low, {stage.where} of its range.
         </p>
         <div className="mt-3 max-w-[420px]">
           <RangeBar low={low} high={high} value={lastPrice} />
@@ -46,7 +45,15 @@ export function HeadStart({
       </div>
 
       <div>
-        <p className="eyebrow mb-1">Each rule&apos;s past trades from stocks {band.label}</p>
+        <p className="eyebrow mb-1 flex items-center gap-1">
+          Past trades from stocks {band.label}
+          <InfoTip label="How this was tested" className="-my-1">
+            Each rule&apos;s own plan on each year&apos;s 300 most traded NSE stocks, July 2019 to October 2026, after 0.5% costs. The
+            median is the middle trade&apos;s result; under it, the rule&apos;s median over all its trades in the same years. Fewer than{" "}
+            {MIN_TRADES} trades show as too few. Being nearer the 1-year low did not make the rules&apos; trades better. Past results,
+            not a forecast or advice.
+          </InfoTip>
+        </p>
         <TableWrap label="Past trades from this stage">
           <table className="w-full min-w-[560px]">
             <thead>
@@ -71,13 +78,6 @@ export function HeadStart({
       </div>
 
       <p className="text-[13.5px] leading-6">{summaryOf(rows)}</p>
-      <p className="text-[12px] leading-5 text-muted-foreground">
-        Each rule&apos;s own plan on each year&apos;s 300 most traded NSE stocks, July 2019 to October 2026 (2019–23 is July 2019 to
-        December 2023; 2024–26 is January 2024 to October 2026), after 0.5% costs. The
-        median is the middle trade&apos;s result; under it, the rule&apos;s median over all its trades in the same years. Fewer
-        than {MIN_TRADES} trades show as too few. In this test, being nearer the 1-year low did not make the rules&apos; trades
-        better. Past results, not a forecast or advice.
-      </p>
     </div>
   );
 }

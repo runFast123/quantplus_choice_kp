@@ -28,7 +28,7 @@ export default async function MirrorPage() {
     return (
       <div className="flex flex-col gap-6">
         {back}
-        <PageHeader eyebrow="Portfolio" title={TITLE} description={DESCRIPTION} />
+        <PageHeader title={TITLE} description={DESCRIPTION} />
         <PlanGate feature="Your trading habits" />
       </div>
     );
@@ -39,7 +39,7 @@ export default async function MirrorPage() {
     return (
       <div className="flex flex-col gap-6">
         {back}
-        <PageHeader eyebrow="Portfolio" title={TITLE} description={DESCRIPTION} />
+        <PageHeader title={TITLE} description={DESCRIPTION} />
         <Empty
           title="No trades to read yet."
           action={
@@ -60,7 +60,7 @@ export default async function MirrorPage() {
   return (
     <div className="flex flex-col gap-6">
       {back}
-      <PageHeader eyebrow="Portfolio" title={TITLE} description={DESCRIPTION} />
+      <PageHeader title={TITLE} description={DESCRIPTION} />
 
       <div className="stagger grid gap-4 lg:grid-cols-2">
         <Habit

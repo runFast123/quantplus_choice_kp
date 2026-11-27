@@ -20,7 +20,6 @@ export default async function ImportTradesPage() {
         <ArrowLeftIcon size={14} aria-hidden /> Portfolio
       </Link>
       <PageHeader
-        eyebrow="Portfolio"
         title="Import your trades"
         description="Bring in every buy and sell from your broker's tradebook, so your portfolio knows what you paid, when, and what each sale made."
       />
@@ -53,9 +52,9 @@ export default async function ImportTradesPage() {
         <TradebookImport portfolios={portfolios} holdingsUsed={s.entitlements?.portfolio_symbols_used ?? 0} />
       </Panel>
 
-      <Panel title="Your imports" meta={imports.length ? `${imports.length}` : undefined} id="imports">
+      <Panel title="Your imports" meta={imports.length ? `${imports.length}` : undefined} info="Each import can be undone as a whole." id="imports">
         {imports.length === 0 ? (
-          <p className="text-[13px] text-muted-foreground">Nothing imported yet. Each import is listed here and can be undone as a whole.</p>
+          <p className="text-[13px] text-muted-foreground">Nothing imported yet.</p>
         ) : (
           <ul className="divide-y divide-border/60" data-testid="imports">
             {imports.map((i) => {

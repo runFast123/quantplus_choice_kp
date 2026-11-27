@@ -63,13 +63,12 @@ export default async function WatchlistPage({ searchParams }: PageProps<"/app/wa
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Watchlists"
         title="Market Radar"
-        description="The stocks you're waiting on. Each one is checked against every rule after the close; when one fires, it shows up here and on your overview."
+        description="The stocks you're waiting on. Every rule checks them after each close; when one fires, it shows here and on your overview."
         actions={
           <div className="min-w-[220px]">
             <div className="flex items-baseline justify-between text-[12px]">
-              <span className="text-muted-foreground">Symbols used</span>
+              <span className="text-muted-foreground">Stocks</span>
               <span className="num">
                 {used}
                 <span className="text-muted-foreground">/{limit ?? "∞"}</span>
@@ -127,17 +126,11 @@ export default async function WatchlistPage({ searchParams }: PageProps<"/app/wa
       >
         <div className="mb-4 max-w-xl">
           <AddSymbolForm watchlistId={activeId} disabled={expired} />
-          {expired ? <p className="mt-2 text-[12px] text-loss">Your plan has expired — renew to add symbols.</p> : null}
+          {expired ? <p className="mt-2 text-[12px] text-loss">Plan expired: renew to add stocks.</p> : null}
         </div>
 
         {items.length === 0 ? (
-          <Empty title="Nothing on this list yet.">
-            Start with names you already know. You can also add from{" "}
-            <Link href="/app/markets?rsi=oversold" className="text-foreground underline underline-offset-4">
-              oversold stocks
-            </Link>{" "}
-            in Markets.
-          </Empty>
+          <Empty title="Nothing on this list yet." />
         ) : (
           <TableWrap>
             <table className="rows-in w-full min-w-[760px]">
@@ -197,7 +190,7 @@ export default async function WatchlistPage({ searchParams }: PageProps<"/app/wa
       {radarQuantumStocks.length > 0 ? (
         <Panel
           title="How stretched is your radar?"
-          meta="RSI in plain words: which stocks ran up fast, which fell hard"
+          info="RSI in plain words: which stocks ran up fast, which fell hard."
         >
           <QuantumAudit stocks={radarQuantumStocks} defaultSource="radar" />
         </Panel>

@@ -28,7 +28,7 @@ test.describe("daily setups", () => {
     await first.click();
     await proPage.waitForURL(/\/app\/markets\/[^?]+$/);
     const note = proPage.getByTestId("symbol-setups");
-    await expect(note).toContainText("Matched on the last close");
+    await expect(note).toContainText("Setups:");
     const link = note.getByRole("link", { name: "20-day closing high" });
     await expect(link).toHaveAttribute("href", "/app/markets?setup=breakout_20d");
     await expect(link).toHaveAttribute("title", /above every close of the 20 sessions/);

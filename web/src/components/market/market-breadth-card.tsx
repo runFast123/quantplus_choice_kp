@@ -30,8 +30,8 @@ export function MarketBreadthCard({ breadth }: { breadth: MarketBreadthData }) {
 
   return (
     <Panel
-      title="Market Breadth & Movers"
-      meta={asOf ? `NSE Cash Market · ${date(asOf)}` : "NSE Cash Market"}
+      title="Market breadth"
+      meta={asOf ? date(asOf) : undefined}
       actions={
         <Link
           prefetch={false}

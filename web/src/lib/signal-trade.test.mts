@@ -1,7 +1,7 @@
 // Unit tests for chart signal actions, trade pairing and explanations: npm run test:unit
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { explainMarker, isWinningExit, signalAction, tradeFor } from "./signal-trade";
+import { explainMarker, isWinningExit, plainLabel, signalAction, tradeFor } from "./signal-trade";
 import type { RawChartMarker } from "./trade-plan";
 
 const m = (o: Partial<RawChartMarker> & Pick<RawChartMarker, "ts" | "kind">): RawChartMarker => ({ label: "", ...o });
@@ -28,13 +28,13 @@ describe("tradeFor", () => {
   const sma = m({ ts: "2026-08-25", kind: "exit", action: "exit", strategy: "sma_20_50_cross", label: "SMA Death Cross", price: 99 });
   const all = [exit, sma, buy];
 
-  test("an entry pairs with the next exit of the same strategy, with R-labelled targets", () => {
+  test("an entry pairs with the next exit of the same strategy, with plain target labels", () => {
     const t = tradeFor(buy, all)!;
     assert.equal(t.direction, "long");
     assert.equal(t.exit, exit);
     assert.equal(t.stop, 96);
     assert.equal(t.risk, 4);
-    assert.deepEqual(t.targets, [{ label: "T1 +0.75R", price: 103 }, { label: "T2 +2R", price: 108 }]);
+    assert.deepEqual(t.targets, [{ label: "Target 1", price: 103 }, { label: "Target 2", price: 108 }]);
   });
 
   test("an exit finds the entry before it; another strategy's exit is ignored", () => {
@@ -48,7 +48,7 @@ describe("tradeFor", () => {
     assert.equal(t.direction, "short");
     assert.equal(t.exit, null);
     assert.equal(t.risk, 8);
-    assert.deepEqual(t.targets.map((x) => x.label), ["T1 +0.75R", "T2 +2R"]);
+    assert.deepEqual(t.targets.map((x) => x.label), ["Target 1", "Target 2"]);
   });
 
   test("a stop on the wrong side of entry is dropped rather than drawn", () => {
@@ -59,12 +59,22 @@ describe("tradeFor", () => {
   });
 });
 
+describe("plainLabel", () => {
+  test("stored labels lose the R maths", () => {
+    assert.equal(plainLabel("KK T1 (+0.75R) + Time Exit"), "KK Target 1 + Time Exit");
+    assert.equal(plainLabel("KK Stop Loss (-1.0R)"), "KK Stop Loss");
+    assert.equal(plainLabel("KK T1 (+0.75R) + SL Hit"), "KK Target 1 + Stop");
+    assert.equal(plainLabel("KK Target 2 (+2.0R)"), "KK Target 2");
+    assert.equal(plainLabel("RSI Oversold Bounce"), "RSI Oversold Bounce");
+  });
+});
+
 describe("explainMarker", () => {
   test("says what the rule saw and how a closed trade ended", () => {
     assert.match(explainMarker(m({ ts: "x", kind: "buy", strategy: "rsi_reversal", label: "RSI" })), /climbed back above 30/);
     assert.equal(
-      explainMarker(m({ ts: "x", kind: "exit", action: "cover", strategy: "kk_breakout", label: "KK Cover", resultType: "SL_HIT", realizedR: -1 })),
-      "The KK short trade closed. The stop was hit. Result −1.00R.",
+      explainMarker(m({ ts: "x", kind: "exit", action: "cover", strategy: "kk_breakout", label: "KK Cover", resultType: "SL_HIT", realizedR: -1, pnlPct: -4 })),
+      "The KK short trade closed. The stop was hit. Result −4.00%.",
     );
   });
 });

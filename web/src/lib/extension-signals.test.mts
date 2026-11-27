@@ -67,7 +67,7 @@ describe("describeSignal", () => {
       strategy: "kk_breakout", signal_type: "exit", generated_at: at,
       payload: { action: "cover", result: "TARGET_1_HIT_TIME_EXIT" },
     });
-    assert.equal(text, "The KK short trade closed. Target 1 (+0.75R) was reached, then the 5-session time limit closed the rest.");
+    assert.equal(text, "The KK short trade closed. Target 1 was reached, then the 5-session time limit closed the rest.");
   });
 });
 

@@ -30,7 +30,7 @@ export default async function PortfolioPage({ searchParams }: PageProps<"/app/po
   if (!can(s, "portfolio")) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader eyebrow="Holdings" title="Portfolio" description="Track what you own, your day and overall P&L, and how concentrated you are by sector." />
+        <PageHeader title="Portfolio" description="Track what you own, your day and overall P&L, and how concentrated you are by sector." />
         <PlanGate feature="Portfolio tracking" />
       </div>
     );
@@ -122,9 +122,8 @@ export default async function PortfolioPage({ searchParams }: PageProps<"/app/po
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Holdings"
         title="Portfolio"
-        description="Valued at the last close. Only you can see this — workspace admins can't, and neither can our support dashboard."
+        description="Valued at the last close. Only you can see this: not workspace admins, not our support team."
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
             {ent?.max_portfolio_symbols != null ? (
@@ -164,11 +163,12 @@ export default async function PortfolioPage({ searchParams }: PageProps<"/app/po
       </section>
 
       {adjustments.length ? (
-        <Panel title="Split and bonus changes" meta="last 30 days" id="adjustments">
-          <p className="mb-3 max-w-2xl text-[13px] leading-5 text-muted-foreground">
-            When a company splits its shares or gives bonus shares, we change your quantity and average price so your
-            gain or loss stays right. The money you put in stays the same. If your broker shows other numbers, undo it.
-          </p>
+        <Panel
+          title="Split and bonus changes"
+          meta="last 30 days"
+          id="adjustments"
+          info="When a company splits its shares or gives bonus shares, we change your quantity and average price so your gain or loss stays right. The money you put in stays the same. If your broker shows other numbers, undo it."
+        >
           <ul className="divide-y divide-border/60">
             {adjustments.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-[13px]">
@@ -198,8 +198,8 @@ export default async function PortfolioPage({ searchParams }: PageProps<"/app/po
 
       {ps.length > 0 ? (
         <Panel
-          title="Portfolio AI Diagnostic (BYOK)"
-          meta="Concentration, HHI, sector balance & risk audit"
+          title="AI portfolio check"
+          info="Concentration, sector balance and risk, read by AI with your own key."
         >
           <AiPortfolioDiagnostic
             portfolioId={portfolios[0]?.id}
@@ -211,11 +211,9 @@ export default async function PortfolioPage({ searchParams }: PageProps<"/app/po
       ) : null}
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <Panel title="Positions" meta={ps.length ? "sorted by value" : undefined}>
+        <Panel title="Positions">
           {ps.length === 0 ? (
-            <Empty title="No holdings yet.">
-              Record your first buy above, or import what you hold from your broker. Prices are valued at the last close.
-            </Empty>
+            <Empty title="No holdings yet.">Record a buy above, or import from your broker.</Empty>
           ) : (
             <TableWrap>
               <table className="rows-in w-full min-w-[900px]" data-testid="positions">
@@ -316,7 +314,7 @@ export default async function PortfolioPage({ searchParams }: PageProps<"/app/po
             )}
             {sectors[0] && sum.value && sectors[0][1] / sum.value > 0.4 ? (
               <p className="mt-4 border-t border-border pt-3 text-[12px] leading-5 text-muted-foreground">
-                {sectors[0][0]} is {((sectors[0][1] / sum.value) * 100).toFixed(0)}% of your portfolio. Worth knowing before the next sector-wide move.
+                {sectors[0][0]} is {((sectors[0][1] / sum.value) * 100).toFixed(0)}% of your portfolio.
               </p>
             ) : null}
           </Panel>
@@ -335,9 +333,14 @@ export default async function PortfolioPage({ searchParams }: PageProps<"/app/po
         </div>
       </div>
 
-      <Panel title="What you've sold" meta={sales.length ? `${sales.length} sale${sales.length === 1 ? "" : "s"} · oldest shares sold first` : undefined} id="sales">
+      <Panel
+        title="What you've sold"
+        meta={sales.length ? `${sales.length} sale${sales.length === 1 ? "" : "s"}` : undefined}
+        info="Shares are sold oldest first, as your broker's P&L report and Indian tax count them. Results are after charges."
+        id="sales"
+      >
         {sales.length === 0 ? (
-          <p className="text-[13px] text-muted-foreground">When you record a sale, what it made after charges shows here.</p>
+          <p className="text-[13px] text-muted-foreground">Nothing sold yet.</p>
         ) : (
           <TableWrap>
             <table className="w-full min-w-[760px]" data-testid="sales">
@@ -382,7 +385,7 @@ export default async function PortfolioPage({ searchParams }: PageProps<"/app/po
       {quantumStocks.length > 0 ? (
         <Panel
           title="How stretched are your stocks?"
-          meta="RSI in plain words: which holdings ran up fast, which fell hard"
+          info="RSI in plain words: which holdings ran up fast, which fell hard."
         >
           <QuantumAudit stocks={quantumStocks} defaultSource="holding" />
         </Panel>

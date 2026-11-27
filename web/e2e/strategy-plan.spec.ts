@@ -87,11 +87,11 @@ test.describe("Strategy-Isolated Signals Chart & KK Breakout Plan", () => {
     await kkModelBtn.click();
 
     // Architecture guidance card should explain the empirical model
-    await expect(proPage.getByText("KK 20-Day Asymmetric Breakout Architecture")).toBeVisible();
-    await expect(proPage.getByText("1. Signal Bar")).toBeVisible();
-    await expect(proPage.getByText("2. Confirmation")).toBeVisible();
-    await expect(proPage.getByText("3. Target 1 (+0.75R)")).toBeVisible();
-    await expect(proPage.getByText("4. Target 2 & Time Exit")).toBeVisible();
+    await expect(proPage.getByText("KK 20-day breakout", { exact: true })).toBeVisible();
+    await expect(proPage.getByText("1. Signal", { exact: true })).toBeVisible();
+    await expect(proPage.getByText("2. Entry", { exact: true })).toBeVisible();
+    await expect(proPage.getByText("3. Target 1", { exact: true })).toBeVisible();
+    await expect(proPage.getByText("4. Target 2 or time exit", { exact: true })).toBeVisible();
 
     // Verify parameter controls are available
     await expect(proPage.getByText("Lookback Period")).toBeVisible();
@@ -111,7 +111,7 @@ test.describe("Strategy-Isolated Signals Chart & KK Breakout Plan", () => {
     await expect(durationCard).toBeVisible();
     await expect(durationCard).toContainText(/closed trades/);
 
-    // Verify Trade Log Table rows contain milestone result badges and realized R
+    // Trade log rows carry the result badge and the result in %
     const table = proPage.getByTestId("backtest-trade-log");
     await expect(table).toBeVisible();
     const tableRows = table.locator("tbody tr");
@@ -120,6 +120,6 @@ test.describe("Strategy-Isolated Signals Chart & KK Breakout Plan", () => {
 
     const firstRow = tableRows.first();
     await expect(firstRow).toContainText("BUY");
-    await expect(firstRow).toContainText(/[+-]?\d+\.\d{2}R/); // e.g. +1.38R, -1.00R, +0.75R
+    await expect(firstRow).toContainText(/\d+\.\d{2}%/); // the result in %, never in R
   });
 });

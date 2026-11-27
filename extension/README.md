@@ -42,7 +42,7 @@ The QuantsPulse Extension Terminal is exclusively available for active QuantsPul
      - [Angel One](https://trade.angelone.in)
    - When you switch stocks on the chart, the side panel **automatically updates**. At the top: price, change and a 3-month price line with signal dots (hover it, or focus it and use the arrow keys, to read any day). Below, three tabs:
      - **Signal**: the latest rule signal (`▲ BUY`, `▼ SELL (SHORT)`, `▼ EXIT`, `▲ COVER`), what the rule saw in one sentence, how long ago it fired and how far price has moved since, and the recent signals as a timeline
-     - **Plan**: only while the latest signal is a BUY, a price ladder with Stop (−1R), Entry, T1 (+0.75R), T2 (+2R) and T3 (+3R) at their real distances, and where the last close sits
+     - **Plan**: only while the latest signal is a BUY, a price ladder with the stop loss, entry and targets 1–3 at their real distances, and where the last close sits
      - **Levels**: SMA 20 / 50 / 200 with how far above or below price is, the 52-week range and RSI (14)
    - Click any price to copy it.
 4. **Manual Lookup**:

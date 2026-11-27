@@ -109,7 +109,7 @@ describe("oddsVerdict", () => {
   test("many undecided paths and a contrary average are called out", () => {
     const v = oddsVerdict(sim(0.15, 0.05, 1, -0.1));
     assert.ok(v.notes.some((n) => /hit neither/.test(n)));
-    assert.ok(v.notes.some((n) => /Average result is −0.10R/.test(n)));
+    assert.ok(v.notes.some((n) => /average result still lost money/.test(n)));
     assert.equal(oddsVerdict(sim(0, 0)).headline, "Undecided");
   });
 });

@@ -1,6 +1,7 @@
 import { CheckCircleIcon, HourglassIcon, TrendUpIcon, WarningIcon } from "@phosphor-icons/react/ssr";
 import clsx from "clsx";
 import { Badge, Sparkline } from "@/components/ui/data";
+import { InfoTip } from "@/components/ui/info-tip";
 import { date } from "@/lib/format";
 import { CAUSE, HEALTH_STATUS, healthSentence, mistakeSentence, pos, type Cause, type HealthRow, type HealthStatus } from "@/lib/rule-health";
 
@@ -58,11 +59,19 @@ export function RuleHealthCard({ title, row, history, label }: { title: string; 
   return (
     <section aria-label={`${title} health`} className="flex min-w-0 flex-col gap-3 rounded-lg border border-border p-3.5">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-[13px] font-semibold">{label ?? title}</p>
+        <p className="flex items-center gap-1 text-[13px] font-semibold">
+          {label ?? title}
+          {row ? (
+            <InfoTip label={`About ${title}'s recent record`} className="-my-1">
+              {healthSentence(row)} {mistakeSentence(row)}
+              {row.first_exit && row.last_exit ? ` Trades finished ${date(row.first_exit)} – ${date(row.last_exit)}.` : ""}
+            </InfoTip>
+          ) : null}
+        </p>
         <HealthChip row={row} />
       </div>
       {!row ? (
-        <p className="text-[12px] text-muted-foreground">Not checked yet. The first check runs after the next close.</p>
+        <p className="text-[12px] text-muted-foreground">Checked after the next close.</p>
       ) : (
         <>
           <div className="flex items-end justify-between gap-3">
@@ -80,14 +89,7 @@ export function RuleHealthCard({ title, row, history, label }: { title: string; 
               <span>100</span>
             </span>
           </div>
-          <p className="text-[12px] leading-5 text-muted-foreground">{healthSentence(row)}</p>
           <CauseBar causes={row.causes} />
-          <p className="text-[12px] leading-5">{mistakeSentence(row)}</p>
-          {row.first_exit && row.last_exit ? (
-            <p className="mt-auto text-[11px] text-muted-foreground">
-              Trades finished {date(row.first_exit)} – {date(row.last_exit)}
-            </p>
-          ) : null}
         </>
       )}
     </section>

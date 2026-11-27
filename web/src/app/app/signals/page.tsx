@@ -6,6 +6,7 @@ import { Badge, Delta } from "@/components/ui/data";
 import { CheckTag } from "@/components/market/check-tag";
 import { HealthChip, RuleHealthCard } from "@/components/market/rule-health";
 import { SectionTabs } from "@/components/ui/section-tabs";
+import { InfoTip } from "@/components/ui/info-tip";
 import {
   Empty,
   PageHeader,
@@ -66,9 +67,11 @@ type ScoreRow = {
 
 type TradeRow = { strategy: string; side: "long" | "short"; trades: number; made_money_pct: number | null; avg_result_pct: number | null };
 
-const STRATEGIES: { key: string; title: string; rule: string; reads: string; tested?: string }[] = [
+// short: the one line a card shows; rule and reads sit behind its "i".
+const STRATEGIES: { key: string; title: string; short: string; rule: string; reads: string; tested?: string }[] = [
   {
     key: "strong_trend",
+    short: "A new 52-week high on heavy volume, in a sunny market.",
     title: "Strong trend",
     rule: "Buy when a stock closes at a new 52-week high on at least twice its usual volume, above its 50-day average, while the market is sunny (rising and calm).",
     reads: `Follows strong stocks. Safety stop 4× the stock's normal daily move below the price; review after 60 trading sessions. No fixed target.`,
@@ -76,6 +79,7 @@ const STRATEGIES: { key: string; title: string; rule: string; reads: string; tes
   },
   {
     key: "sma_trend",
+    short: "The 20-day average crosses above the 50-day, in a market leader.",
     title: "SMA 20/50 trend",
     rule: "Buy when the 20-day average price rises above the 50-day average in a market leader: a stock whose 6-month return is in the top 30% of the 500 largest companies.",
     reads: "Follows a turn up in a strong stock. Safety stop 4× the stock's normal daily move below the price; review after 60 trading sessions.",
@@ -83,6 +87,7 @@ const STRATEGIES: { key: string; title: string; rule: string; reads: string; tes
   },
   {
     key: "ma200_trend",
+    short: "Above a flat or rising 200-day average, climbing steadily.",
     title: "200-day trend",
     rule: "Buy when a stock is above its 200-day average, that average is flat or rising (measured with a straight regression line through its last 100 days), and the price has climbed fairly steadily over the last 100 days.",
     reads: "Follows a stock whose long-term trend has turned up. Safety stop 4× the stock's normal daily move below the price; review after 60 trading sessions.",
@@ -90,6 +95,7 @@ const STRATEGIES: { key: string; title: string; rule: string; reads: string; tes
   },
   {
     key: "secular_trend",
+    short: "A deep, long slump starting to turn up.",
     title: "Secular trend",
     rule: "Buy when Secular trend (Pring's Special K: twelve smoothed price changes from two weeks to two years) crosses above its signal line (its 50-day average, averaged again over 50 days) while it is flat or rising and still below −150: a deep, long slump starting to turn up.",
     reads: "Few signals: it waits for a long fall. Safety stop 4× the stock's normal daily move below the price; review after 60 trading sessions.",
@@ -97,6 +103,7 @@ const STRATEGIES: { key: string; title: string; rule: string; reads: string; tes
   },
   {
     key: "supertrend_breakout",
+    short: "SuperTrend turns up while the long-term trend rises.",
     title: "SuperTrend breakout",
     rule: "Buy when SuperTrend (10 days, 3×) turns up while the 195-day average is rising (its 25-day regression line slopes up), and a later close goes above that day's high before SuperTrend turns down again. Bought at the next open.",
     reads: "Rides a trend until SuperTrend turns down, then sells at the next open. No safety stop and no time limit, so a trade can fall a long way before it sells. Trades last about 33 sessions in the middle.",
@@ -104,6 +111,7 @@ const STRATEGIES: { key: string; title: string; rule: string; reads: string; tes
   },
   {
     key: "rsi_dip",
+    short: "A sharp one- or two-day dip in a rising stock.",
     title: "RSI dip",
     rule: "When a stock above its 200-day average drops sharply for a day or two (2-day RSI under 10), buy the next day only if it dips one normal day's move lower.",
     reads: `Buys a short dip in a rising stock and ${DIP_EXIT.toLowerCase()}. Safety stop 5× the normal daily move under the buy price.`,
@@ -111,6 +119,7 @@ const STRATEGIES: { key: string; title: string; rule: string; reads: string; tes
   },
   {
     key: "kk_dip",
+    short: "A push under the 20-day low in a rising stock.",
     title: "KK dip",
     rule: "When a stock above its 200-day average pushes at least 1% under its 20-day low, buy the next day only if it dips one normal day's move lower.",
     reads: `Buys a deeper dip in a rising stock and ${DIP_EXIT.toLowerCase()}. Often fires with RSI dip on the same stock.`,
@@ -378,10 +387,9 @@ export default async function SignalsPage({
 
   const todayTab = (
     <div className="flex flex-col gap-5">
-      <Panel title={`Fresh buys from the ${COUNT} rules`} meta="Open, last 7 days">
+      <Panel title="Fresh buys" meta="Last 7 days" info={`Open buys from the ${COUNT} rules in the last 7 days.`}>
         {fresh.length === 0 ? (
           <Empty title={scope === "mine" ? "No fresh buys on your stocks." : "No fresh buys this week."}>
-            {weather.state === "stormy" ? "In a stormy market the trend rules wait; the dip rules still fire on rising stocks. " : ""}
             {scope === "mine" ? (
               <Link prefetch={false} href={link({ scope: "all" }, "today")} className="text-foreground underline underline-offset-4">
                 See every stock
@@ -443,13 +451,12 @@ export default async function SignalsPage({
 
       {/* Tomorrow's dip-buy levels: an RSI dip / KK dip signal is a price to buy at, valid for one session */}
       <Panel
-        title="Dip-buy levels for the next session"
-        meta={watches.length ? `${watches.length} ${watches.length === 1 ? "stock" : "stocks"} · from the close of ${date(watches[0].signal_day)}` : undefined}
+        title="Dip-buy levels"
+        meta={watches.length ? `Next session · from ${date(watches[0].signal_day)}` : "Next session"}
+        info={`When RSI dip or KK dip fires, the rule buys only if the price trades down to the level in the next session; if not, the level expires. ${DIP_EXIT}.`}
       >
         {watches.length === 0 ? (
-          <Empty title={scope === "mine" ? "No dip-buy levels on your stocks." : "No dip-buy levels for the next session."}>
-            A level appears after a close when RSI dip or KK dip fires; it is good for the next session only.
-          </Empty>
+          <Empty title={scope === "mine" ? "No dip-buy levels on your stocks." : "No dip-buy levels for the next session."} />
         ) : (
           <>
             <TableWrap>
@@ -486,9 +493,6 @@ export default async function SignalsPage({
                 </tbody>
               </table>
             </TableWrap>
-            <p className="mt-3 text-[12px] leading-5 text-muted-foreground">
-              If the price trades down to the level in the next session the rule buys there; if not, the level expires. {DIP_EXIT}.
-            </p>
           </>
         )}
       </Panel>
@@ -547,11 +551,9 @@ export default async function SignalsPage({
             </Link>
           ) : scope === "mine" ? (
             <>
-              Signals only show for stocks on your radar or in your portfolio.{" "}
               <Link prefetch={false} href={link({ scope: "all" })} className="text-foreground underline underline-offset-4">
-                See everything
+                See every stock
               </Link>
-              .
             </>
           ) : null}
         </Empty>
@@ -713,16 +715,19 @@ export default async function SignalsPage({
           return (
             <article key={st.key} aria-label={st.title} className={clsx("panel flex min-w-0 flex-col gap-3 p-4", ruleSpan(i, STRATEGIES.length))}>
               <div>
-                <h3 className="display text-[20px]">{st.title}</h3>
-                <p className="mt-1 text-[13px] leading-5">{st.rule}</p>
-                <p className="mt-1 text-[12px] leading-5 text-muted-foreground">{st.reads}</p>
+                <h3 className="display flex items-center gap-1.5 text-[20px]">
+                  {st.title}
+                  <InfoTip label={`How ${st.title} works`}>
+                    {st.rule} {st.reads}
+                  </InfoTip>
+                </h3>
+                <p className="mt-1 text-[13px] leading-5 text-muted-foreground">{st.short}</p>
               </div>
               <RuleHealthCard title={st.title} label="Lately" row={health.latest.get(st.key)} history={health.history.get(st.key) ?? []} />
               {t ? (
                 <p className="text-[12px] text-muted-foreground">
-                  On this site: <span className="num text-foreground">{Number(t.trades).toLocaleString("en-IN")}</span>{" "}
-                  {Number(t.trades) === 1 ? "trade" : "trades"} closed,{" "}
-                  <span className="num text-foreground">{pct(t.made_money_pct)}</span> made money.
+                  <span className="num text-foreground">{Number(t.trades).toLocaleString("en-IN")}</span>{" "}
+                  {Number(t.trades) === 1 ? "trade" : "trades"} closed here, <span className="num text-foreground">{pct(t.made_money_pct)}</span> made money
                 </p>
               ) : null}
               {st.tested ? (
@@ -738,14 +743,15 @@ export default async function SignalsPage({
           );
         })}
       </div>
-      <p className="text-[12px] leading-5 text-muted-foreground">
-        After every close, each rule&apos;s last 40 finished trades are compared with how it did in testing, and every losing trade is
-        sorted by what went wrong. A rule that drifts outside its normal range is flagged for review; it is never changed or switched off
-        on its own, because a short bad run is usually just noise. RSI dip, KK dip and SMA 20/50 trend replaced the old RSI reversal, KK
-        breakout and SMA 20/50 cross rules, which did worse in testing; their signals stay in the list under &ldquo;Old rules&rdquo;. The
-        200-day trend rule was added in November 2026; its record on this site starts with the stored prices. Secular trend was added
-        on 9 November 2026: it needs about three and a half years of prices, so it signals from that day on and has no earlier signals here.
-        SuperTrend breakout was added on 18 November 2026; its signals here start with the stored prices (mid-2024).
+      <p className="flex items-center gap-1 text-[12px] leading-5 text-muted-foreground">
+        Each rule is checked after every close and never changed or switched off on its own.
+        <InfoTip label="How the rules are checked">
+          Each rule&apos;s last 40 finished trades are compared with how it did in testing, and every losing trade is sorted by what
+          went wrong. A rule that drifts outside its normal range is flagged for review, because a short bad run is usually just
+          noise. RSI dip, KK dip and SMA 20/50 trend replaced the old RSI reversal, KK breakout and SMA 20/50 cross rules, whose
+          signals stay under &ldquo;Old rules&rdquo;. 200-day trend, Secular trend (9 Nov 2026) and SuperTrend breakout (18 Nov 2026)
+          were added in November 2026; their records here start with the stored prices.
+        </InfoTip>
       </p>
     </div>
   );
@@ -753,9 +759,13 @@ export default async function SignalsPage({
   const recordTab = (
     <div className="flex flex-col gap-5">
       {/* Every entry signal, graded afterwards from stored prices */}
-      <Panel title="Track record" meta="Every signal counted, winners and losers alike">
+      <Panel
+        title="Track record"
+        meta="Every signal counted"
+        info="“Made money” counts every closed trade the way the rule closed it (its safety stop, its review or the bounce). “Higher after 20 sessions” grades every buy the same way, and the next column compares it with the Nifty 500. Before costs (about 0.5% a round trip)."
+      >
         {scores.length === 0 ? (
-          <Empty title="No graded signals yet.">Signals are graded once 5, 20 and 60 sessions have passed.</Empty>
+          <Empty title="No graded signals yet." />
         ) : (
           <>
             <TableWrap>
@@ -791,23 +801,25 @@ export default async function SignalsPage({
                 </tbody>
               </table>
             </TableWrap>
-            <p className="mt-3 text-[12px] leading-5 text-muted-foreground">
-              &ldquo;Made money&rdquo; counts every closed trade the way the rule closed it (its safety stop, its review or the bounce).
-              &ldquo;Higher after 20 sessions&rdquo; grades every buy the same way, and the next column compares it with the Nifty 500
-              over those sessions. Before costs (about 0.5 % a round trip). Earlier signals were worked out afterwards with the same
-              rules on stored prices.
-            </p>
           </>
         )}
       </Panel>
 
       {/* The signal checks: what each tag means and how tagged signals have done (ADR-038) */}
-      <Panel title="Signal checks" meta="Nothing is hidden">
-        <p className="text-[13px] leading-5">
-          Two rules check how signals like today&apos;s have turned out and add a tag when the evidence is there. A tag is extra
-          information: every signal is still listed and graded.
-        </p>
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+      <Panel
+        title="Signal checks"
+        info={
+          <>
+            Two checks look at how signals like today&apos;s have turned out and add a tag when the evidence is there. A tag is extra
+            information: every signal is still listed and graded. Tested on each year&apos;s 300 most traded stocks, using only what was
+            known at the time, after about 0.5% in costs.{" "}
+            {model
+              ? `The RSI dip check is refitted each quarter on finished trades only: this one learned from ${Number(model.n_train ?? 0).toLocaleString("en-IN")} trades up to ${model.trained_through ? date(model.trained_through) : "—"}${model.valid_from < quarterStart ? "; this quarter's refit has not run yet" : ""}${model.shown === "false" ? ", and it could not rank its own past, so it tags nothing this quarter" : ""}.`
+              : "The RSI dip check starts once its first model is stored."}
+          </>
+        }
+      >
+        <div className="grid gap-4 lg:grid-cols-2">
           {CHECKS.map((c) => {
             const tested = CHECK_TESTED[c.rule].years;
             const live = total(liveYears(record, c.rule));
@@ -815,14 +827,15 @@ export default async function SignalsPage({
               <section key={c.rule} aria-label={c.title} className="min-w-0 rounded-md border border-border p-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="display text-[18px]">{c.title}</h3>
+                  <InfoTip label={`How the ${c.title} works`}>
+                    {c.what} {periodsSentence(c.rule)}
+                  </InfoTip>
                   <CheckTag rule={c.rule} />
                 </div>
-                <p className="mt-1.5 text-[13px] leading-5">{c.what}</p>
                 <p className="mt-2 text-[12.5px] leading-5">{standingLine(c.rule, tested)}</p>
-                <p className="mt-1 text-[12px] leading-5 text-muted-foreground">{periodsSentence(c.rule)}</p>
                 <p className="mt-1 text-[12px] leading-5 text-muted-foreground">
                   {recordRes.error
-                    ? "On this site: the record could not be loaded just now; reload to try again."
+                    ? "On this site: could not load the record; reload to try again."
                     : live.tagged.n + live.rest.n === 0
                       ? "On this site: no checked trade has closed yet."
                       : `On this site so far: ${live.tagged.n.toLocaleString("en-IN")} tagged ${live.tagged.n === 1 ? "trade" : "trades"} closed${live.tagged.n ? `, ${Math.round(live.tagged.made)} in 100 made money` : ""}, vs ${Math.round(live.rest.made)} in 100 for the other ${live.rest.n.toLocaleString("en-IN")} checked.`}
@@ -860,14 +873,6 @@ export default async function SignalsPage({
             );
           })}
         </div>
-        <p className="mt-3 text-[12px] leading-5 text-muted-foreground">
-          Tested on each year&apos;s 300 most traded stocks, with every check using only what was known at the time; results by the
-          rule&apos;s own plan after about 0.5 % in costs.{" "}
-          {model
-            ? `The RSI dip check is refitted at each quarter start on finished trades only: this one learned from ${Number(model.n_train ?? 0).toLocaleString("en-IN")} trades up to ${model.trained_through ? date(model.trained_through) : "—"}${model.valid_from < quarterStart ? "; this quarter's refit has not run yet" : ""}${model.shown === "false" ? ", and it could not rank its own past, so it tags nothing this quarter" : ""}.`
-            : "The RSI dip check starts once its first model is stored."}{" "}
-          Research, not advice.
-        </p>
       </Panel>
     </div>
   );
@@ -875,9 +880,8 @@ export default async function SignalsPage({
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        eyebrow="Rule-based"
         title="Signals"
-        description={`${Count} simple rules scan every NSE stock after each close. See what they found, what to watch in the next session, and how each rule is doing. Signals are research prompts, not advice.`}
+        description={`${Count} simple rules scan every NSE stock after each close. Signals are research prompts, not advice.`}
         actions={
           <div role="group" aria-label="Stocks" className="flex rounded-md border border-border p-0.5 text-[12.5px]">
             {(["mine", "all"] as const).map((k) => (
@@ -903,17 +907,19 @@ export default async function SignalsPage({
         <div className="col-span-2 flex items-start gap-3 border-b border-border p-4 lg:col-span-1 lg:border-b-0 lg:border-r" role="region" aria-label="Market weather">
           <WeatherIcon size={22} weight="duotone" aria-hidden className="mt-0.5 shrink-0 text-muted-foreground" />
           <div className="min-w-0">
-            <p className="text-[13px] font-medium">Market weather: {weather.label}</p>
-            {/* The whole sentence: it names the reason the trend rules pause (cut at three lines, the reason was lost). */}
-            <p className="mt-0.5 text-[12px] leading-5 text-muted-foreground">
-              {weather.sentence}
+            <p className="flex items-center gap-1 text-[13px] font-medium">
+              Market weather: {weather.label}
+              <InfoTip label="About the market weather" className="-my-1">
+                {weather.sentence}
+                {weather.state === "stormy" ? " The dip rules still fire on rising stocks." : ""}
+              </InfoTip>
             </p>
           </div>
         </div>
         <a href="#today" className="flex flex-col gap-1 border-r border-border p-4 hover:bg-foreground/[0.02]">
           <span className="eyebrow">Fresh buys</span>
           <span className="num text-[22px] leading-7">{fresh.length}</span>
-          <span className="text-[11.5px] text-muted-foreground">open, from the last 7 days</span>
+          <span className="text-[11.5px] text-muted-foreground">last 7 days</span>
         </a>
         <a href="#today" className="flex flex-col gap-1 p-4 hover:bg-foreground/[0.02] lg:border-r lg:border-border">
           <span className="eyebrow">To watch next session</span>
@@ -925,9 +931,9 @@ export default async function SignalsPage({
           <span className="num text-[22px] leading-7">
             {onTrack}
             <span className="text-[14px] text-muted-foreground">/{STRATEGIES.length}</span>
-            <span className="ml-1.5 font-sans text-[12px] text-muted-foreground">on track or better</span>
+            <span className="ml-1.5 font-sans text-[12px] text-muted-foreground">on track</span>
           </span>
-          <span className="text-[11.5px] text-muted-foreground">{weaker.length ? `Weaker than usual: ${weaker.join(", ")}` : "None weaker than usual"}</span>
+          <span className="text-[11.5px] text-muted-foreground">{weaker.length ? `Weaker: ${weaker.join(", ")}` : "None weaker than usual"}</span>
         </a>
       </section>
 
@@ -936,7 +942,7 @@ export default async function SignalsPage({
         tabs={[
           { id: "today", label: "Today", content: todayTab },
           { id: "all", label: "All signals", content: allTab },
-          { id: "rules", label: `The ${COUNT} rules`, aliases: ["health"], content: rulesTab },
+          { id: "rules", label: "Rules", aliases: ["health"], content: rulesTab },
           { id: "record", label: "Track record", aliases: ["checks"], content: recordTab },
         ]}
       />

@@ -22,7 +22,7 @@ import { PineScriptGeneratorPanel } from "@/components/market/pine-script-genera
 export const metadata: Metadata = { title: "Integrations & Extensions" };
 
 // Keep in step with extension/manifest.json when the zip in public/downloads is rebuilt.
-const EXTENSION_VERSION = "1.2.2";
+const EXTENSION_VERSION = "1.2.3";
 
 export default async function IntegrationsPage() {
   const s = await requireSession();
@@ -36,7 +36,6 @@ export default async function IntegrationsPage() {
   return (
     <div className="flex flex-col gap-8 max-w-4xl">
       <PageHeader
-        eyebrow="Connections"
         title="Integrations & Extensions"
         description="See QuantsPulse signals on your broker's chart, add our rules to TradingView, bring in holdings from your broker, or add your own AI key."
       />
@@ -47,11 +46,11 @@ export default async function IntegrationsPage() {
           <BrowserIcon size={20} className="text-coral-ink" aria-hidden />
           <h2 className="display text-[22px]">Chrome extension</h2>
         </div>
-        <Panel title="Signals on your broker's chart">
+        <Panel
+          title="Signals on your broker's chart"
+          info="The extension spots the stock or index open on your broker or TradingView and shows its latest signal, safety stop and plan in a small bar on the chart, with more in a side panel. Works on Choice FinX, Zerodha Kite, Groww, Angel One, Upstox, Dhan, Fyers, Kotak Neo, TradingView and more."
+        >
           <div className="flex flex-col gap-5 text-[13.5px]">
-            <p className="leading-6 text-muted-foreground">
-              The extension spots which stock or index you have open on your broker or TradingView and shows its latest signal, safety stop and plan in a small bar on the chart, with more detail in a side panel.
-            </p>
 
             <div className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-card/60 p-4">
               <div>
@@ -84,37 +83,11 @@ export default async function IntegrationsPage() {
                   <span className="num truncate">{s.email}</span>
                 </div>
               </div>
-              <p className="mt-2 text-[12px] leading-5 text-muted-foreground">
-                The extension uses this sign-in, so there is nothing else to set up. If you sign out here, it stops showing signals until you sign in again.
-              </p>
+              <p className="mt-2 text-[12px] leading-5 text-muted-foreground">The extension uses this sign-in.</p>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-lg border border-border bg-background p-3.5 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-muted-foreground/40 hover:shadow-sm">
-                <p className="eyebrow text-[11px]">On the chart</p>
-                <p className="mt-1 text-[13px] font-medium text-foreground">Signal, stop and plan</p>
-                <p className="mt-1 text-[12px] leading-5 text-muted-foreground">
-                  The last signal&apos;s price, its safety stop and its plan, from the latest end-of-day close.
-                </p>
-              </div>
-              <div className="rounded-lg border border-border bg-background p-3.5 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-muted-foreground/40 hover:shadow-sm">
-                <p className="eyebrow text-[11px]">Your broker</p>
-                <p className="mt-1 text-[13px] font-medium text-foreground">Finds the stock for you</p>
-                <p className="mt-1 text-[12px] leading-5 text-muted-foreground">
-                  Choice FinX, Zerodha Kite, Groww, Angel One, Upstox, Dhan, Fyers, Kotak Neo, TradingView and more.
-                </p>
-              </div>
-              <div className="rounded-lg border border-border bg-background p-3.5 transition-all duration-200 ease-out hover:-translate-y-0.5 hover:border-muted-foreground/40 hover:shadow-sm">
-                <p className="eyebrow text-[11px]">Side panel</p>
-                <p className="mt-1 text-[13px] font-medium text-foreground">More detail, same tab</p>
-                <p className="mt-1 text-[12px] leading-5 text-muted-foreground">
-                  The signal explained, the 52-week range and a one-click TradingView script, without leaving your broker.
-                </p>
-              </div>
-            </div>
-
-            <div className="rounded-lg border border-border bg-card/60 p-4">
-              <p className="eyebrow text-[11px]">How to install the extension (2 minutes)</p>
+            <details className="rounded-lg border border-border bg-card/60 p-4">
+              <summary className="cursor-pointer select-none text-[13px] font-medium">How to install (2 minutes)</summary>
               <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-[12.5px] leading-relaxed text-muted-foreground">
                 <li>
                   Click <strong>&ldquo;Download Extension (.zip)&rdquo;</strong> above and extract the downloaded ZIP file to a folder on your computer (e.g. into your Documents or Tools folder).
@@ -132,7 +105,7 @@ export default async function IntegrationsPage() {
                   Open a chart on your broker or TradingView. While you&apos;re signed in here, the signal bar appears on the chart.
                 </li>
               </ol>
-            </div>
+            </details>
           </div>
         </Panel>
       </section>
@@ -152,13 +125,13 @@ export default async function IntegrationsPage() {
       <section className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
           <FileCsvIcon size={20} className="text-coral-ink" aria-hidden />
-          <h2 className="display text-[22px]">Broker Portfolio Import</h2>
+          <h2 className="display text-[22px]">Broker import</h2>
         </div>
-        <Panel title="Import your holdings">
+        <Panel
+          title="Import your holdings"
+          info="Download your holdings file from your broker and upload it on the Portfolio page. We tidy up the stock codes and value everything at the last close."
+        >
           <div className="flex flex-col gap-4 text-[13.5px]">
-            <p className="leading-6 text-muted-foreground">
-              Download your holdings file from your broker and upload it on the Portfolio page. We tidy up the stock codes for you and value everything at the last market close.
-            </p>
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded border border-border bg-background px-2.5 py-1 text-[12px] font-medium">Zerodha Console (.csv)</span>
               <span className="rounded border border-border bg-background px-2.5 py-1 text-[12px] font-medium">Groww (.csv)</span>
@@ -168,7 +141,7 @@ export default async function IntegrationsPage() {
             </div>
             <div className="pt-2">
               <ButtonLink href="/app/portfolio" size="sm" variant="secondary">
-                Go to Portfolio &amp; Import Holdings
+                Import on Portfolio
               </ButtonLink>
             </div>
           </div>
@@ -187,9 +160,7 @@ export default async function IntegrationsPage() {
           <>
             <Panel title="Your keys">
               {(keysRes.data ?? []).length === 0 ? (
-                <Empty title="No keys yet.">
-                  Add an Anthropic, OpenAI, or Gemini key. Keys are encrypted at rest with AES-256-GCM and never logged.
-                </Empty>
+                <Empty title="No keys yet.">Add an Anthropic, OpenAI or Gemini key. Keys are encrypted and never logged.</Empty>
               ) : (
                 <ul className="flex flex-col divide-y divide-border">
                   {(keysRes.data ?? []).map((k) => (
@@ -230,7 +201,7 @@ function ConsentNeeded({ purpose }: { purpose: string }) {
       <Link href="/app/settings?tab=privacy" className="text-foreground underline underline-offset-4">
         Settings → Privacy
       </Link>{" "}
-      first — you can withdraw it any time, and doing so deletes your keys.
+      first. Withdrawing it later deletes your keys.
     </p>
   );
 }

@@ -122,7 +122,7 @@ export function BacktestLab({ candles, symbol }: BacktestLabProps) {
     if (!stratResult || stratResult.trades.length === 0) return;
     const isKk = strategyType === "kk_breakout";
     const headers = isKk
-      ? ["Entry Date", "Signal", "Entry Price (INR)", "Exit Date", "Exit Price (INR)", "Duration (Days)", "Realized R", "P&L (%)", "Milestone Result", "Win/Loss"]
+      ? ["Entry Date", "Signal", "Entry Price (INR)", "Exit Date", "Exit Price (INR)", "Duration (Days)", "P&L (%)", "Result", "Win/Loss"]
       : ["Entry Date", "Entry Price (INR)", "Exit Date", "Exit Price (INR)", "Duration (Days)", "P&L (%)", "Exit Reason", "Win/Loss"];
     const rows = stratResult.trades.map((t) =>
       isKk
@@ -133,7 +133,6 @@ export function BacktestLab({ candles, symbol }: BacktestLabProps) {
             t.exitDate,
             t.exitPrice.toFixed(2),
             t.barsHeld,
-            t.realizedR != null ? t.realizedR.toFixed(3) : "-",
             t.pnlPct.toFixed(2),
             t.resultType ?? t.exitReason,
             t.isWin ? "WIN" : "LOSS",
@@ -633,38 +632,32 @@ export function BacktestLab({ candles, symbol }: BacktestLabProps) {
             <div className="rounded-lg border border-border/80 bg-muted/20 p-3.5 space-y-2 text-[12px]">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 pb-2">
                 <div className="flex items-center gap-2">
-                  <span className="font-medium text-foreground">KK 20-Day Asymmetric Breakout Architecture</span>
-                  <span className="rounded bg-coral/10 px-1.5 py-0.5 text-[10px] font-medium text-coral-ink">
-                    Empirical 2006–2026 Model
-                  </span>
+                  <span className="font-medium text-foreground">KK 20-day breakout</span>
                 </div>
-                <span className="text-[11px] num text-muted-foreground">
-                  Geometry: Target 1 (+0.75R, 50% Trim) · Target 2 (+2.0R) · 5d Time Stop
-                </span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-4 gap-2 text-[11.5px] text-muted-foreground">
                 <div className="rounded border border-border/60 bg-card p-2.5 space-y-1">
-                  <strong className="text-foreground block">1. Signal Bar</strong>
+                  <strong className="text-foreground block">1. Signal</strong>
                   <p>
-                    Stock makes a {kkPeriod}d extreme with &ge; {kkExtensionPct}% extension, identifying potential exhaustion.
+                    A {kkPeriod}-day extreme, {kkExtensionPct}% or more past it.
                   </p>
                 </div>
                 <div className="rounded border border-border/60 bg-card p-2.5 space-y-1">
-                  <strong className="text-foreground block">2. Confirmation</strong>
+                  <strong className="text-foreground block">2. Entry</strong>
                   <p>
-                    Enters on breakout above the signal high (BUY) within {kkConfirmationBars} sessions.
+                    Buys above the signal high within {kkConfirmationBars} sessions.
                   </p>
                 </div>
                 <div className="rounded border border-border/60 bg-card p-2.5 space-y-1">
-                  <strong className="text-foreground block">3. Target 1 (+0.75R)</strong>
+                  <strong className="text-foreground block">3. Target 1</strong>
                   <p>
-                    Locks in 50% profit to render the remaining position virtually risk-free.
+                    Sells half.
                   </p>
                 </div>
                 <div className="rounded border border-border/60 bg-card p-2.5 space-y-1">
-                  <strong className="text-foreground block">4. Target 2 &amp; Time Exit</strong>
+                  <strong className="text-foreground block">4. Target 2 or time exit</strong>
                   <p>
-                    Rides remainder to +2.0R (+1.38R net) or closes at market on session {kkTradeWindowBars}.
+                    Sells the rest at target 2, or on session {kkTradeWindowBars}.
                   </p>
                 </div>
               </div>
@@ -866,7 +859,6 @@ export function BacktestLab({ candles, symbol }: BacktestLabProps) {
                           <th className={thNum}>Exit Price</th>
                           <th className={thNum}>Hold</th>
                           <th className={th}>Milestone / Trigger</th>
-                          {strategyType === "kk_breakout" && <th className={thNum}>Realized R</th>}
                           <th className={thNum}>Trade P&amp;L</th>
                         </tr>
                       </thead>
@@ -895,23 +887,23 @@ export function BacktestLab({ candles, symbol }: BacktestLabProps) {
                             <td className={td}>
                               {t.resultType === "TARGET_2_HIT" ? (
                                 <span className="rounded px-1.5 py-0.5 text-[10.5px] font-medium bg-gain-soft text-gain">
-                                  Target 2 Hit (+1.38R)
+                                  Target 2
                                 </span>
                               ) : t.resultType === "TARGET_1_HIT_TIME_EXIT" ? (
                                 <span className="rounded px-1.5 py-0.5 text-[10.5px] font-medium bg-gain-soft/70 text-gain">
-                                  T1 Hit + Time Exit
+                                  Target 1, then time exit
                                 </span>
                               ) : t.resultType === "TIME_EXIT" ? (
                                 <span className="rounded px-1.5 py-0.5 text-[10.5px] font-medium bg-muted/40 text-muted-foreground">
-                                  Time Exit (5d)
+                                  Time exit
                                 </span>
                               ) : t.resultType === "SL_HIT_AFTER_TARGET_1" ? (
                                 <span className="rounded px-1.5 py-0.5 text-[10.5px] font-medium bg-loss-soft/70 text-loss">
-                                  SL After T1 (-0.13R)
+                                  Stop after target 1
                                 </span>
                               ) : t.resultType === "SL_HIT" ? (
                                 <span className="rounded px-1.5 py-0.5 text-[10.5px] font-medium bg-loss-soft text-loss">
-                                  Stop Loss (-1.0R)
+                                  Stop loss
                                 </span>
                               ) : (
                                 <span
@@ -928,24 +920,6 @@ export function BacktestLab({ candles, symbol }: BacktestLabProps) {
                                 </span>
                               )}
                             </td>
-                            {strategyType === "kk_breakout" && (
-                              <td className={tdNum}>
-                                <span
-                                  className={clsx(
-                                    "num font-medium",
-                                    (t.realizedR ?? 0) > 0
-                                      ? "text-gain"
-                                      : (t.realizedR ?? 0) < 0
-                                        ? "text-loss"
-                                        : "text-muted-foreground",
-                                  )}
-                                >
-                                  {(t.realizedR ?? 0) > 0
-                                    ? `+${(t.realizedR ?? 0).toFixed(2)}R`
-                                    : `${(t.realizedR ?? 0).toFixed(2)}R`}
-                                </span>
-                              </td>
-                            )}
                             <td className={tdNum}>
                               <Delta value={t.pnlPct} />
                             </td>

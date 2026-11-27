@@ -18,7 +18,9 @@ test.describe("signal checks @mobile", () => {
     await expect(trend).toContainText(/9 of 18 months/);
     await rsi.getByText("Tested record by year").click();
     await expect(rsi.getByRole("table").locator("tbody tr")).toHaveCount(4);
-    await expect(proPage.getByText("every signal is still listed and graded", { exact: false })).toBeVisible();
+    await proPage.getByRole("button", { name: "About Signal checks" }).click();
+    await expect(proPage.locator("[data-info-bubble]")).toContainText("every signal is still listed and graded");
+    await proPage.keyboard.press("Escape");
     await rsi.scrollIntoViewIfNeeded();
     await proPage.screenshot({ path: info.outputPath("signal-checks.png"), fullPage: true });
   });

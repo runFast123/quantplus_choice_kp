@@ -407,11 +407,11 @@ function TerminalSpecimen() {
               <p className="num font-medium text-loss mt-0.5">₹3,940.00</p>
             </div>
             <div>
-              <p className="text-muted-foreground">Target 1 (0.75R)</p>
+              <p className="text-muted-foreground">Target 1</p>
               <p className="num font-medium text-gain mt-0.5">₹4,185.00</p>
             </div>
             <div>
-              <p className="text-muted-foreground">Target 2 (2.0R)</p>
+              <p className="text-muted-foreground">Target 2</p>
               <p className="num font-medium text-gain mt-0.5">₹4,360.00</p>
             </div>
           </div>
@@ -422,9 +422,9 @@ function TerminalSpecimen() {
           <svg viewBox="0 0 500 130" className="w-full h-full text-foreground" aria-hidden preserveAspectRatio="none">
             {/* Target lines */}
             <line x1="0" x2="500" y1="20" y2="20" stroke="var(--gain)" strokeDasharray="3 3" strokeWidth="1" />
-            <text x="6" y="16" fill="var(--gain)" fontSize="9" fontFamily="monospace">Target 2 (2.0R) ₹4,360.00</text>
+            <text x="6" y="16" fill="var(--gain)" fontSize="9" fontFamily="monospace">Target 2 ₹4,360.00</text>
             <line x1="0" x2="500" y1="46" y2="46" stroke="var(--gain)" strokeDasharray="3 3" strokeWidth="1" />
-            <text x="6" y="42" fill="var(--gain)" fontSize="9" fontFamily="monospace">Target 1 (0.75R) ₹4,185.00</text>
+            <text x="6" y="42" fill="var(--gain)" fontSize="9" fontFamily="monospace">Target 1 ₹4,185.00</text>
 
             {/* Entry line */}
             <line x1="0" x2="500" y1="75" y2="75" stroke="var(--muted-foreground)" strokeDasharray="2 2" strokeWidth="1" />
@@ -432,7 +432,7 @@ function TerminalSpecimen() {
 
             {/* Stop loss line */}
             <line x1="0" x2="500" y1="110" y2="110" stroke="var(--loss)" strokeDasharray="3 3" strokeWidth="1" />
-            <text x="6" y="106" fill="var(--loss)" fontSize="9" fontFamily="monospace">Stop Loss (1.0R) ₹3,940.00</text>
+            <text x="6" y="106" fill="var(--loss)" fontSize="9" fontFamily="monospace">Stop loss ₹3,940.00</text>
 
             {/* Price path */}
             <path

@@ -22,7 +22,7 @@ export default async function AlertsPage() {
   if (!can(s, "alerts")) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader eyebrow="Price levels" title="Alerts" description="Get told when a stock crosses a level you care about." />
+        <PageHeader title="Alerts" description="Get told when a stock crosses a level you care about." />
         <PlanGate feature="Price alerts" />
       </div>
     );
@@ -63,9 +63,8 @@ export default async function AlertsPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow="Price levels"
         title="Alerts"
-        description="Checked on our servers after every NSE close against the session's high and low, so they work with this tab shut. A triggered alert lands in your notifications."
+        description="Checked after every NSE close against the day's high and low, even with this tab shut. A triggered alert lands in your notifications."
       />
 
       <Panel title="New alert">
@@ -74,8 +73,9 @@ export default async function AlertsPage() {
 
       {sentimentAlerts.length > 0 && (
         <Panel
-          title="Automated Sentiment Alerts"
-          meta={`${sentimentAlerts.length} position${sentimentAlerts.length === 1 ? "" : "s"} at critical exhaustion nodes`}
+          title="RSI extremes"
+          meta={`${sentimentAlerts.length}`}
+          info="Stocks you follow whose RSI 14 is very high or very low after the last close."
         >
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {sentimentAlerts.map(({ symbol, quote, sentiment }) => (
@@ -122,11 +122,8 @@ export default async function AlertsPage() {
                     href={`/app/markets/${encodeURIComponent(symbol)}`}
                     className="text-foreground underline underline-offset-4"
                   >
-                    View Trade Plan &amp; Sizing →
+                    Open the plan →
                   </Link>
-                  <span className="text-muted-foreground">
-                    {sentiment.zone === "oversold" ? "Accumulation setup" : "Scale-out watch"}
-                  </span>
                 </div>
               </div>
             ))}
@@ -136,7 +133,7 @@ export default async function AlertsPage() {
 
       <Panel title="Watching" meta={`${armed.length} alert${armed.length === 1 ? "" : "s"}`}>
         {armed.length === 0 ? (
-          <Empty title="No alerts set.">Pick a level — a breakout above resistance, or a price you&apos;d be happy to buy at.</Empty>
+          <Empty title="No alerts set." />
         ) : (
           <TableWrap>
             <table className="rows-in w-full min-w-[720px]">

@@ -29,7 +29,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/app/set
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader eyebrow="Account" title="Settings" />
+      <PageHeader title="Settings" />
       <nav aria-label="Settings sections" className="-mt-2 flex gap-1 overflow-x-auto border-b border-border">
         {TABS.map((t) => (
           <Link
@@ -68,7 +68,11 @@ async function SecurityTab() {
       <Panel title="Password">
         <PasswordForm />
       </Panel>
-      <Panel title="Devices" meta="one active at a time">
+      <Panel
+        title="Devices"
+        meta="one active at a time"
+        info="Signing in on a new browser makes it the active device. We store a hash of a random device id, never a fingerprint."
+      >
         <ul className="flex flex-col divide-y divide-border">
           {(devices ?? []).map((d) => (
             <li key={d.id} className="flex items-center justify-between py-2.5 text-[13px] first:pt-0">
@@ -82,7 +86,6 @@ async function SecurityTab() {
             </li>
           ))}
         </ul>
-        <p className="mt-3 text-[12px] text-muted-foreground">Signing in on a new browser makes it the active device. We store a hash of a random device id — never a fingerprint.</p>
       </Panel>
     </div>
   );
@@ -95,7 +98,7 @@ async function PrivacyTab() {
   for (const c of data ?? []) if (!latest.has(c.purpose)) latest.set(c.purpose, c);
 
   return (
-    <Panel title="Consents" meta="recorded with a timestamp and the version you agreed to">
+    <Panel title="Consents" info="Each one is recorded with a timestamp and the version you agreed to.">
       <div className="divide-y divide-border">
         {Object.entries(CONSENT_COPY).map(([purpose, copy]) => {
           const c = latest.get(purpose);
@@ -150,14 +153,15 @@ async function NotificationsTab() {
             ))}
           </ul>
         ) : (
-          <p className="text-[13px] text-muted-foreground">No browsers yet. Turn notifications on here, in each browser where you want them.</p>
+          <p className="text-[13px] text-muted-foreground">No browsers yet. Turn them on in each browser you use.</p>
         )}
       </Panel>
-      <Panel title="Stocks you hold" meta="which rules may message you" className="lg:col-span-2">
-        <p className="mb-4 max-w-2xl text-[13px] leading-5 text-muted-foreground">
-          Each rule keeps its own research record. When a rule closes its trade in a stock you hold, we can tell you. It
-          never changes your holding and it is not advice to sell.
-        </p>
+      <Panel
+        title="Stocks you hold"
+        meta="which rules may message you"
+        info="When a rule closes its trade in a stock you hold, we can tell you. It never changes your holding and it is not advice to sell."
+        className="lg:col-span-2"
+      >
         <ExitRulesForm chosen={chosen} stayIn={{ on: Boolean(prefs.data?.stay_in), allowed: can(s, "stay_in") }} />
       </Panel>
     </div>
@@ -168,10 +172,7 @@ async function DataTab() {
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <Panel title="Export">
-        <p className="mb-4 max-w-md text-[13px] leading-6 text-muted-foreground">
-          Download everything you&apos;ve stored in this workspace — profile, consents, portfolios, holdings, watchlists, alerts, subscriptions, payments and
-          connection metadata — as JSON. Secrets are never included.
-        </p>
+        <p className="mb-4 max-w-md text-[13px] leading-6 text-muted-foreground">Everything you stored in this workspace, as JSON. Secrets are never included.</p>
         <a href="/app/settings/export" className={buttonClass("secondary", "md", "w-fit")} download>
           <DownloadSimpleIcon size={16} aria-hidden /> Download my data
         </a>

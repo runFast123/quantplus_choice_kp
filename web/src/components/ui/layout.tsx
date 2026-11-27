@@ -2,24 +2,38 @@ import clsx from "clsx";
 import type { ReactNode } from "react";
 import { LockIcon } from "@phosphor-icons/react/ssr";
 import { ButtonLink } from "./button";
+import { InfoTip } from "./info-tip";
 
+/**
+ * A page's title. `description` is the explanation and sits behind an "i" next to the title, so the page opens on its
+ * content; `subtitle` is a short visible line (a company name, a slug).
+ */
 export function PageHeader({
   eyebrow,
   title,
   description,
+  subtitle,
   actions,
 }: {
   eyebrow?: ReactNode;
   title: ReactNode;
   description?: ReactNode;
+  subtitle?: ReactNode;
   actions?: ReactNode;
 }) {
   return (
     <header className="flex flex-col gap-4 border-b border-border pb-5 md:flex-row md:items-end md:justify-between">
       <div className="min-w-0">
         {eyebrow ? <div className="eyebrow mb-2">{eyebrow}</div> : null}
-        <h1 className="display text-[30px] leading-[1.1] text-foreground md:text-[36px]">{title}</h1>
-        {description ? <p className="mt-2 max-w-2xl text-[14px] leading-6 text-muted-foreground">{description}</p> : null}
+        <div className="flex items-center gap-2">
+          <h1 className="display min-w-0 text-[30px] leading-[1.1] text-foreground md:text-[36px]">{title}</h1>
+          {description ? (
+            <InfoTip label="About this page" className="mt-1">
+              {description}
+            </InfoTip>
+          ) : null}
+        </div>
+        {subtitle ? <p className="mt-2 max-w-2xl text-[14px] leading-6 text-muted-foreground">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
     </header>
@@ -29,6 +43,7 @@ export function PageHeader({
 export function Panel({
   title,
   meta,
+  info,
   actions,
   children,
   className,
@@ -38,6 +53,8 @@ export function Panel({
 }: {
   title?: ReactNode;
   meta?: ReactNode;
+  /** The explanation, behind an "i" next to the title. */
+  info?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -51,8 +68,9 @@ export function Panel({
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3">
           {/* Natural width first, so the actions wrap under the title on a narrow screen instead of squeezing it; the meta
               shrinks before the title does. */}
-          <div className="flex min-w-0 flex-[1_1_auto] items-baseline gap-2">
+          <div className="flex min-w-0 flex-[1_1_auto] items-center gap-2">
             {title ? <h2 className="max-w-full shrink-0 truncate text-[13px] font-semibold tracking-wide text-foreground">{title}</h2> : null}
+            {info ? <InfoTip label={typeof title === "string" ? `About ${title}` : "About this section"} className="-ml-1">{info}</InfoTip> : null}
             {meta ? <span className="min-w-0 truncate text-[12px] text-muted-foreground">{meta}</span> : null}
           </div>
           {actions ? <div className="flex max-w-full flex-wrap items-center gap-2">{actions}</div> : null}

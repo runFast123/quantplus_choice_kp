@@ -151,7 +151,7 @@ export function TradePlan({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-loss">
               <WarningCircleIcon size={14} aria-hidden />
-              <span className="eyebrow text-loss">Stop Loss (1R)</span>
+              <span className="eyebrow text-loss">Stop loss</span>
             </div>
             <div className="flex items-center gap-1.5">
               {lastPrice <= plan.stop && (
@@ -195,7 +195,7 @@ export function TradePlan({
             ₹{price(plan.stop)}
           </p>
           <p className="mt-0.5 text-[11px] text-muted-foreground">
-            −{plan.riskPercent.toFixed(1)}% (₹{price(plan.riskPerShare)} risk)
+            −{plan.riskPercent.toFixed(1)}%
           </p>
         </div>
 
@@ -208,7 +208,7 @@ export function TradePlan({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-muted-foreground">
               <CrosshairIcon size={14} aria-hidden />
-              <span className="eyebrow">Target 1 (0.75R)</span>
+              <span className="eyebrow">Target 1</span>
             </div>
             <div className="flex items-center gap-1.5">
               {lastPrice >= plan.t1 && (
@@ -252,7 +252,7 @@ export function TradePlan({
             ₹{price(plan.t1)}
           </p>
           <p className="mt-0.5 text-[11px] text-muted-foreground">
-            +{(plan.riskPercent * 0.75).toFixed(1)}% · De-risking
+            +{(plan.riskPercent * 0.75).toFixed(1)}%
           </p>
         </div>
 
@@ -265,7 +265,7 @@ export function TradePlan({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-gain">
               <TargetIcon size={14} aria-hidden />
-              <span className="eyebrow text-gain">Target 2 (2.0R)</span>
+              <span className="eyebrow text-gain">Target 2</span>
             </div>
             <div className="flex items-center gap-1.5">
               {lastPrice >= plan.t2 && (
@@ -309,7 +309,7 @@ export function TradePlan({
             ₹{price(plan.t2)}
           </p>
           <p className="mt-0.5 text-[11px] text-muted-foreground">
-            +{(plan.riskPercent * 2.0).toFixed(1)}% · Core objective
+            +{(plan.riskPercent * 2.0).toFixed(1)}%
           </p>
         </div>
 
@@ -322,7 +322,7 @@ export function TradePlan({
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 text-gain">
               <TrendUpIcon size={14} aria-hidden />
-              <span className="eyebrow text-gain">Target 3 (3.0R)</span>
+              <span className="eyebrow text-gain">Target 3</span>
             </div>
             <div className="flex items-center gap-1.5">
               {lastPrice >= plan.t3 && (
@@ -366,7 +366,7 @@ export function TradePlan({
             ₹{price(plan.t3)}
           </p>
           <p className="mt-0.5 text-[11px] text-muted-foreground">
-            +{(plan.riskPercent * 3.0).toFixed(1)}% · Trend runner
+            +{(plan.riskPercent * 3.0).toFixed(1)}%
           </p>
         </div>
       </div>
@@ -534,7 +534,7 @@ export function TradePlan({
             {/* Sizing Results */}
             <div className="grid grid-cols-2 gap-2.5 border-t border-border pt-3 sm:grid-cols-4">
               <div className="rounded border border-border/70 p-2.5 bg-card">
-                <span className="eyebrow">Recommended Size</span>
+                <span className="eyebrow">Position size</span>
                 <p className="num mt-0.5 text-[15px] font-semibold text-foreground">
                   {sizing.units.toLocaleString("en-IN")} units
                 </p>
@@ -544,7 +544,7 @@ export function TradePlan({
               </div>
 
               <div className="rounded border border-border/70 p-2.5 bg-card">
-                <span className="eyebrow">Risk at Stop (-1.0R)</span>
+                <span className="eyebrow">Loss at stop</span>
                 <p className="num mt-0.5 text-[15px] font-semibold text-loss">
                   −₹{price(sizing.maxLoss)}
                 </p>
@@ -554,7 +554,7 @@ export function TradePlan({
               </div>
 
               <div className="rounded border border-border/70 p-2.5 bg-card">
-                <span className="eyebrow">Gain at Target 2 (+2.0R)</span>
+                <span className="eyebrow">Gain at target 2</span>
                 <p className="num mt-0.5 text-[15px] font-semibold text-gain">
                   +₹{price(sizing.gainT2)}
                 </p>
@@ -564,7 +564,7 @@ export function TradePlan({
               </div>
 
               <div className="rounded border border-border/70 p-2.5 bg-card">
-                <span className="eyebrow">Gain at Target 3 (+3.0R)</span>
+                <span className="eyebrow">Gain at target 3</span>
                 <p className="num mt-0.5 text-[15px] font-semibold text-gain">
                   +₹{price(sizing.gainT3)}
                 </p>
@@ -577,24 +577,24 @@ export function TradePlan({
             {/* Asymmetrical Payoff Spectrum */}
             <div className="rounded border border-border/70 bg-card p-3">
               <div className="flex items-center justify-between text-[11px] text-muted-foreground pb-2">
-                <span className="eyebrow">Asymmetrical Trade Payoff Spectrum</span>
-                <span className="num">Risk ₹{price(sizing.maxLoss)} to make ₹{price(sizing.gainT2)} (1 : 2.0R)</span>
+                <span className="eyebrow">Payoff</span>
+                <span className="num">Risk ₹{price(sizing.maxLoss)} to make ₹{price(sizing.gainT2)}</span>
               </div>
               <div className="grid grid-cols-4 gap-2 text-center text-[11px]">
                 <div className="rounded bg-loss-soft/40 p-1.5 border border-loss/20">
-                  <span className="block text-[10px] text-muted-foreground uppercase">Stop (1.0R)</span>
+                  <span className="block text-[10px] text-muted-foreground uppercase">Stop</span>
                   <span className="num font-semibold text-loss">−₹{price(sizing.maxLoss)}</span>
                 </div>
                 <div className="rounded bg-gain-soft/30 p-1.5 border border-gain/20">
-                  <span className="block text-[10px] text-muted-foreground uppercase">T1 (0.75R)</span>
+                  <span className="block text-[10px] text-muted-foreground uppercase">Target 1</span>
                   <span className="num font-semibold text-gain">+₹{price(sizing.gainT1)}</span>
                 </div>
                 <div className="rounded bg-gain-soft/50 p-1.5 border border-gain/30">
-                  <span className="block text-[10px] text-muted-foreground uppercase">T2 (2.0R)</span>
+                  <span className="block text-[10px] text-muted-foreground uppercase">Target 2</span>
                   <span className="num font-semibold text-gain">+₹{price(sizing.gainT2)}</span>
                 </div>
                 <div className="rounded bg-gain-soft/70 p-1.5 border border-gain/40">
-                  <span className="block text-[10px] text-muted-foreground uppercase">T3 (3.0R)</span>
+                  <span className="block text-[10px] text-muted-foreground uppercase">Target 3</span>
                   <span className="num font-semibold text-gain">+₹{price(sizing.gainT3)}</span>
                 </div>
               </div>
@@ -604,7 +604,7 @@ export function TradePlan({
               <div className="flex items-start gap-2 rounded border border-border bg-muted/40 p-2.5 text-[12px] text-muted-foreground">
                 <ShieldCheckIcon size={16} className="mt-0.5 shrink-0 text-foreground" aria-hidden />
                 <span>
-                  <strong>Capital Protection Active:</strong> For a tight stop, unconstrained fractional sizing would exceed your account capital. Position size is capped at 100% available cash ({sizing.units} shares).
+                  Capped at your capital ({sizing.units} shares): this stop is tight.
                 </span>
               </div>
             )}

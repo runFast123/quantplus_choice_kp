@@ -18,6 +18,7 @@ import {
 import clsx from "clsx";
 import Link from "next/link";
 import { useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { InfoTip } from "@/components/ui/info-tip";
 import { CheckTag } from "@/components/market/check-tag";
 import { HealthChip } from "@/components/market/rule-health";
 import { useSymbolSearch } from "@/components/market/use-symbol-search";
@@ -106,6 +107,19 @@ const TONE: Record<OddsTone, { icon: typeof ScalesIcon; cls: string }> = {
 
 /** The fixed words that go with every Dry Run screen. */
 export function DryRunDisclosure({ compact = false }: { compact?: boolean }) {
+  // On every screen after the first: one line, the full words behind its "i".
+  if (compact)
+    return (
+      <p className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground" data-testid="dry-run-disclosure">
+        <WarningCircleIcon size={14} className="shrink-0 text-foreground" aria-hidden />
+        <span className="font-medium text-foreground">A practice tool, not advice.</span>
+        <InfoTip label="About Dry Run" className="-my-1">
+          QuantsPulse is not a SEBI-registered investment adviser or research analyst. The stocks shown matched published, mechanical
+          rules; they are not recommendations. Every number here is past prices or a simulation, and past results don&apos;t promise
+          future ones. Any investment you make is your own decision, at your own risk.
+        </InfoTip>
+      </p>
+    );
   return (
     <div className={clsx("flex gap-2.5 rounded-lg border border-border bg-muted/30 text-muted-foreground", compact ? "p-2.5 text-[11.5px]" : "p-3.5 text-[12.5px]")} data-testid="dry-run-disclosure">
       <WarningCircleIcon size={compact ? 14 : 17} className="mt-0.5 shrink-0 text-foreground" aria-hidden />

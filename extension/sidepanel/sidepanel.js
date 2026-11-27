@@ -219,8 +219,8 @@ plotshape(showSignals and isExitSignal, title="EXIT Signal", location=location.a
 // -----------------------------------------------------------------------------
 // 4. CLEAN TARGETS & STOPS (Only plotted during active trades; no empty staircases)
 // -----------------------------------------------------------------------------
-plot(tradeState == 1 and showTargets ? target1 : na, "Target 1 (0.75R)", color=color.new(#34D399, 0), style=plot.style_linebr, linewidth=1)
-plot(tradeState == 1 and showTargets ? target2 : na, "Target 2 (2.0R)", color=color.new(#10B981, 0), style=plot.style_linebr, linewidth=2)
+plot(tradeState == 1 and showTargets ? target1 : na, "Target 1", color=color.new(#34D399, 0), style=plot.style_linebr, linewidth=1)
+plot(tradeState == 1 and showTargets ? target2 : na, "Target 2", color=color.new(#10B981, 0), style=plot.style_linebr, linewidth=2)
 plot(tradeState == 1 and showTargets ? target3 : na, "Target 3 (3.0R)", color=color.new(#059669, 0), style=plot.style_linebr, linewidth=2)
 plot(tradeState == 1 and showStops ? stopLoss : na, "Stop Loss (1.0R)", color=color.new(#F87171, 0), style=plot.style_linebr, linewidth=1)
 
@@ -250,10 +250,10 @@ if barstate.islast
         table.cell(hud, 0, 3, "Stop (1.0R)", text_color=color.gray, text_size=size.small)
         table.cell(hud, 1, 3, tradeState == 1 ? str.tostring(stopLoss, "#.##") + " (-" + str.tostring(riskPercent, "#.#") + "%)" : "—", text_color=color.new(#F87171, 0), text_size=size.small)
 
-        table.cell(hud, 0, 4, "T1 (0.75R)", text_color=color.gray, text_size=size.small)
+        table.cell(hud, 0, 4, "Target 1", text_color=color.gray, text_size=size.small)
         table.cell(hud, 1, 4, tradeState == 1 ? str.tostring(target1, "#.##") + (high >= target1 ? " [HIT ✓]" : "") : "—", text_color=color.new(#34D399, 0), text_size=size.small)
 
-        table.cell(hud, 0, 5, "T2 (2.0R)", text_color=color.gray, text_size=size.small)
+        table.cell(hud, 0, 5, "Target 2", text_color=color.gray, text_size=size.small)
         table.cell(hud, 1, 5, tradeState == 1 ? str.tostring(target2, "#.##") + (high >= target2 ? " [HIT ✓]" : "") : "—", text_color=color.new(#10B981, 0), text_size=size.small)
 
         table.cell(hud, 0, 6, "RSI / Trend", text_color=color.gray, text_size=size.small)
@@ -1270,11 +1270,11 @@ if barstate.islast
     $("plan-r").textContent = `${formatRupees(p.riskPerShare)} (${p.riskPercent.toFixed(1)}%)`;
     const now = Number(data.last_price);
     const rungs = [
-      { tag: "T3", r: "+3R", px: p.t3, cls: "target" },
-      { tag: "T2", r: "+2R", px: p.t2, cls: "target" },
-      { tag: "T1", r: "+0.75R", px: p.t1, cls: "target" },
+      { tag: "Target 3", r: "", px: p.t3, cls: "target" },
+      { tag: "Target 2", r: "", px: p.t2, cls: "target" },
+      { tag: "Target 1", r: "", px: p.t1, cls: "target" },
       { tag: "Entry", r: "", px: p.entry, cls: "entry" },
-      { tag: "Stop", r: "−1R", px: p.stop, cls: "stop" },
+      { tag: "Stop loss", r: "", px: p.stop, cls: "stop" },
     ];
 
     const values = rungs.map((r) => r.px).concat(Number.isFinite(now) ? [now] : []);
