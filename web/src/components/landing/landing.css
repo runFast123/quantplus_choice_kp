@@ -55,7 +55,21 @@
 .cb-bar { animation: cb-bar linear both; animation-timeline: view(); animation-range: entry 40% cover 50%; }
 @keyframes cb-bar { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
 
+/* ---------------- steps story: the pinned picture swaps per step ---------------- */
+.ss-pic { opacity: 0; transform: translateY(18px) scale(0.98); transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); pointer-events: none; }
+.ss-pic.ss-on { opacity: 1; transform: none; }
+.ss-grow { transform-origin: bottom; transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+.ss-dot { transition: background-color 0.4s ease; }
+.ss-rise { opacity: 0.25; transform: translateY(10px); transition: opacity 0.5s ease, transform 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+.ss-rise.ss-on { opacity: 1; transform: none; }
+
+/* ---------------- works-with strip ---------------- */
+.ww-track { animation: ww-slide 38s linear infinite; }
+@keyframes ww-slide { to { transform: translateX(-50%); } }
+
 @media (prefers-reduced-motion: reduce) {
+  .ss-pic, .ss-grow, .ss-dot, .ss-rise { transition: none !important; }
+  .ww-track { animation: none !important; }
   .hs-slot, .hs-card, .hs-draw, .fg-rise, .fg-bar, .cb-candle, .cb-bar { animation: none !important; }
   .hs-draw { stroke-dashoffset: 0; }
   .race-fill, [data-in="true"] .race-fill { animation: none; transform: scaleX(var(--w, 0)); }

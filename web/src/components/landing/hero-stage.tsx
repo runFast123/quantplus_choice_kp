@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties } from "react";
+import { BellRingingIcon } from "@phosphor-icons/react";
 import { SAME_MONEY } from "@/lib/head-start";
 import "./landing.css";
 
@@ -84,6 +85,19 @@ export function HeroStage() {
                 </div>
               ))}
             </dl>
+          </div>
+        </div>
+
+        {/* front: a price alert arriving (example) */}
+        <div className="hs-slot right-[14%] top-[2%] hidden w-[250px] lg:block" style={slot("0", "0", "90px", "60px", "-60px", "220px")}>
+          <div className="hs-card panel flex items-center gap-3 p-3" style={{ "--d": "620ms", "--float": "-14px" } as CSSProperties}>
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-foreground text-background">
+              <BellRingingIcon size={16} aria-hidden />
+            </span>
+            <span className="text-[12px] leading-4">
+              <span className="block font-semibold">Price alert</span>
+              <span className="text-muted-foreground">Example A crossed ₹1,450</span>
+            </span>
           </div>
         </div>
 

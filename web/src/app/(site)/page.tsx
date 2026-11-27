@@ -9,7 +9,8 @@ import { CountUp } from "@/components/landing/count-up";
 import { FeatureGrid } from "@/components/landing/feature-grid";
 import { HeroStage } from "@/components/landing/hero-stage";
 import { MoneyRace } from "@/components/landing/money-race";
-import { SignalLayers } from "@/components/marketing/signal-layers";
+import { TrustPoints, WorksWith } from "@/components/landing/proof";
+import { StepsStory } from "@/components/landing/steps-story";
 import { SITE_URL } from "@/lib/env";
 import { ButtonLink } from "@/components/ui/button";
 
@@ -74,27 +75,12 @@ export default function Home() {
           </div>
         </section>
 
-        {/* ---------------- Dateline: a slow ticker (static with "reduce motion") ---------------- */}
-        <div className="overflow-hidden border-y border-border bg-card/70" data-ticker>
-          <p className="sr-only">{DATELINE.join(" / ")}</p>
-          <div className="animate-marquee flex w-max" aria-hidden>
-            {[0, 1].map((copy) => (
-              <p key={copy} className="num flex shrink-0 items-center gap-x-6 py-3 pr-6 text-[11.5px] uppercase tracking-[0.08em] text-muted-foreground">
-                {DATELINE.map((t) => (
-                  <span key={t} className="flex items-center gap-6">
-                    <span>{t}</span>
-                    <span className="text-coral-ink">/</span>
-                  </span>
-                ))}
-              </p>
-            ))}
-          </div>
-        </div>
+        <WorksWith />
 
         {/* ---------------- ₹1 lakh, followed two ways (the USP, in numbers) ---------------- */}
         <section aria-labelledby="race" className="mx-auto max-w-[1000px] px-5 pt-24 md:px-8">
           <h2 id="race" className="reveal display text-center text-[34px] leading-[1.1] md:text-[46px]">
-            ₹1 lakh, followed two ways.
+            Your money, followed two ways.
           </h2>
           <p className="reveal mx-auto mt-3 max-w-[36rem] text-center text-[15.5px] text-muted-foreground">
             Our trend signals against the indicators every chart site shows.
@@ -125,6 +111,16 @@ export default function Home() {
           </dl>
         </section>
 
+        {/* ---------------- How it works: a scroll story ---------------- */}
+        <section aria-labelledby="how" className="mx-auto max-w-[1240px] px-5 pt-24 md:px-8">
+          <h2 id="how" className="reveal display text-center text-[34px] leading-[1.1] md:text-[46px]">
+            How it works.
+          </h2>
+          <div className="mt-6">
+            <StepsStory />
+          </div>
+        </section>
+
         {/* ---------------- What's inside: small live pieces of the app ---------------- */}
         <section aria-labelledby="inside" className="mx-auto max-w-[1240px] px-5 py-24 md:px-8">
           <h2 id="inside" className="reveal display text-center text-[34px] leading-[1.1] md:text-[46px]">
@@ -137,7 +133,15 @@ export default function Home() {
 
         <ChartBand />
 
-        <SignalLayers />
+        {/* ---------------- Trust, by design ---------------- */}
+        <section aria-labelledby="trust" className="mx-auto max-w-[1240px] px-5 py-24 md:px-8">
+          <h2 id="trust" className="reveal display text-center text-[34px] leading-[1.1] md:text-[46px]">
+            Built to be trusted.
+          </h2>
+          <div className="mt-12">
+            <TrustPoints />
+          </div>
+        </section>
 
         <PrivacyBand />
 
@@ -181,17 +185,6 @@ export default function Home() {
     </>
   );
 }
-
-const DATELINE = [
-  "3,600+ NSE listings",
-  "Updated each weekday ~17:00 IST",
-  "Seven published rules",
-  "Chrome extension for 20+ brokers",
-  "TradingView charts",
-  "Holdings import from CSV",
-  "Plain-words price mood",
-  "Prices in ₹, times in IST",
-];
 
 function Underline() {
   return (

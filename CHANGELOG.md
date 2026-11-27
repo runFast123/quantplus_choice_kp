@@ -5,6 +5,16 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Changed — landing page, round 2: interaction and trust (ADR-069, 28 Nov 2026)
+- Why: scored against Groww, INDmoney, smallcase, Stripe, Wise and Linear (Zerodha, Upstox, Dhan and Robinhood refuse
+  automated reads) on design, motion, clarity, interactivity and trust, the page averaged 6.4; interactivity and trust
+  were the gaps. Now about 7.8.
+- "Your money, followed two ways" gets an amount slider (₹10,000 to ₹10 lakh; growth from `SAME_MONEY`, so ₹10 lakh shows
+  the tested figures). New `steps-story.tsx` (a sticky three-step "How it works" whose picture changes as you scroll),
+  `proof.tsx` (`WorksWith`: the brokers the extension supports, in a slow strip; `TrustPoints`: four things true by
+  design), and a price-alert card in the 3D hero. The dateline ticker and the layered "Inside a signal" planes left the
+  home page (the planes stay on `components/marketing/signal-layers.tsx`).
+
 ### Changed — a new landing page with depth and motion (ADR-069, 27 Nov 2026)
 - Why: the owner wanted the home page to feel as smooth and alive as Groww's, with 3D motion, short copy and nothing that
   looks AI-generated. Studied Groww, INDmoney and 21st.dev fintech heroes first (`design-system/quantspulse/pages/landing.md`).

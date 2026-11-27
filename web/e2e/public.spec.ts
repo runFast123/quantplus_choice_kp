@@ -14,11 +14,15 @@ test.describe("public site @mobile", () => {
     await expect(page.getByRole("heading", { level: 1 })).toContainText("NSE stock signals");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /^https?:\/\/[^/]+\/?$/);
     // ₹1 lakh, followed two ways: the tested amounts, both periods
-    const race = page.getByRole("heading", { name: "₹1 lakh, followed two ways." });
+    const race = page.getByRole("heading", { name: "Your money, followed two ways." });
     await expect(race).toBeVisible();
-    await expect(page.locator("main")).toContainText("₹1.62 lakh");
+    await expect(page.locator("main")).toContainText("₹1,62,000");
     await page.getByRole("group", { name: "Period" }).getByRole("button", { name: "Jul 2019 – Dec 2023" }).click();
-    await expect(page.locator("main")).toContainText("₹5.95 lakh");
+    await expect(page.locator("main")).toContainText("₹5,95,000");
+    // the amount slider: ₹10 lakh shows the tested figure exactly
+    await page.getByLabel("If you started with").fill("6");
+    await expect(page.locator("main")).toContainText("₹59,50,000");
+    await expect(page.getByTestId("trust-points").locator(":scope > li")).toHaveCount(4);
     await expect(page.getByTestId("feature-grid").locator(":scope > li")).toHaveCount(6);
     await expect(page.locator("#privacy table")).toContainText("Holdings & portfolios");
     const cards = page.getByTestId("site-pages").getByRole("link");
@@ -69,7 +73,7 @@ test.describe("public site @mobile", () => {
     // ...and it is still there after a reload, once React has taken over (the period buttons only answer when it has)
     await page.reload();
     await page.getByRole("group", { name: "Period" }).getByRole("button", { name: "Jul 2019 – Dec 2023" }).click();
-    await expect(page.locator("main")).toContainText("₹5.95 lakh");
+    await expect(page.locator("main")).toContainText("₹5,95,000");
     await expect(html).toHaveClass(/(^|\s)dark(\s|$)/);
     expect(await scheme()).toBe("dark");
 
