@@ -29,6 +29,8 @@ import { CheckTag } from "@/components/market/check-tag";
 import { HealthChip } from "@/components/market/rule-health";
 import { SectionTabs } from "@/components/ui/section-tabs";
 import { InfoTip } from "@/components/ui/info-tip";
+import { ValueCheck } from "@/components/market/value-check";
+import { VALUATION_COLUMNS, type FinancialYear, type Valuation } from "@/lib/valuation";
 import { PRICE_SOURCE } from "@/lib/market";
 import { setAsideSentence, type CandleCheck } from "@/lib/price-checks";
 import type { Holding, Quote, RetiredSymbol, Signal } from "@/lib/types";
@@ -64,7 +66,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
   const db = s.supabase;
 
   // Everything the page needs in one round trip (none of these depend on each other).
-  const [quoteRes, candles, signalsRes, radarRes, holdingsRes, rsiRes, watchRes, [note], news, aiKeysRes, aiConsentRes, checkRes, health, tradesRes, priceChecksRes] = await Promise.all([
+  const [quoteRes, candles, signalsRes, radarRes, holdingsRes, rsiRes, watchRes, [note], news, aiKeysRes, aiConsentRes, checkRes, health, tradesRes, priceChecksRes, valueRes, yearsRes] = await Promise.all([
     db.from("market_snapshot").select("*").eq("symbol", symbol).eq("exchange", "NSE").maybeSingle(),
     getCandles(db, symbol),
     db.from("trading_signals").select("*").eq("symbol", symbol).order("generated_at", { ascending: false }).limit(200),
@@ -89,6 +91,14 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
       .in("status", ["suspect", "bad"])
       .order("day", { ascending: false })
       .limit(3),
+    // The Pulse Value check (ADR-070): the latest year's numbers and the yearly figures behind them.
+    db.from("market_valuation").select(VALUATION_COLUMNS).eq("symbol", symbol).eq("exchange", "NSE").maybeSingle(),
+    db.from("company_financials")
+      .select("fiscal_year_end, revenue, net_income, eps, book_value_per_share, operating_cf, capex, total_debt")
+      .eq("symbol", symbol)
+      .eq("exchange", "NSE")
+      .order("fiscal_year_end", { ascending: false })
+      .limit(6),
   ]);
   if (!quoteRes.data) {
     const retired = (await getRetired(db, [symbol])).get(symbol);
@@ -683,6 +693,9 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
           { id: "plan", label: "Plan & alerts", aliases: ["levels"], content: planTab },
           { id: "research", label: "Research & news", aliases: ["news"], content: researchTab },
           { id: "history", label: "Signal history", content: historyTab },
+          ...(q.segment === "equity" || q.segment === "sme"
+            ? [{ id: "value", label: "Value", content: <ValueCheck v={(valueRes.data as Valuation | null) ?? null} years={(yearsRes.data ?? []) as FinancialYear[]} /> }]
+            : []),
           { id: "backtest", label: "Backtest", content: backtestTab },
         ]}
       />

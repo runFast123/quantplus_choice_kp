@@ -5,6 +5,25 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Added — Pulse Value: a value-investing check for every listed company (ADR-070, migration 67, 2 Dec 2026)
+- Why: the owner wanted the Graham/Buffett idea (buy a business below what it is worth, judge it by profit, cash and
+  debt over years) in the product, under our own name.
+- `pipelines/eod/fundamentals.py` (weekly, `.github/workflows/fundamentals.yml`): yearly results from Yahoo, about 4
+  fiscal years; EPS = profit / shares (Yahoo gives none for NSE); companies reporting in USD (Infosys) converted at the
+  year-end rate; share-count and missing-field guards. Spot check: TCS FY2025 EPS 134.1 (reported 134.19), Coal India
+  FY2025 57.6 (reported about 57.4). Tests `test_fundamentals.py` (in CI).
+- Migration 67: `company_financials` (members read, service role writes), `market_valuation` view (Pulse Value =
+  √(22.5 × EPS × book value per share), margin of safety, seven value checks, business strength), and two new
+  `market_snapshot` columns (`value_margin_pct`, `value_checks`). DB test `35_value_check.sql`.
+- Stock page: a "Value" tab (`components/market/value-check.tsx`, `lib/valuation.ts`); Markets: "Value" filter (below
+  Pulse Value, 5+ checks) and a "Most below Pulse Value" sort. Research only, on every plan, no performance claims.
+- First load (2 Dec 2026): 1,778 of 3,298 listed companies stored (1,480 with a Pulse Value, 407 below it); 362 of the
+  top 500. Skipped: SME stocks Yahoo has no results for, and companies whose latest year disagrees with Yahoo's own
+  book value (> 25 %) or trailing EPS (> 50 %), mostly after a bonus or split (HDFC Bank, Nestlé, Torrent Pharma):
+  `inconsistent()` in `fundamentals.py` removes them rather than show a wrong value.
+- Not done: the research note's weight-0 value line (planned) is left for later; split/bonus-adjusted share counts
+  (from `corporate_actions`) would bring the skipped large companies back.
+
 ### Changed — landing page, round 2: interaction and trust (ADR-069, 28 Nov 2026)
 - Why: scored against Groww, INDmoney, smallcase, Stripe, Wise and Linear (Zerodha, Upstox, Dhan and Robinhood refuse
   automated reads) on design, motion, clarity, interactivity and trust, the page averaged 6.4; interactivity and trust

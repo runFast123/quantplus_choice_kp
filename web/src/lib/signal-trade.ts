@@ -179,6 +179,7 @@ export function tradeFor(selected: RawChartMarker, markers: RawChartMarker[]): T
  */
 export function plainLabel(label: string): string {
   return label
+    .replace(/^KK (20d )?/, "Classic ")
     .replace(/\s*\([+\-−]?\d+(?:\.\d+)?R\)/g, "")
     .replace(/(^|\s)T([123])(?=\s|$)/g, "$1Target $2")
     .replace(/(^|\s)SL Hit(?=\s|$)/g, "$1Stop")

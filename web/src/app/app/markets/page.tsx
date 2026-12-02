@@ -38,6 +38,7 @@ const SORTS: Record<string, { col: string; asc: boolean; label: string }> = {
   rsi_low: { col: "rsi", asc: true, label: "RSI, low → high" },
   rsi_high: { col: "rsi", asc: false, label: "RSI, high → low" },
   symbol: { col: "symbol", asc: true, label: "Symbol A–Z" },
+  value: { col: "value_margin_pct", asc: false, label: "Most below Pulse Value" },
 };
 
 export default async function MarketsPage({ searchParams }: PageProps<"/app/markets">) {
@@ -48,6 +49,7 @@ export default async function MarketsPage({ searchParams }: PageProps<"/app/mark
   const signal = str("signal");
   const rsi = str("rsi");
   const setup = isSetupKey(str("setup")) ? str("setup") : "";
+  const value = (["below", "checks5"] as const).find((x) => x === str("value")) ?? "";
   const sort = SORTS[str("sort")] ? str("sort") : "size";
   const segment = (["sme", "etf", "index", "all"] as const).find((x) => x === str("segment")) ?? "equity";
   const page = pageParam(sp.page);
@@ -59,6 +61,8 @@ export default async function MarketsPage({ searchParams }: PageProps<"/app/mark
   if (rsi === "oversold") q = q.lte("rsi", 30);
   if (rsi === "overbought") q = q.gte("rsi", 70);
   if (setup) q = q.contains("setups", [setup]);
+  if (value === "below") q = q.gt("value_margin_pct", 0);
+  if (value === "checks5") q = q.gte("value_checks", 5);
   q = q
     .order(SORTS[sort].col, { ascending: SORTS[sort].asc, nullsFirst: false })
     .order("symbol")
@@ -67,7 +71,7 @@ export default async function MarketsPage({ searchParams }: PageProps<"/app/mark
   const [{ data, count }, radarRes] = await Promise.all([q, s.supabase.from("watchlist_items").select("symbol")]);
   const rows = ((data ?? []) as Quote[]).map(normalizeQuote);
   const total = count ?? rows.length;
-  const params = Object.fromEntries(["sector", "signal", "rsi", "setup", "sort", "segment"].filter((k) => str(k)).map((k) => [k, str(k)]));
+  const params = Object.fromEntries(["sector", "signal", "rsi", "setup", "value", "sort", "segment"].filter((k) => str(k)).map((k) => [k, str(k)]));
   const onRadar = new Set((radarRes.data ?? []).map((r) => r.symbol));
   const asOf = rows.find((r) => r.as_of)?.as_of;
 
@@ -101,6 +105,15 @@ export default async function MarketsPage({ searchParams }: PageProps<"/app/mark
               { value: "", label: "Any" },
               { value: "buy", label: "Buy" },
               { value: "exit", label: "Exit" },
+            ],
+          },
+          {
+            name: "value",
+            label: "Value",
+            options: [
+              { value: "", label: "Any" },
+              { value: "below", label: "Below Pulse Value" },
+              { value: "checks5", label: "Passes 5+ value checks" },
             ],
           },
           {

@@ -1,0 +1,45 @@
+name: Company financials
+
+# Weekly: each listed company's yearly results from Yahoo Finance (pipelines/eod/fundamentals.py) for the Pulse Value
+# check (ADR-070). Results change once a quarter, so Sunday is enough. Repository secrets: NEXT_PUBLIC_SUPABASE_URL,
+# SUPABASE_SERVICE_ROLE_KEY. Without the service-role key the job does nothing.
+on:
+  schedule:
+    - cron: "17 2 * * 0"   # Sunday 07:47 IST
+  workflow_dispatch:
+    inputs:
+      symbols:
+        description: "Comma-separated NSE symbols (empty: every listed company)"
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fundamentals
+  cancel-in-progress: false
+
+jobs:
+  fundamentals:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults: { run: { working-directory: pipelines/eod } }
+    env:
+      SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      SYMBOLS: ${{ github.event.inputs.symbols }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip without credentials
+        id: guard
+        run: |
+          if [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; then echo "run=yes" >> "$GITHUB_OUTPUT"; else echo "run=no" >> "$GITHUB_OUTPUT"; echo "::warning::SUPABASE_SERVICE_ROLE_KEY not set; skipped."; fi
+      - uses: actions/setup-python@v5
+        if: steps.guard.outputs.run == 'yes'
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: pipelines/eod/requirements.txt }
+      - if: steps.guard.outputs.run == 'yes'
+        run: pip install -r requirements.txt
+      - name: Load yearly financials
+        if: steps.guard.outputs.run == 'yes'
+        run: |
+          if [ -n "$SYMBOLS" ]; then python fundamentals.py --symbols "$SYMBOLS"; else python fundamentals.py; fi

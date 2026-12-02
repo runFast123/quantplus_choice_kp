@@ -61,10 +61,10 @@ describe("tradeFor", () => {
 
 describe("plainLabel", () => {
   test("stored labels lose the R maths", () => {
-    assert.equal(plainLabel("KK T1 (+0.75R) + Time Exit"), "KK Target 1 + Time Exit");
-    assert.equal(plainLabel("KK Stop Loss (-1.0R)"), "KK Stop Loss");
-    assert.equal(plainLabel("KK T1 (+0.75R) + SL Hit"), "KK Target 1 + Stop");
-    assert.equal(plainLabel("KK Target 2 (+2.0R)"), "KK Target 2");
+    assert.equal(plainLabel("KK T1 (+0.75R) + Time Exit"), "Classic Target 1 + Time Exit");
+    assert.equal(plainLabel("KK Stop Loss (-1.0R)"), "Classic Stop Loss");
+    assert.equal(plainLabel("KK T1 (+0.75R) + SL Hit"), "Classic Target 1 + Stop");
+    assert.equal(plainLabel("KK Target 2 (+2.0R)"), "Classic Target 2");
     assert.equal(plainLabel("RSI Oversold Bounce"), "RSI Oversold Bounce");
   });
 });

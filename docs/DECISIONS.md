@@ -354,6 +354,19 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-070 · Pulse Value: Yahoo's yearly results for a research-only value check
+**Date** 2026-12-02 · **Status** accepted
+- **Why:** the owner wanted the value-investing method (price against intrinsic value, long-term business quality) in
+  the product, under a platform name (members never see the method's author's name).
+- **Decision:** yearly financials from Yahoo via yfinance (`pipelines/eod/fundamentals.py`, weekly) into
+  `company_financials`; `market_valuation` works out Pulse Value = √(22.5 × EPS × book value per share), the margin of
+  safety, seven checks (size, current ratio ≥ 2 except financials, profit every year, dividend every year, EPS growth,
+  P/E ≤ 15, P/B ≤ 1.5 or P/E × P/B ≤ 22.5) and a strength grade (ROE, debt, free cash flow). Shown on the stock page
+  and as a Markets filter, on every plan.
+- **Limits:** Yahoo's terms are personal / non-commercial (ADR-026) and its figures are restated, not point-in-time,
+  so the check makes no performance claim and is not a signal; a tested value rule needs NSE/BSE XBRL filings or a
+  licensed feed (ROADMAP). Choice FinX has no fundamentals endpoint.
+
 ### ADR-069 · The landing page gets its own motion rules: depth, scroll motion and real product pieces
 **Date** 2026-11-27 · **Status** accepted · amends ADR-054/057 for `/` only
 - **Why:** the owner asked for a home page as smooth and engaging as Groww's, with 3D motion, short copy and no
