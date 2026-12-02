@@ -18,9 +18,15 @@ test.describe("Pulse Value @mobile", () => {
   });
 
   test("Markets: below Pulse Value, most below first", async ({ proPage }) => {
-    await proPage.goto("/app/markets?value=below&sort=value");
-    const rows = proPage.locator("tbody tr");
-    await expect(rows.first()).toBeVisible();
-    await expect(proPage.locator("main")).toContainText("COALINDIA");
+    const count = async (url: string) => {
+      await proPage.goto(url);
+      const title = await proPage.getByRole("heading", { name: /^[\d,]+ symbols$/ }).innerText();
+      return Number(title.replace(/\D/g, ""));
+    };
+    const all = await count("/app/markets");
+    const below = await count("/app/markets?value=below&sort=value");
+    expect(below).toBeGreaterThan(0);
+    expect(below).toBeLessThan(all); // only the stocks priced below their value
+    await expect(proPage.locator("tbody tr").first()).toBeVisible();
   });
 });
