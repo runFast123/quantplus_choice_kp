@@ -5,6 +5,21 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Added — chart studies, your own price lines, and TradingView's library with our signals (ADR-071, 4 Dec 2026)
+- Why: the owner asked to put the rules' logic on the TradingView chart (Pine Script). Pine can't run on our data, so
+  we (1) feed TradingView's Charting Library our candles and signals, and (2) improve our own Signals Chart.
+- Signals Chart (`components/charts/price-chart.tsx`): EMA 20, Bollinger Bands, MACD and RSI 14 toggles (MACD and RSI in
+  panels under the price), plus "Line" to place your own price lines (up to 12 a stock, `qp:chart-lines:<SYMBOL>` in
+  this browser), "Clear lines". Math in `lib/indicators.ts` (tests `indicators.test.mts`); colours `--ema-20`,
+  `--bands` (validated with the SMA colours: light passes; dark keeps the SMA colours' existing lightness warning).
+- TradingView library: `lib/tv-datafeed.ts` (JS datafeed from the page's candles and signals; B/E marks with brand
+  names; tests `tv-datafeed.test.mts`), `components/charts/tv-library-chart.tsx`, and a "TradingView + signals" button
+  in `market-chart-view.tsx` shown only when `/charting_library/charting_library.standalone.js` exists. `.gitignore`
+  keeps the licensed files out of git.
+- e2e `chart-studies.spec.ts`: panels open, a drawn line survives a reload and clears; the library chart (with a fake
+  library) gets our bars and brand-named marks only.
+- Not done: the Charting Library itself (the owner applies at TradingView); chart replay does not show the new studies.
+
 ### Added — Pulse Value: a value-investing check for every listed company (ADR-070, migration 67, 2 Dec 2026)
 - Why: the owner wanted the Graham/Buffett idea (buy a business below what it is worth, judge it by profit, cash and
   debt over years) in the product, under our own name.

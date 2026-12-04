@@ -64,6 +64,8 @@
   --sma-20: #B45309;
   --sma-50: #0284C7;
   --sma-200: #7C3AED;
+  --ema-20: #BE185D;
+  --bands: #0D9488;
   --grain-opacity: 0.35;
 }
 
@@ -114,6 +116,8 @@
   --sma-20: #F59E0B;
   --sma-50: #38BDF8;
   --sma-200: #A855F7;
+  --ema-20: #DB2777;
+  --bands: #0D9488;
   --grain-opacity: 0.12;
 }
 
@@ -163,6 +167,8 @@
   --color-sma-20: var(--sma-20);
   --color-sma-50: var(--sma-50);
   --color-sma-200: var(--sma-200);
+  --color-ema-20: var(--ema-20);
+  --color-bands: var(--bands);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-playfair), ui-serif, Georgia, serif;

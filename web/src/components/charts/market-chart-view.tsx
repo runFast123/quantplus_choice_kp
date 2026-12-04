@@ -5,6 +5,7 @@ import clsx from "clsx";
 import { ArrowSquareOutIcon } from "@phosphor-icons/react";
 import { PriceChart, type ChartMarker } from "@/components/charts/price-chart";
 import { TradingViewWidget } from "@/components/charts/tradingview-widget";
+import { TvLibraryChart, useLibraryInstalled } from "@/components/charts/tv-library-chart";
 import { Empty, Panel } from "@/components/ui/layout";
 import { toTradingViewSymbol } from "@/lib/market";
 import type { Candle } from "@/lib/types";
@@ -28,7 +29,9 @@ export function MarketChartView({
   symbol,
   exchange = "NSE",
 }: MarketChartViewProps) {
-  const [viewMode, setViewMode] = useState<"signals" | "tradingview">("signals");
+  const [viewMode, setViewMode] = useState<"signals" | "tradingview" | "library">("signals");
+  // TradingView's own chart with our signals (ADR-071): offered only once its library is installed.
+  const libraryReady = useLibraryInstalled() === true;
   const tvUrl = `https://in.tradingview.com/chart/?symbol=${encodeURIComponent(toTradingViewSymbol(symbol, exchange))}`;
 
   return (
@@ -64,6 +67,23 @@ export function MarketChartView({
             >
               TradingView Pro
             </button>
+            {libraryReady ? (
+              <button
+                type="button"
+                aria-pressed={viewMode === "library"}
+                onClick={() => setViewMode("library")}
+                data-testid="tv-library-toggle"
+                title="TradingView's chart and drawing tools, with our prices and the rules' signals marked B (buy) and E (exit)"
+                className={clsx(
+                  "rounded-[4px] px-2.5 py-0.5 font-medium transition-colors",
+                  viewMode === "library"
+                    ? "bg-primary text-primary-foreground shadow-xs"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                TradingView + signals
+              </button>
+            ) : null}
           </div>
           <a
             href={tvUrl}
@@ -78,7 +98,9 @@ export function MarketChartView({
         </div>
       }
     >
-      {viewMode === "tradingview" ? (
+      {viewMode === "library" && libraryReady && candles.length ? (
+        <TvLibraryChart symbol={symbol} exchange={exchange} candles={candles} markers={markers} />
+      ) : viewMode === "tradingview" ? (
         <TradingViewWidget symbol={symbol} exchange={exchange} />
       ) : candles.length ? (
         <PriceChart candles={candles} markers={markers} symbol={symbol} exchange={exchange} />

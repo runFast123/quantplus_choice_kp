@@ -228,6 +228,11 @@ E2E_BASE_URL=https://quantplus-ten.vercel.app npx playwright test   # verify the
   The default `{{ .ConfirmationURL }}` uses PKCE, which only works in the browser that signed up.
   `/auth/confirm` already handles `token_hash`.
 
+- **TradingView Charting Library (ADR-071):** once TradingView approves access, copy the repo's `charting_library/`
+  folder into `web/public/charting_library/` (gitignored). The "TradingView + signals" button appears by itself. A
+  git-push deploy does not carry it: deploy with `vercel deploy --prod` from a machine that has the folder (check that
+  `.vercelignore` doesn't exclude it), or move to a private copy as the licence allows.
+
 ## M. Before you push
 ```bash
 cd web && npm run typecheck && npx eslint src e2e && npm run test:unit && npm run build   # build runs the bundle secret check

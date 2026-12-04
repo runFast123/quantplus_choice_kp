@@ -354,6 +354,20 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-071 · Strategy logic on a TradingView chart: our signals as marks, not Pine; better studies on our own chart
+**Date** 2026-12-04 · **Status** accepted
+- **Why:** the owner asked to show the rules' logic on the TradingView chart through Pine Script.
+- **What is possible:** the free embed widget (`tradingview-widget.tsx`) shows TradingView's own data and can't load a
+  script or take our signals. A Pine script would have to be published on TradingView, which puts the rules' logic in
+  public view (against ADR-067), and it would draw TradingView's prices rather than ours.
+- **Decision:** (1) TradingView's **Charting Library** (free, on approval, self-hosted): a JS datafeed
+  (`lib/tv-datafeed.ts`) from the stock page's own candles and stored signals, with signals drawn as B/E marks under
+  the brand names. The rules still run only on our server, and no Pine is involved. The library is offered only once its files are in
+  `web/public/charting_library/` (gitignored; the licence forbids a public copy). (2) Our Signals Chart gets EMA 20,
+  Bollinger Bands (20, 2), MACD (12, 26, 9) and RSI 14 panels (`lib/indicators.ts`) and per-browser price lines.
+- **Limits:** the studies are drawing aids, never inputs to the rules. Until the library is installed and deployed, (1)
+  does not appear. A deploy from git carries no library: it must be added in the deploy (PLAYBOOK §Q).
+
 ### ADR-070 · Pulse Value: Yahoo's yearly results for a research-only value check
 **Date** 2026-12-02 · **Status** accepted
 - **Why:** the owner wanted the value-investing method (price against intrinsic value, long-term business quality) in

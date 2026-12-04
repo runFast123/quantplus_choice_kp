@@ -46,3 +46,7 @@ next-env.d.ts
 /e2e/.auth/
 
 .vercel
+
+# TradingView Charting Library: licensed to the owner, never in git (ADR-071)
+/public/charting_library/
+/public/datafeeds/

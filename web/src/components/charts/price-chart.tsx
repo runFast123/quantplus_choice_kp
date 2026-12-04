@@ -22,12 +22,13 @@ import {
 } from "lightweight-charts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { price as fmtPrice, volume as fmtVolume } from "@/lib/format";
+import { bollinger, ema, macd, rsi, type Series } from "@/lib/indicators";
 import { toTradingViewSymbol } from "@/lib/market";
 import { explainMarker, isWinningExit, signalAction, tradeFor, type TradeView } from "@/lib/signal-trade";
 import { isRule, ruleTag, strategyName } from "@/lib/rules";
 import { deduplicateChartSignals, type RawChartMarker } from "@/lib/trade-plan";
 import type { Candle } from "@/lib/types";
-import { PlayCircleIcon } from "@phosphor-icons/react";
+import { LineSegmentIcon, PlayCircleIcon } from "@phosphor-icons/react";
 import { ChartReplay } from "./chart-replay";
 import { TradeOdds } from "./trade-odds";
 
@@ -60,6 +61,33 @@ function cssVar(name: string) {
 }
 
 const toTime = (ts: string) => Math.floor(new Date(ts).getTime() / 1000) as UTCTimestamp;
+
+/** One point per candle that has a value, for a line or histogram series. */
+const toPoints = (candles: Candle[], values: Series) => {
+  const out: { time: UTCTimestamp; value: number }[] = [];
+  values.forEach((v, i) => {
+    if (v != null) out.push({ time: toTime(candles[i].ts), value: Number(v.toFixed(4)) });
+  });
+  return out;
+};
+
+/** Your own price lines on this stock's chart, kept in this browser only. */
+const levelsKey = (symbol: string) => `qp:chart-lines:${symbol}`;
+function readLevels(symbol: string): number[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(levelsKey(symbol)) ?? "[]");
+    return Array.isArray(v) ? v.filter((x): x is number => typeof x === "number" && Number.isFinite(x)).slice(0, 12) : [];
+  } catch {
+    return [];
+  }
+}
+function saveLevels(symbol: string, levels: number[]) {
+  try {
+    localStorage.setItem(levelsKey(symbol), JSON.stringify(levels));
+  } catch {
+    // Storage blocked: the lines last until the page closes.
+  }
+}
 
 function computeSma(candles: Candle[], period: number) {
   const result: { time: UTCTimestamp; value: number }[] = [];
@@ -192,6 +220,43 @@ export function PriceChart({
   const [showSma50, setShowSma50] = useState(true);
   const [showSma200, setShowSma200] = useState(false);
   const [showVolume, setShowVolume] = useState(true);
+  const [showEma20, setShowEma20] = useState(false);
+  const [showBands, setShowBands] = useState(false);
+  const [showMacd, setShowMacd] = useState(false);
+  const [showRsi, setShowRsi] = useState(false);
+  const panesBelow = (showMacd ? 1 : 0) + (showRsi ? 1 : 0);
+
+  // Your own price lines: "Line" arms the chart, the next click on the price places one at that price.
+  const [levels, setLevels] = useState<number[]>([]);
+  const [drawing, setDrawing] = useState(false);
+  const drawingRef = useRef(false);
+  useEffect(() => {
+    drawingRef.current = drawing;
+  }, [drawing]);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setLevels(readLevels(symbol)));
+    return () => cancelAnimationFrame(id);
+  }, [symbol]);
+  const addLevel = useCallback(
+    (p: number) => {
+      setDrawing(false);
+      setLevels((prev) => {
+        const next = [...prev, p].slice(-12);
+        saveLevels(symbol, next);
+        return next;
+      });
+    },
+    [symbol],
+  );
+  const clearLevels = () => {
+    setLevels([]);
+    saveLevels(symbol, []);
+  };
+  const levelLinesRef = useRef<{ series: ISeriesApi<SeriesType> | null; levels: number[]; lines: IPriceLine[] }>({
+    series: null,
+    levels: [],
+    lines: [],
+  });
 
   // Chart replay (ADR-048): the stock's past played forward a day at a time, in place of this chart.
   const [replaying, setReplaying] = useState(false);
@@ -255,6 +320,23 @@ export function PriceChart({
   const fullSma20 = useMemo(() => computeSma(candles, 20), [candles]);
   const fullSma50 = useMemo(() => computeSma(candles, 50), [candles]);
   const fullSma200 = useMemo(() => computeSma(candles, 200), [candles]);
+
+  // The extra studies, also over the full history so their first visible values are already settled.
+  const studies = useMemo(() => {
+    const closes = candles.map((c) => c.close);
+    const b = bollinger(closes, 20, 2);
+    const m = macd(closes);
+    return {
+      ema20: toPoints(candles, ema(closes, 20)),
+      upper: toPoints(candles, b.upper),
+      mid: toPoints(candles, b.mid),
+      lower: toPoints(candles, b.lower),
+      macd: toPoints(candles, m.line),
+      signal: toPoints(candles, m.signal),
+      hist: toPoints(candles, m.hist),
+      rsi: toPoints(candles, rsi(closes, 14)),
+    };
+  }, [candles]);
 
   // Strategy-isolated markers (always matches the count of the selected plan)
   const rawStrategyMarkers = useMemo(() => {
@@ -377,6 +459,8 @@ export function PriceChart({
     const sma20Color = cssVar("--sma-20") || "#D97706";
     const sma50Color = cssVar("--sma-50") || "#0284C7";
     const sma200Color = cssVar("--sma-200") || "#7C3AED";
+    const ema20Color = cssVar("--ema-20") || "#BE185D";
+    const bandsColor = cssVar("--bands") || "#0D9488";
     const firstTime = toTime(visible[0].ts);
     const lastTime = toTime(visible[visible.length - 1].ts);
 
@@ -478,6 +562,41 @@ export function PriceChart({
       );
     }
 
+    const inView = <T extends { time: UTCTimestamp }>(pts: T[]) => pts.filter((p) => p.time >= firstTime && p.time <= lastTime);
+    const line = (color: string, title: string, pane = 0, style: LineStyle = LineStyle.Solid, width: 1 | 2 = 2) =>
+      chart.addSeries(
+        LineSeries,
+        { color, lineWidth: width, lineStyle: style, title, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: pane === 0 },
+        pane,
+      );
+
+    if (showEma20) line(ema20Color, "EMA 20").setData(inView(studies.ema20));
+    if (showBands) {
+      line(bandsColor, "Bands", 0, LineStyle.Dashed, 1).setData(inView(studies.upper));
+      line(bandsColor, "", 0, LineStyle.Dotted, 1).setData(inView(studies.mid));
+      line(bandsColor, "", 0, LineStyle.Dashed, 1).setData(inView(studies.lower));
+    }
+
+    // MACD and RSI sit in their own panels under the price, in that order.
+    let pane = 1;
+    if (showMacd) {
+      const hist = chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: false, title: "" }, pane);
+      hist.setData(inView(studies.hist).map((p) => ({ ...p, color: (p.value >= 0 ? gain : loss) + "80" })));
+      line(sma50Color, "MACD", pane).setData(inView(studies.macd));
+      line(sma20Color, "Signal", pane, LineStyle.Solid, 1).setData(inView(studies.signal));
+      pane++;
+    }
+    if (showRsi) {
+      const r = line(sma200Color, "RSI 14", pane);
+      r.setData(inView(studies.rsi));
+      for (const level of [70, 30]) r.createPriceLine({ price: level, color: muted, lineStyle: LineStyle.Dashed, lineWidth: 1, axisLabelVisible: true, title: "" });
+      chart.priceScale("right", pane).applyOptions({ autoScale: false, scaleMargins: { top: 0.08, bottom: 0.08 } });
+      r.applyOptions({ autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }) });
+    }
+    // The price keeps three shares of the height, each panel below one.
+    const panes = chart.panes();
+    panes.forEach((p, i) => p.setStretchFactor(i === 0 ? 3 : 1));
+
     // Clean Strategy-Filtered Buy/Exit Signal Markers directly on candles
     const first = new Date(visible[0].ts).getTime();
     createSeriesMarkers(
@@ -565,7 +684,16 @@ export function PriceChart({
     const onMove = (p: MouseEventParams) => setHover(p.time ? (byTime.get(p.time) ?? null) : null);
     chart.subscribeCrosshairMove(onMove);
 
+    // Placing a price line: a click on the price panel while "Line" is on.
+    const onClick = (p: MouseEventParams) => {
+      if (!drawingRef.current || !p.point || (p.paneIndex ?? 0) !== 0) return;
+      const at = mainSeries.coordinateToPrice(p.point.y);
+      if (at != null && at > 0) addLevel(Number(at.toFixed(2)));
+    };
+    chart.subscribeClick(onClick);
+
     return () => {
+      chart.unsubscribeClick(onClick);
       chart.unsubscribeCrosshairMove(onMove);
       chart.timeScale().unsubscribeVisibleLogicalRangeChange(bump);
       resize.disconnect();
@@ -582,6 +710,12 @@ export function PriceChart({
     showSma50,
     showSma200,
     showVolume,
+    showEma20,
+    showBands,
+    showMacd,
+    showRsi,
+    studies,
+    addLevel,
     showLabels,
     fullSma20,
     fullSma50,
@@ -621,6 +755,19 @@ export function PriceChart({
     }
     linesRef.current = { series, trade, lines };
   }, [trade, layoutTick]);
+
+  // Your price lines on the price axis, rebuilt with the series like the trade lines.
+  useEffect(() => {
+    const series = seriesRef.current;
+    const current = levelLinesRef.current;
+    if (!series || (current.series === series && current.levels === levels)) return;
+    if (current.series === series) for (const l of current.lines) series.removePriceLine(l);
+    const color = cssVar("--muted-foreground");
+    const lines = levels.map((price) =>
+      series.createPriceLine({ price, color, lineStyle: LineStyle.LargeDashed, lineWidth: 1, axisLabelVisible: true, title: "Your line" }),
+    );
+    levelLinesRef.current = { series, levels, lines };
+  }, [levels, layoutTick]);
 
   // Where the trade zones and new-signal rings sit, measured from the chart after it lays out.
   const rings = useMemo(
@@ -796,6 +943,94 @@ export function PriceChart({
           >
             Vol
           </button>
+
+          <button
+            type="button"
+            onClick={() => setShowEma20((v) => !v)}
+            aria-pressed={showEma20}
+            data-testid="study-ema"
+            title="20-day average that leans on the latest days, so it turns sooner than SMA 20"
+            className={clsx(
+              "num inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[10.5px] transition-colors",
+              showEma20 ? "border-foreground/30 bg-muted/40 text-foreground font-semibold" : "border-border text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-ema-20" />
+            EMA 20
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowBands((v) => !v)}
+            aria-pressed={showBands}
+            data-testid="study-bands"
+            title="Bollinger Bands: the 20-day average with a band two typical moves above and below. Wide bands, a jumpy stock"
+            className={clsx(
+              "num inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[10.5px] transition-colors",
+              showBands ? "border-foreground/30 bg-muted/40 text-foreground font-semibold" : "border-border text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-bands" />
+            Bands
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowMacd((v) => !v)}
+            aria-pressed={showMacd}
+            data-testid="study-macd"
+            title="MACD (12, 26, 9) in a panel below: above zero, the short-term trend is up; bars show it speeding up or slowing"
+            className={clsx(
+              "num inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[10.5px] transition-colors",
+              showMacd ? "border-foreground/30 bg-muted/40 text-foreground font-semibold" : "border-border text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-sma-50" />
+            MACD
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowRsi((v) => !v)}
+            aria-pressed={showRsi}
+            data-testid="study-rsi"
+            title="RSI 14 in a panel below, 0 to 100: over 70 rose fast, under 30 fell fast"
+            className={clsx(
+              "num inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[10.5px] transition-colors",
+              showRsi ? "border-foreground/30 bg-muted/40 text-foreground font-semibold" : "border-border text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-sma-200" />
+            RSI
+          </button>
+
+          <div className="h-3 w-px bg-border mx-0.5" />
+
+          <button
+            type="button"
+            onClick={() => setDrawing((v) => !v)}
+            aria-pressed={drawing}
+            data-testid="draw-line"
+            title="Draw a price line: turn this on, then click the chart at the price you want. Saved in this browser"
+            className={clsx(
+              "num inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10.5px] font-medium transition-colors",
+              drawing ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <LineSegmentIcon size={12} aria-hidden />
+            {drawing ? "Click a price" : "Line"}
+          </button>
+          {levels.length ? (
+            <button
+              type="button"
+              onClick={clearLevels}
+              data-testid="clear-lines"
+              title="Remove your price lines from this stock's chart"
+              className="num inline-flex items-center gap-1 rounded border border-border px-1.5 py-0.5 text-[10.5px] text-muted-foreground transition-colors hover:text-foreground"
+            >
+              Clear lines ({levels.length})
+            </button>
+          ) : null}
         </div>
 
         {/* Right: Replay, Range, Table & External Link */}
@@ -1206,7 +1441,20 @@ export function PriceChart({
 
       {/* Interactive Chart Canvas, with the trade view and new-signal rings drawn over it */}
       <div className="relative">
-        <div ref={el} className="h-[420px] w-full md:h-[480px] lg:h-[520px] rounded border border-border/40 bg-background/50" role="img" aria-label={`${symbol} daily price chart, ${range}`} />
+        <div
+          ref={el}
+          data-testid="price-chart"
+          data-panes={1 + panesBelow}
+          className={clsx(
+            "w-full rounded border border-border/40 bg-background/50",
+            panesBelow === 0 && "h-[420px] md:h-[480px] lg:h-[520px]",
+            panesBelow === 1 && "h-[540px] md:h-[600px] lg:h-[640px]",
+            panesBelow === 2 && "h-[660px] md:h-[720px] lg:h-[760px]",
+            drawing && "cursor-crosshair",
+          )}
+          role="img"
+          aria-label={`${symbol} daily price chart, ${range}${showMacd ? ", with MACD" : ""}${showRsi ? ", with RSI" : ""}${levels.length ? `, your lines at ${levels.map((l) => `₹${fmtPrice(l)}`).join(", ")}` : ""}`}
+        />
         {overlay ? (
           <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
             {trade
