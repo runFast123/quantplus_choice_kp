@@ -20,6 +20,13 @@ SECTORS = [
 ]
 SME_SUFFIXES = {"SM", "ST"}                       # NSE Emerge
 OTHER_SUFFIXES = {"IV", "RR", "BL", "E1", "BE", "BZ"}  # alternate series of a listed symbol
+# NSE's dummy securities for exchange testing (011NSETEST … 181NSETEST): Yahoo's screener lists them as equities with a
+# flat price; they are not companies. Left out, so the next sync retires any already stored.
+TEST_LISTING = re.compile(r"^\d*NSETEST$")
+
+
+def is_test_listing(symbol: str) -> bool:
+    return bool(TEST_LISTING.match(symbol))
 
 # (our symbol, Yahoo ticker, display name)
 INDICES = [
@@ -90,6 +97,8 @@ def fetch_universe() -> list[dict]:
     main = {split_ticker(x["symbol"])[0] for x in quotes if split_ticker(x["symbol"])[1] is None}
     for rank, x in enumerate(ranked, start=1):
         base, suffix = split_ticker(x["symbol"])
+        if is_test_listing(base):
+            continue
         if suffix in OTHER_SUFFIXES and base in main:
             continue                                   # alternate series of a symbol we already have
         if base in rows:

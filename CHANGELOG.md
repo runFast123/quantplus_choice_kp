@@ -5,6 +5,19 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Fixed — the daily price job no longer fails on three things (4 Dec 2026)
+- Why: Market EOD had been marked failed on every run since 27 Nov although prices loaded, which would hide a real
+  outage.
+- Tech Mahindra: Yahoo halved its history for the 30 Nov 2026 2-for-1 but left 18 Mar 2025 unadjusted (₹1,430.65 among
+  ~₹720 days), failing the audit's big-move and RSI checks. Repaired from Choice's raw NSE bar ÷ 2 (volume × 2) as a
+  `candle_overrides` row (ADR-066), TECHM's analytics and note recomputed (no notifier). The refresh adds RSI events
+  but never removes one, so the bad day's "overbought" event (RSI 88.86; 26.22 on the right price) was deleted by
+  hand. Audit for TECHM: 268 passed, 0 failed.
+- `eod.py` `fetch()`: a 100-stock request that comes back wholly empty (6–7 of 37 in market-hour runs on 1, 2 and 4 Dec,
+  ~640 stocks) is asked again once after a pause, instead of failing the run as an outage. Tests `Fetch` in `test_eod.py`.
+- `universe.py`: NSE's 22 dummy test securities (`011NSETEST` … `181NSETEST`, a flat ₹200, listed by Yahoo as equities)
+  are left out; the next sync retires the stored ones, so they leave Markets. Test `TestListings`.
+
 ### Added — chart studies, your own price lines, and TradingView's library with our signals (ADR-071, 4 Dec 2026)
 - Why: the owner asked to put the rules' logic on the TradingView chart (Pine Script). Pine can't run on our data, so
   we (1) feed TradingView's Charting Library our candles and signals, and (2) improve our own Signals Chart.

@@ -2,7 +2,7 @@
 
 import unittest
 
-from universe import clean_name, merge, retire_allowed, split_ticker
+from universe import clean_name, is_test_listing, merge, retire_allowed, split_ticker
 
 
 class Tickers(unittest.TestCase):
@@ -15,6 +15,14 @@ class Tickers(unittest.TestCase):
 
     def test_alternate_series(self):
         self.assertEqual(split_ticker("ABC-BE.NS"), ("ABC", "BE"))
+
+
+class TestListings(unittest.TestCase):
+    def test_nse_dummy_securities_are_not_companies(self):
+        for s in ("011NSETEST", "11NSETEST", "181NSETEST"):
+            self.assertTrue(is_test_listing(s))
+        for s in ("TCS", "TESTBED", "NSETESTER", "CONTEST"):
+            self.assertFalse(is_test_listing(s))
 
 
 class Names(unittest.TestCase):

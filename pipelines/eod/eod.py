@@ -132,32 +132,46 @@ def to_candles(symbol: str, frame, settled: date) -> tuple[list[Candle], list[st
     return out, problems
 
 
-def fetch(symbols, start: date, end_exclusive: date) -> dict:
+def fetch(symbols, start: date, end_exclusive: date, download=None, pause: float = 1.0) -> dict:
     """{symbol: DataFrame} from Yahoo, in chunks. `symbols` is a list of NSE symbols
-    or a {symbol: yahoo ticker} map. The only function tied to the data vendor."""
-    import yfinance as yf
+    or a {symbol: yahoo ticker} map. The only function tied to the data vendor (`download` is for tests)."""
+    if download is None:
+        import yfinance as yf
+        download = yf.download
 
     tickers = symbols if isinstance(symbols, dict) else {s: yahoo_ticker(s) for s in symbols}
     by_ticker = {t: s for s, t in tickers.items()}
     frames: dict = {}
     items = list(by_ticker.items())
-    for i in range(0, len(items), FETCH_CHUNK):
-        chunk = dict(items[i:i + FETCH_CHUNK])
-        data = yf.download(
+    chunks_ = [dict(items[i:i + FETCH_CHUNK]) for i in range(0, len(items), FETCH_CHUNK)]
+
+    def get(chunk: dict, threads: bool = True) -> None:
+        data = download(
             list(chunk), start=start.isoformat(), end=end_exclusive.isoformat(), interval="1d",
-            auto_adjust=False, actions=True, group_by="ticker", threads=True, progress=False,
+            auto_adjust=False, actions=True, group_by="ticker", threads=threads, progress=False,
         )
         for t, s in chunk.items():
             frames[s] = _pick(data, t)
-        if i + FETCH_CHUNK < len(items):
-            _time.sleep(1)
+
+    for n, chunk in enumerate(chunks_):
+        get(chunk)
+        if n + 1 < len(chunks_):
+            _time.sleep(pause)
+    # A whole request can come back empty while Yahoo is busy (in market hours: 6 or 7 of 37 on 1, 2 and 4 Dec 2026,
+    # ~640 stocks, which failed the run). Ask again once for each such request, after a pause, unless most failed.
+    dead = [c for c in chunks_ if all(frames.get(s) is None or frames[s].empty for s in c.values())]
+    if dead and len(dead) <= len(chunks_) // 2:
+        _time.sleep(5 * pause)
+        for chunk in dead:
+            get(chunk)
+            _time.sleep(pause)
     # The threaded download occasionally drops a ticker ("database is locked" in yfinance's
     # timezone cache). Retry those one at a time before calling them missing — but not
     # when most of a big run is empty (an outage: retrying thousands would only crawl).
     empty = [s for s in tickers if frames.get(s) is None or frames[s].empty]
     if len(empty) <= max(25, len(tickers) // 20):
         for s in empty:
-            one = yf.download(
+            one = download(
                 tickers[s], start=start.isoformat(), end=end_exclusive.isoformat(), interval="1d",
                 auto_adjust=False, actions=True, group_by="ticker", threads=False, progress=False,
             )

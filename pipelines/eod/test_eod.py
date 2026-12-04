@@ -5,7 +5,8 @@ from datetime import date, datetime, timezone
 
 import pandas as pd
 
-from eod import Candle, has_break, last_settled_day, on_trading_days, repair_series, run_analytics, sessions, split_events, split_history, split_symbols, to_candles, yahoo_ticker
+import eod
+from eod import Candle, fetch, has_break, last_settled_day, on_trading_days, repair_series, run_analytics, sessions, split_events, split_history, split_symbols, to_candles, yahoo_ticker
 
 
 def frame(rows):
@@ -229,6 +230,40 @@ class Analytics(unittest.TestCase):
             run_analytics(self.Db(limit=5, other_error=True), [f"S{i}" for i in range(20)], 15, {})
         with self.assertRaises(RuntimeError):
             run_analytics(self.Db(limit=0), ["S0"], 15, {})
+
+
+class Fetch(unittest.TestCase):
+    """fetch(): a request that comes back wholly empty is asked again once (Yahoo busy in market hours)."""
+
+    def frame(self, tickers):
+        cols = pd.MultiIndex.from_product([tickers, ["Open", "High", "Low", "Close", "Volume"]])
+        return pd.DataFrame([[1.0] * len(cols)], index=[pd.Timestamp("2026-12-03")], columns=cols)
+
+    def run_fetch(self, n, fail_first):
+        calls = []
+
+        def download(tickers, **_):
+            calls.append(list(tickers))
+            if tickers == fail_first and calls.count(list(tickers)) == 1:
+                return pd.DataFrame()
+            return self.frame(tickers)
+
+        old = eod.FETCH_CHUNK
+        eod.FETCH_CHUNK = 2
+        try:
+            frames = fetch([f"S{i}" for i in range(n)], date(2026, 12, 1), date(2026, 12, 4), download=download, pause=0)
+        finally:
+            eod.FETCH_CHUNK = old
+        return frames, calls
+
+    def test_an_empty_request_is_asked_again(self):
+        frames, calls = self.run_fetch(6, ["S2.NS", "S3.NS"])
+        self.assertEqual(calls.count(["S2.NS", "S3.NS"]), 2)
+        self.assertTrue(all(not frames[f"S{i}"].empty for i in range(6)))
+
+    def test_nothing_asked_again_when_all_came_back(self):
+        _, calls = self.run_fetch(6, None)
+        self.assertEqual(len(calls), 3)
 
 
 if __name__ == "__main__":
