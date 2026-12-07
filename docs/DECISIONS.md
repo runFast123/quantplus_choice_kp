@@ -354,6 +354,20 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-072 · The Signals Chart's controls: two menus, a few tools and a key that is also the off switch
+**Date** 2026-12-07 · **Status** accepted
+- **Context:** after ADR-071 the chart had ~20 equal-weight buttons in four styles across two rows (on a phone about
+  800 px before the chart), two different "Clean" buttons, and TradingView linked twice.
+- **Decision:** one control bar (`price-chart.tsx` with `chart-controls.tsx`): **Signals** (a menu: All rules, each rule
+  by brand name with its count, No signals; then Show all / ▲ Buys / ▼ Exits, "Merge signals close together", "Names
+  on the chart"), **Indicators** (a menu that stays open while you tick: chart style, what sits on the price, what
+  opens a panel below, each with a one-line plain hint and a swatch of how it is drawn), then Line, Replay, Table and
+  the date range. Under the bar, a key lists what is drawn; clicking an entry hides it, and "Your lines (n)" clears
+  your lines. On a phone the menus open as a sheet above the bottom bar.
+- **Removed:** the "Plan / Strategy" row, the duplicate "TV Web" link (the header keeps "TradingView Web").
+- **Alternatives rejected:** a horizontally scrolling chip row (hides choices on a phone); a settings drawer for
+  everything (one more step for the common choice of rule).
+
 ### ADR-071 · Strategy logic on a TradingView chart: our signals as marks, not Pine; better studies on our own chart
 **Date** 2026-12-04 · **Status** accepted
 - **Why:** the owner asked to show the rules' logic on the TradingView chart through Pine Script.

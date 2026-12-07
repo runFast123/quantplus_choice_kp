@@ -23,12 +23,12 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { price as fmtPrice, volume as fmtVolume } from "@/lib/format";
 import { bollinger, ema, macd, rsi, type Series } from "@/lib/indicators";
-import { toTradingViewSymbol } from "@/lib/market";
 import { explainMarker, isWinningExit, signalAction, tradeFor, type TradeView } from "@/lib/signal-trade";
 import { isRule, ruleTag, strategyName } from "@/lib/rules";
 import { deduplicateChartSignals, type RawChartMarker } from "@/lib/trade-plan";
 import type { Candle } from "@/lib/types";
-import { LineSegmentIcon, PlayCircleIcon } from "@phosphor-icons/react";
+import { LineSegmentIcon, PlayCircleIcon, TableIcon, XIcon } from "@phosphor-icons/react";
+import { ChartMenu, MenuGroup, Swatch, type SwatchKind } from "./chart-controls";
 import { ChartReplay } from "./chart-replay";
 import { TradeOdds } from "./trade-odds";
 
@@ -181,7 +181,6 @@ export function PriceChart({
   candles,
   markers,
   symbol,
-  exchange = "NSE",
 }: {
   candles: Candle[];
   markers: ChartMarker[];
@@ -842,7 +841,39 @@ export function PriceChart({
     return activeMarkers.find((m) => m.ts.slice(0, 10) === candleDay) ?? null;
   }, [shown, selectedSignal, activeMarkers]);
 
-  const tvSymbol = toTradingViewSymbol(symbol, exchange);
+  // The control bar's lists (ADR-072): the rules members can show, and every indicator with how it is drawn.
+  const ruleChoices: { key: ChartStrategyFilter; label: string; count: number | null }[] = [
+    { key: "all", label: "All rules", count: totalCount },
+    { key: "kk_breakout", label: "Springboard", count: kkCount },
+    { key: "sma_cross", label: "Vanguard", count: smaCount },
+    { key: "rsi_reversal", label: "Recoil", count: rsiCount },
+    { key: "strong_trend", label: "Apex", count: strongCount },
+    { key: "ma200_trend", label: "Bedrock", count: ma200Count },
+    { key: "secular_trend", label: "Phoenix", count: secularCount },
+    { key: "supertrend_breakout", label: "Voyager", count: superCount },
+    { key: "none", label: "No signals", count: null },
+  ];
+  const ruleNow = ruleChoices.find((r) => r.key === strategyFilter) ?? ruleChoices[0];
+  const studyRows: {
+    key: string;
+    label: string;
+    hint: string;
+    on: boolean;
+    set: (v: boolean) => void;
+    color: string;
+    kind: SwatchKind;
+    below?: boolean;
+  }[] = [
+    { key: "sma20", label: "SMA 20", hint: "Average of the last 20 closes", on: showSma20, set: setShowSma20, color: "var(--sma-20)", kind: "line" },
+    { key: "sma50", label: "SMA 50", hint: "Average of the last 50 closes", on: showSma50, set: setShowSma50, color: "var(--sma-50)", kind: "line" },
+    { key: "sma200", label: "SMA 200", hint: "The 200-day average: the long trend", on: showSma200, set: setShowSma200, color: "var(--sma-200)", kind: "line" },
+    { key: "ema", label: "EMA 20", hint: "A 20-day average that turns sooner", on: showEma20, set: setShowEma20, color: "var(--ema-20)", kind: "line" },
+    { key: "bands", label: "Bands", hint: "Bollinger Bands: the usual range around the 20-day average", on: showBands, set: setShowBands, color: "var(--bands)", kind: "dash" },
+    { key: "volume", label: "Volume", hint: "Shares traded each day", on: showVolume, set: setShowVolume, color: "var(--muted-foreground)", kind: "bars" },
+    { key: "macd", label: "MACD", hint: "Above zero the short-term trend is up; bars show its pace", on: showMacd, set: setShowMacd, color: "var(--sma-50)", kind: "wave", below: true },
+    { key: "rsi", label: "RSI 14", hint: "0 to 100: over 70 rose fast, under 30 fell fast", on: showRsi, set: setShowRsi, color: "var(--sma-200)", kind: "wave", below: true },
+  ];
+  const shownStudies = studyRows.filter((st) => st.on);
 
   // Recent chronological signals for compact ribbon
   const recentSignals = useMemo(() => {
@@ -855,156 +886,132 @@ export function PriceChart({
 
   return (
     <div className="flex flex-col gap-2">
-      {/* Row 1: Primary Toolbar (Symbol, Chart Style, Indicators, Range & External Link) */}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-b border-border/60 pb-2">
-        {/* Left: Symbol & Quick Indicators */}
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span className="font-medium text-foreground flex items-center gap-1 mr-1">
-            <span className="h-2 w-2 rounded-full bg-gain" />
-            <span className="num font-semibold text-[12px]">{symbol}</span>
-            <span className="text-[10px] text-muted-foreground uppercase">({exchange})</span>
-          </span>
-
-          {/* Chart Style */}
-          <div className="flex rounded border border-border p-0.5 bg-muted/20">
-            <button
-              type="button"
-              onClick={() => setChartType("candles")}
-              className={clsx(
-                "rounded px-1.5 py-0.5 text-[10.5px] font-medium transition-colors",
-                chartType === "candles" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              Candles
-            </button>
-            <button
-              type="button"
-              onClick={() => setChartType("area")}
-              className={clsx(
-                "rounded px-1.5 py-0.5 text-[10.5px] font-medium transition-colors",
-                chartType === "area" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              Area
-            </button>
-          </div>
-
-          <div className="h-3 w-px bg-border mx-0.5" />
-
-          {/* Indicator Pills */}
-          <button
-            type="button"
-            onClick={() => setShowSma20((v) => !v)}
-            aria-pressed={showSma20}
-            className={clsx(
-              "num inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[10.5px] transition-colors",
-              showSma20 ? "border-foreground/30 bg-muted/40 text-foreground font-semibold" : "border-border text-muted-foreground hover:text-foreground",
-            )}
+      {/* Control bar (ADR-072): whose signals, what is drawn, which dates; the key under it is the legend and the off switch. */}
+      <div data-testid="chart-controls" className="flex flex-col gap-2 border-b border-border/60 pb-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <ChartMenu
+            testId="chart-signals-menu"
+            title="Choose whose signals the chart shows"
+            label={
+              <span>
+                Signals: <span className="font-semibold">{ruleNow.label}</span>
+              </span>
+            }
+            count={strategyFilter === "none" ? null : rawStrategyMarkers.length}
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-sma-20" />
-            SMA 20
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowSma50((v) => !v)}
-            aria-pressed={showSma50}
-            className={clsx(
-              "num inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[10.5px] transition-colors",
-              showSma50 ? "border-foreground/30 bg-muted/40 text-foreground font-semibold" : "border-border text-muted-foreground hover:text-foreground",
+            {(close) => (
+              <>
+                <div role="radiogroup" aria-label="Signals to show" className="flex flex-col">
+                  {ruleChoices.map((r) => (
+                    <button
+                      key={r.key}
+                      type="button"
+                      role="radio"
+                      aria-checked={strategyFilter === r.key}
+                      onClick={() => {
+                        chooseRule(r.key);
+                        close();
+                      }}
+                      className={clsx(
+                        "flex h-9 items-center justify-between gap-3 rounded-md px-2 text-left text-[13px] transition-colors duration-150",
+                        strategyFilter === r.key ? "bg-primary text-primary-foreground" : "hover:bg-foreground/[0.05]",
+                        r.key === "none" && "mt-1",
+                      )}
+                    >
+                      <span className={clsx(strategyFilter === r.key && "font-semibold")}>{r.label}</span>
+                      {r.count != null ? (
+                        <span className={clsx("num text-[12px]", strategyFilter === r.key ? "text-primary-foreground/80" : "text-muted-foreground")}>{r.count}</span>
+                      ) : (
+                        <span className={clsx("text-[12px]", strategyFilter === r.key ? "text-primary-foreground/80" : "text-muted-foreground")}>price only</span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+                {strategyFilter !== "none" ? (
+                  <div className="mt-1 flex flex-col gap-2 border-t border-border px-1 pt-2.5">
+                    <div role="group" aria-label="Show" className="flex h-8 items-center rounded-md border border-border bg-card p-0.5 w-full">
+                      {(
+                        [
+                          ["all", `All ${rawStrategyMarkers.length}`],
+                          ["buy", `▲ Buys ${rawBuyCount}`],
+                          ["exit", `▼ Exits ${rawExitCount}`],
+                        ] as const
+                      ).map(([k, text]) => (
+                        <button
+                          key={k}
+                          type="button"
+                          aria-pressed={signalFilter === k}
+                          onClick={() => setSignalFilter(k)}
+                          className={clsx(
+                            "h-full rounded-[5px] px-2 text-[12px] transition-colors duration-150 flex-1",
+                            signalFilter === k ? "bg-primary text-primary-foreground font-medium" : k === "buy" ? "text-gain" : k === "exit" ? "text-loss" : "text-muted-foreground",
+                          )}
+                        >
+                          {text}
+                        </button>
+                      ))}
+                    </div>
+                    <label className="flex items-center gap-2.5 px-1 text-[13px]">
+                      <input type="checkbox" checked={signalDensity === "clean"} onChange={(e) => setSignalDensity(e.target.checked ? "clean" : "all")} className="size-4 accent-[var(--primary)]" />
+                      Merge signals close together
+                    </label>
+                    <label className="flex items-center gap-2.5 px-1 text-[13px]">
+                      <input type="checkbox" checked={showLabels} onChange={(e) => setShowLabels(e.target.checked)} className="size-4 accent-[var(--primary)]" />
+                      Names on the chart
+                    </label>
+                  </div>
+                ) : null}
+              </>
             )}
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-sma-50" />
-            SMA 50
-          </button>
+          </ChartMenu>
 
-          <button
-            type="button"
-            onClick={() => setShowSma200((v) => !v)}
-            aria-pressed={showSma200}
-            title="The 200-day average"
-            className={clsx(
-              "num inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[10.5px] transition-colors",
-              showSma200 ? "border-foreground/30 bg-muted/40 text-foreground font-semibold" : "border-border text-muted-foreground hover:text-foreground",
+          <ChartMenu testId="chart-studies-menu" title="Averages, bands, MACD and RSI" label="Indicators" count={shownStudies.length}>
+            {() => (
+              <>
+                <MenuGroup title="Chart style">
+                  <div role="group" aria-label="Chart style" className="flex h-8 items-center rounded-md border border-border bg-card p-0.5 mx-1 mb-1">
+                    {(["candles", "area"] as const).map((k) => (
+                      <button
+                        key={k}
+                        type="button"
+                        aria-pressed={chartType === k}
+                        onClick={() => setChartType(k)}
+                        className={clsx("h-full rounded-[5px] px-2 text-[12px] transition-colors duration-150 flex-1", chartType === k ? "bg-primary text-primary-foreground font-medium" : "text-muted-foreground hover:text-foreground")}
+                      >
+                        {k === "candles" ? "Candles" : "Line"}
+                      </button>
+                    ))}
+                  </div>
+                </MenuGroup>
+                {([false, true] as const).map((below) => (
+                  <MenuGroup key={String(below)} title={below ? "In a panel below the price" : "On the price"}>
+                    {studyRows
+                      .filter((st) => !!st.below === below)
+                      .map((st) => (
+                        <label key={st.key} className="flex cursor-pointer items-start gap-2.5 rounded-md px-2 py-1.5 transition-colors duration-150 hover:bg-foreground/[0.05]">
+                          <input
+                            type="checkbox"
+                            data-testid={`study-${st.key}`}
+                            checked={st.on}
+                            onChange={(e) => st.set(e.target.checked)}
+                            className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]"
+                          />
+                          <span className="mt-[5px]">
+                            <Swatch color={st.color} kind={st.kind} />
+                          </span>
+                          <span className="flex min-w-0 flex-col">
+                            <span className="text-[13px] font-medium">{st.label}</span>
+                            <span className="text-[11.5px] leading-snug text-muted-foreground">{st.hint}</span>
+                          </span>
+                        </label>
+                      ))}
+                  </MenuGroup>
+                ))}
+              </>
             )}
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-sma-200" />
-            SMA 200
-          </button>
+          </ChartMenu>
 
-          <button
-            type="button"
-            onClick={() => setShowVolume((v) => !v)}
-            aria-pressed={showVolume}
-            className={clsx(
-              "num inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10.5px] transition-colors",
-              showVolume ? "border-primary/40 bg-primary/10 text-primary font-medium" : "border-border text-muted-foreground hover:text-foreground",
-            )}
-          >
-            Vol
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowEma20((v) => !v)}
-            aria-pressed={showEma20}
-            data-testid="study-ema"
-            title="20-day average that leans on the latest days, so it turns sooner than SMA 20"
-            className={clsx(
-              "num inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[10.5px] transition-colors",
-              showEma20 ? "border-foreground/30 bg-muted/40 text-foreground font-semibold" : "border-border text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-ema-20" />
-            EMA 20
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowBands((v) => !v)}
-            aria-pressed={showBands}
-            data-testid="study-bands"
-            title="Bollinger Bands: the 20-day average with a band two typical moves above and below. Wide bands, a jumpy stock"
-            className={clsx(
-              "num inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[10.5px] transition-colors",
-              showBands ? "border-foreground/30 bg-muted/40 text-foreground font-semibold" : "border-border text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-bands" />
-            Bands
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowMacd((v) => !v)}
-            aria-pressed={showMacd}
-            data-testid="study-macd"
-            title="MACD (12, 26, 9) in a panel below: above zero, the short-term trend is up; bars show it speeding up or slowing"
-            className={clsx(
-              "num inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[10.5px] transition-colors",
-              showMacd ? "border-foreground/30 bg-muted/40 text-foreground font-semibold" : "border-border text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-sma-50" />
-            MACD
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setShowRsi((v) => !v)}
-            aria-pressed={showRsi}
-            data-testid="study-rsi"
-            title="RSI 14 in a panel below, 0 to 100: over 70 rose fast, under 30 fell fast"
-            className={clsx(
-              "num inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[10.5px] transition-colors",
-              showRsi ? "border-foreground/30 bg-muted/40 text-foreground font-semibold" : "border-border text-muted-foreground hover:text-foreground",
-            )}
-          >
-            <span className="h-1.5 w-1.5 rounded-full bg-sma-200" />
-            RSI
-          </button>
-
-          <div className="h-3 w-px bg-border mx-0.5" />
+          <span className="hidden h-5 w-px bg-border sm:block" aria-hidden />
 
           <button
             type="button"
@@ -1012,29 +1019,11 @@ export function PriceChart({
             aria-pressed={drawing}
             data-testid="draw-line"
             title="Draw a price line: turn this on, then click the chart at the price you want. Saved in this browser"
-            className={clsx(
-              "num inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10.5px] font-medium transition-colors",
-              drawing ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground hover:text-foreground",
-            )}
+            className={clsx("inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[12.5px] transition-colors duration-150", drawing ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-foreground/[0.04]", replaying && "hidden")}
           >
-            <LineSegmentIcon size={12} aria-hidden />
+            <LineSegmentIcon size={14} aria-hidden />
             {drawing ? "Click a price" : "Line"}
           </button>
-          {levels.length ? (
-            <button
-              type="button"
-              onClick={clearLevels}
-              data-testid="clear-lines"
-              title="Remove your price lines from this stock's chart"
-              className="num inline-flex items-center gap-1 rounded border border-border px-1.5 py-0.5 text-[10.5px] text-muted-foreground transition-colors hover:text-foreground"
-            >
-              Clear lines ({levels.length})
-            </button>
-          ) : null}
-        </div>
-
-        {/* Right: Replay, Range, Table & External Link */}
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
           <button
             type="button"
             onClick={() => {
@@ -1044,16 +1033,23 @@ export function PriceChart({
             aria-pressed={replaying}
             data-testid="replay-toggle"
             title="Play this stock's past forward one trading day at a time, see the rules' signals as they happened, and practise trades"
-            className={clsx(
-              "num inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10.5px] font-medium transition-colors",
-              replaying ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground hover:bg-foreground/[0.04]",
-            )}
+            className={clsx("inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[12.5px] transition-colors duration-150", replaying ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-foreground/[0.04]")}
           >
-            <PlayCircleIcon size={13} weight={replaying ? "fill" : "regular"} aria-hidden />
+            <PlayCircleIcon size={14} weight={replaying ? "fill" : "regular"} aria-hidden />
             Replay
           </button>
-          {/* Range Selector */}
-          <div role="tablist" aria-label="Chart range" className={clsx("flex rounded border border-border p-0.5 bg-muted/20", replaying && "hidden")}>
+          <button
+            type="button"
+            aria-expanded={showDataTable}
+            onClick={() => setShowDataTable((v) => !v)}
+            title="The daily prices as a table"
+            className={clsx("inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-[12.5px] transition-colors duration-150", showDataTable ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card text-foreground hover:bg-foreground/[0.04]", replaying && "hidden")}
+          >
+            <TableIcon size={14} aria-hidden />
+            Table
+          </button>
+
+          <div role="tablist" aria-label="Chart range" className={clsx("flex h-8 items-center rounded-md border border-border bg-card p-0.5 w-full sm:ml-auto sm:w-auto", replaying && "hidden")}>
             {RANGES.map((r) => (
               <button
                 key={r.key}
@@ -1062,269 +1058,51 @@ export function PriceChart({
                 aria-selected={range === r.key}
                 onClick={() => setRange(r.key)}
                 className={clsx(
-                  "num h-5 rounded px-1.5 text-[10.5px] transition-colors",
+                  "num h-full rounded-[5px] px-2 text-[12px] transition-colors duration-150 flex-1 sm:flex-none",
                   range === r.key ? "bg-primary text-primary-foreground font-medium" : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                {r.key}
+                {r.key === "ALL" ? "All" : r.key}
               </button>
             ))}
           </div>
-
-          <button
-            type="button"
-            aria-expanded={showDataTable}
-            onClick={() => setShowDataTable((v) => !v)}
-            className={clsx(
-              "num inline-flex items-center gap-0.5 rounded border px-1.5 py-0.5 text-[10.5px] transition-colors",
-              replaying && "hidden",
-              showDataTable
-                ? "border-primary bg-primary text-primary-foreground font-medium"
-                : "border-border text-muted-foreground hover:text-foreground",
-            )}
-            title="Toggle accessible daily OHLCV data table"
-          >
-            <span>Table</span>
-          </button>
-
-          <a
-            href={`https://in.tradingview.com/chart/?symbol=${encodeURIComponent(tvSymbol)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="num inline-flex items-center gap-0.5 rounded border border-border px-1.5 py-0.5 text-[10.5px] text-muted-foreground hover:text-foreground transition-colors"
-            title={`Open ${tvSymbol} on official TradingView website`}
-          >
-            <span>TV Web</span>
-            <span aria-hidden="true">↗</span>
-          </a>
-        </div>
-      </div>
-
-      {/* Row 2: Strategy Plan Isolator Bar (Prevents multi-strategy signal confusion!) */}
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 rounded-md border border-border/60 bg-muted/15 px-2.5 py-1.5 text-[11px]">
-        {/* Left: Strategy Selector */}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-muted-foreground font-medium text-[10.5px] mr-0.5">Plan / Strategy:</span>
-          <div role="radiogroup" aria-label="Strategy Signal Filter" className="flex flex-wrap rounded border border-border p-0.5 bg-background">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={strategyFilter === "kk_breakout"}
-              onClick={() => chooseRule("kk_breakout")}
-              className={clsx(
-                "rounded px-2 py-0.5 text-[10.5px] font-semibold transition-colors flex items-center gap-1",
-                strategyFilter === "kk_breakout"
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-              title="Springboard signals, with the old classic breakout signals"
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-gain" />
-              <span>Springboard</span>
-              <span className="num text-[9.5px]">({kkCount})</span>
-            </button>
-
-            <button
-              type="button"
-              role="radio"
-              aria-checked={strategyFilter === "sma_cross"}
-              onClick={() => chooseRule("sma_cross")}
-              className={clsx(
-                "rounded px-2 py-0.5 text-[10.5px] font-medium transition-colors flex items-center gap-1",
-                strategyFilter === "sma_cross"
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-              title="Vanguard signals, with the old classic crossover signals"
-            >
-              <span>Vanguard</span>
-              <span className="num text-[9.5px]">({smaCount})</span>
-            </button>
-
-            <button
-              type="button"
-              role="radio"
-              aria-checked={strategyFilter === "rsi_reversal"}
-              onClick={() => chooseRule("rsi_reversal")}
-              className={clsx(
-                "rounded px-2 py-0.5 text-[10.5px] font-medium transition-colors flex items-center gap-1",
-                strategyFilter === "rsi_reversal"
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-              title="Recoil signals, with the old classic bounce signals"
-            >
-              <span>Recoil</span>
-              <span className="num text-[9.5px]">({rsiCount})</span>
-            </button>
-
-            <button
-              type="button"
-              role="radio"
-              aria-checked={strategyFilter === "strong_trend"}
-              onClick={() => chooseRule("strong_trend")}
-              className={clsx(
-                "rounded px-2 py-0.5 text-[10.5px] font-medium transition-colors flex items-center gap-1",
-                strategyFilter === "strong_trend"
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-              title="Only Apex signals"
-            >
-              <span>Apex</span>
-              <span className="num text-[9.5px]">({strongCount})</span>
-            </button>
-
-            <button
-              type="button"
-              role="radio"
-              aria-checked={strategyFilter === "ma200_trend"}
-              onClick={() => chooseRule("ma200_trend")}
-              className={clsx(
-                "rounded px-2 py-0.5 text-[10.5px] font-medium transition-colors flex items-center gap-1",
-                strategyFilter === "ma200_trend"
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-              title="Only Bedrock signals"
-            >
-              <span>Bedrock</span>
-              <span className="num text-[9.5px]">({ma200Count})</span>
-            </button>
-
-            <button
-              type="button"
-              role="radio"
-              aria-checked={strategyFilter === "secular_trend"}
-              onClick={() => chooseRule("secular_trend")}
-              className={clsx(
-                "rounded px-2 py-0.5 text-[10.5px] font-medium transition-colors flex items-center gap-1",
-                strategyFilter === "secular_trend"
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-              title="Only Phoenix signals"
-            >
-              <span>Phoenix</span>
-              <span className="num text-[9.5px]">({secularCount})</span>
-            </button>
-
-            <button
-              type="button"
-              role="radio"
-              aria-checked={strategyFilter === "supertrend_breakout"}
-              onClick={() => chooseRule("supertrend_breakout")}
-              className={clsx(
-                "rounded px-2 py-0.5 text-[10.5px] font-medium transition-colors flex items-center gap-1",
-                strategyFilter === "supertrend_breakout"
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-              title="Only Voyager signals"
-            >
-              <span>Voyager</span>
-              <span className="num text-[9.5px]">({superCount})</span>
-            </button>
-
-            <button
-              type="button"
-              role="radio"
-              aria-checked={strategyFilter === "all"}
-              onClick={() => chooseRule("all")}
-              className={clsx(
-                "rounded px-2 py-0.5 text-[10.5px] font-medium transition-colors",
-                strategyFilter === "all"
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-              title="Display signals across all active quantitative strategies with strategy badges"
-            >
-              All Plans ({totalCount})
-            </button>
-
-            <button
-              type="button"
-              role="radio"
-              aria-checked={strategyFilter === "none"}
-              onClick={() => chooseRule("none")}
-              className={clsx(
-                "rounded px-2 py-0.5 text-[10.5px] font-medium transition-colors",
-                strategyFilter === "none"
-                  ? "bg-primary text-primary-foreground shadow-xs"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-              title="Hide all signal markers to view pure price action"
-            >
-              Clean (Off)
-            </button>
-          </div>
         </div>
 
-        {/* Right: Direction Filter & Display density */}
-        {strategyFilter !== "none" && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {/* Direction Filter */}
-            <div className="flex rounded border border-border p-0.5 bg-background">
-              <button
-                type="button"
-                onClick={() => setSignalFilter("all")}
-                className={clsx(
-                  "rounded px-1.5 py-0.5 font-medium transition-colors text-[10.5px]",
-                  signalFilter === "all" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                All ({rawStrategyMarkers.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setSignalFilter("buy")}
-                className={clsx(
-                  "rounded px-1.5 py-0.5 font-medium transition-colors text-[10.5px]",
-                  signalFilter === "buy" ? "bg-gain text-primary-foreground" : "text-gain hover:text-foreground",
-                )}
-              >
-                ▲ Buy ({rawBuyCount})
-              </button>
-              <button
-                type="button"
-                onClick={() => setSignalFilter("exit")}
-                className={clsx(
-                  "rounded px-1.5 py-0.5 font-medium transition-colors text-[10.5px]",
-                  signalFilter === "exit" ? "bg-loss text-primary-foreground" : "text-loss hover:text-foreground",
-                )}
-              >
-                ▼ Exit ({rawExitCount})
-              </button>
-            </div>
-
-            {/* Density Pill */}
-            <button
-              type="button"
-              onClick={() => setSignalDensity((d) => (d === "clean" ? "all" : "clean"))}
-              className={clsx(
-                "rounded border px-1.5 py-0.5 text-[10.5px] font-medium transition-colors",
-                signalDensity === "clean" ? "border-primary/40 bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-foreground",
-              )}
-              title="Clean Mode clusters same-day signals to prevent clutter"
-            >
-              {signalDensity === "clean" ? "Clean" : "Raw"}
-            </button>
-
-            {/* Labels Toggle */}
-            <button
-              type="button"
-              onClick={() => setShowLabels((v) => !v)}
-              aria-pressed={showLabels}
-              className={clsx(
-                "rounded border px-1.5 py-0.5 text-[10.5px] font-medium transition-colors",
-                showLabels ? "border-primary bg-primary/10 text-primary font-semibold" : "border-border text-muted-foreground hover:text-foreground",
-              )}
-              title="Toggle text labels on chart markers"
-            >
-              {showLabels ? "Labels ON" : "Labels OFF"}
-            </button>
-          </div>
-        )}
+        {shownStudies.length || levels.length ? (
+          <ul aria-label="Drawn on the chart" data-testid="chart-key" className="flex flex-wrap items-center gap-x-1 gap-y-0.5 text-[12px] text-muted-foreground">
+            {shownStudies.map((st) => (
+              <li key={st.key}>
+                <button
+                  type="button"
+                  onClick={() => st.set(false)}
+                  aria-label={`Hide ${st.label}`}
+                  title={`${st.hint}. Click to hide`}
+                  className="group inline-flex h-7 items-center gap-1.5 rounded-md px-1.5 transition-colors duration-150 hover:bg-foreground/[0.05] hover:text-foreground"
+                >
+                  <Swatch color={st.color} kind={st.kind} />
+                  {st.label}
+                  <XIcon size={10} aria-hidden className="opacity-40 group-hover:opacity-100" />
+                </button>
+              </li>
+            ))}
+            {levels.length ? (
+              <li>
+                <button
+                  type="button"
+                  onClick={clearLevels}
+                  data-testid="clear-lines"
+                  aria-label={`Clear your lines (${levels.length})`}
+                  title="Remove your price lines from this stock's chart"
+                  className="group inline-flex h-7 items-center gap-1.5 rounded-md px-1.5 transition-colors duration-150 hover:bg-foreground/[0.05] hover:text-foreground"
+                >
+                  <Swatch color="var(--muted-foreground)" kind="level" />
+                  Your lines ({levels.length})
+                  <XIcon size={10} aria-hidden className="opacity-40 group-hover:opacity-100" />
+                </button>
+              </li>
+            ) : null}
+          </ul>
+        ) : null}
       </div>
 
       {replaying ? (

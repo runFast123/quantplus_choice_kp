@@ -5,6 +5,17 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Changed — the stock chart's controls are calm and fit a phone (ADR-072, 7 Dec 2026)
+- Why: ~20 buttons in two rows took about 800 px on a phone before the chart, with two "Clean" buttons and two
+  TradingView links.
+- `components/charts/chart-controls.tsx` (new): `ChartMenu` (a menu button; a sheet above the bottom bar on a phone,
+  Escape or a click outside closes it and returns focus), `MenuGroup`, `Swatch` (how an indicator is drawn).
+- `price-chart.tsx`: "Signals" and "Indicators" menus, Line / Replay / Table, the range, and a key under the bar that
+  doubles as the off switch. The "Plan / Strategy" row and the second TradingView link are gone. Behaviour unchanged.
+- Tests: `e2e/helpers/chart.ts` (`chooseRule`, `expectRule`); `chart-studies`, `strategy-plan`, `chart-trade-view`
+  updated; `a11y.spec.ts` checks both menus open, light and dark. The old "KK" chip assertion now checks chips never
+  show the technique's name (ADR-067).
+
 ### Fixed — the daily price job no longer fails on three things (4 Dec 2026)
 - Why: Market EOD had been marked failed on every run since 27 Nov although prices loaded, which would hide a real
   outage.

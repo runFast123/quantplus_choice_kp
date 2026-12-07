@@ -1,3 +1,4 @@
+import { chooseRule } from "./helpers/chart";
 import { expect, test } from "./helpers/fixtures";
 
 /**
@@ -9,14 +10,14 @@ test.describe("price chart trade view @chart", () => {
   test("no rule's code is offered to copy", async ({ proPage }) => {
     await proPage.goto("/app/markets/TCS");
     await proPage.waitForLoadState("networkidle");
-    await expect(proPage.getByRole("radiogroup", { name: "Strategy Signal Filter" })).toBeVisible();
+    await expect(proPage.getByTestId("chart-signals-menu")).toBeVisible();
     await expect(proPage.getByTestId("copy-pine")).toHaveCount(0);
   });
 
   test("a selected entry draws its risk and reward, and explains the rule", async ({ proPage }, info) => {
     await proPage.goto("/app/markets/TCS");
     await proPage.waitForLoadState("networkidle");
-    await proPage.getByRole("radiogroup", { name: "Strategy Signal Filter" }).getByRole("radio", { name: /^Springboard \(/ }).click();
+    await chooseRule(proPage, /^Springboard/);
 
     const timeline = proPage.getByTestId("signals-timeline");
     const entry = timeline.getByRole("button", { name: /▲ BUY|▼ SELL/ }).first();
@@ -48,7 +49,7 @@ test.describe("price chart trade view @chart", () => {
   test("the trade view shows the odds in plain words: a verdict, 100 dots and the signal's past", async ({ proPage }, info) => {
     await proPage.goto("/app/markets/TCS");
     await proPage.waitForLoadState("networkidle");
-    await proPage.getByRole("radiogroup", { name: "Strategy Signal Filter" }).getByRole("radio", { name: /^Springboard \(/ }).click();
+    await chooseRule(proPage, /^Springboard/);
     await proPage.getByTestId("signals-timeline").getByRole("button", { name: /▲ BUY|▼ SELL/ }).first().click();
 
     const odds = proPage.getByTestId("trade-odds");

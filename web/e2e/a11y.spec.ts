@@ -12,6 +12,21 @@ test.describe("accessibility (axe, WCAG 2.1 AA, serious + critical)", () => {
     });
   }
 
+  test("the stock chart's open menus pass, light and dark", async ({ proPage }) => {
+    await proPage.emulateMedia({ reducedMotion: "reduce" }); // no fade-in: axe reads the menu's settled colours
+    await proPage.goto("/app/markets/TCS");
+    await proPage.waitForLoadState("networkidle");
+    for (const dark of [false, true]) {
+      await proPage.evaluate((d) => document.documentElement.classList.toggle("dark", d), dark);
+      for (const menu of ["chart-signals-menu", "chart-studies-menu"]) {
+        await proPage.getByTestId(menu).click();
+        await expect(proPage.getByTestId(menu)).toHaveAttribute("aria-expanded", "true");
+        expect(await seriousViolations(proPage)).toEqual([]);
+        await proPage.keyboard.press("Escape");
+      }
+    }
+  });
+
   test("dark theme passes too", async ({ proPage }) => {
     await proPage.goto("/app/research");
     await proPage.getByRole("button", { name: "Switch to dark theme" }).click();

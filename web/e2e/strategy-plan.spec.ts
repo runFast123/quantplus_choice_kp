@@ -1,3 +1,4 @@
+import { chooseRule, expectRule } from "./helpers/chart";
 import { expect, test } from "./helpers/fixtures";
 
 test.describe("Strategy-Isolated Signals Chart & KK Breakout Plan", () => {
@@ -5,27 +6,20 @@ test.describe("Strategy-Isolated Signals Chart & KK Breakout Plan", () => {
     await proPage.goto("/app/markets/TCS");
     await proPage.waitForLoadState("networkidle");
 
-    // 1. Verify Strategy Isolator Bar exists with all plan options
-    const strategyGroup = proPage.getByRole("radiogroup", { name: "Strategy Signal Filter" });
-    await expect(strategyGroup).toBeVisible();
+    // 1. The Signals menu lists every rule, "All rules" and "No signals"
+    await proPage.getByTestId("chart-signals-menu").click();
+    const strategyGroup = proPage.getByRole("radiogroup", { name: "Signals to show" });
+    for (const name of [/^All rules/, /^Springboard/, /^Vanguard/, /^Recoil/, /^Apex/, /^Bedrock/, /^Phoenix/, /^Voyager/, /^No signals/]) {
+      await expect(strategyGroup.getByRole("radio", { name })).toBeVisible();
+    }
+    await expect(strategyGroup.getByRole("radio", { name: /^All rules/ })).toHaveAttribute("aria-checked", "true");
+    await proPage.keyboard.press("Escape");
+    await expect(strategyGroup).toHaveCount(0);
+    await expect(proPage.getByTestId("chart-signals-menu")).toBeFocused();
 
-    const kkRadio = strategyGroup.getByRole("radio", { name: /^Springboard \(/ });
-    const smaRadio = strategyGroup.getByRole("radio", { name: /^Vanguard \(/ });
-    const rsiRadio = strategyGroup.getByRole("radio", { name: /^Recoil \(/ });
-    const ma200Radio = strategyGroup.getByRole("radio", { name: /^Bedrock \(/ });
-    const allRadio = strategyGroup.getByRole("radio", { name: /All Plans/i });
-    const cleanRadio = strategyGroup.getByRole("radio", { name: /Clean \(Off\)/i });
-
-    await expect(kkRadio).toBeVisible();
-    await expect(smaRadio).toBeVisible();
-    await expect(rsiRadio).toBeVisible();
-    await expect(ma200Radio).toBeVisible();
-    await expect(allRadio).toBeVisible();
-    await expect(cleanRadio).toBeVisible();
-
-    // 2. Select KK (the KK dip rule and the old KK breakout trades)
-    await kkRadio.click();
-    await expect(kkRadio).toHaveAttribute("aria-checked", "true");
+    // 2. Select Springboard (the KK dip rule and the old KK breakout trades)
+    await chooseRule(proPage, /^Springboard/);
+    await expectRule(proPage, "Springboard");
 
     // Signals Timeline ribbon specifically
     const timeline = proPage.getByTestId("signals-timeline");
@@ -37,29 +31,31 @@ test.describe("Strategy-Isolated Signals Chart & KK Breakout Plan", () => {
 
     const firstChip = chips.first();
     await expect(firstChip).toBeVisible();
-    await expect(firstChip).toContainText("KK");
+    await expect(firstChip).toHaveAttribute("title", /\S/); // each chip explains itself
+    await expect(firstChip).not.toContainText("KK"); // members never see the technique's name (ADR-067)
 
     // Click the chip to focus candle and select it
     await firstChip.click();
     await expect(firstChip).toHaveClass(/ring-1/);
 
-    // 3. Test Clean Mode (Hides signals completely for pure candlestick price action)
-    await cleanRadio.click();
-    await expect(cleanRadio).toHaveAttribute("aria-checked", "true");
+    // 3. "No signals" leaves the price alone
+    await chooseRule(proPage, /^No signals/);
+    await expectRule(proPage, "No signals");
     await expect(timeline).not.toBeVisible();
 
-    // 4. Test Switching back to All Plans
-    await allRadio.click();
-    await expect(allRadio).toHaveAttribute("aria-checked", "true");
+    // 4. Back to all rules
+    await chooseRule(proPage, /^All rules/);
+    await expectRule(proPage, "All rules");
     await expect(timeline).toBeVisible();
   });
 
-  test("the Bedrock button isolates that rule", async ({ proPage }) => {
+  test("choosing Bedrock shows only that rule", async ({ proPage }) => {
     await proPage.goto("/app/markets/TCS");
     await proPage.waitForLoadState("networkidle");
-    const ma200 = proPage.getByRole("radiogroup", { name: "Strategy Signal Filter" }).getByRole("radio", { name: /^Bedrock \(/ });
-    await ma200.click();
-    await expect(ma200).toHaveAttribute("aria-checked", "true");
+    await chooseRule(proPage, /^Bedrock/);
+    await expectRule(proPage, "Bedrock");
+    await proPage.getByTestId("chart-signals-menu").click();
+    await expect(proPage.getByRole("radio", { name: /^Bedrock/ })).toHaveAttribute("aria-checked", "true");
   });
 
   test("the history tab shows how each rule in use has done on this stock", async ({ proPage }, info) => {

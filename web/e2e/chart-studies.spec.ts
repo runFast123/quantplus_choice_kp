@@ -11,11 +11,25 @@ test.describe("chart studies @chart @mobile", () => {
     const chart = proPage.getByTestId("price-chart");
     await expect(chart).toHaveAttribute("data-panes", "1");
 
+    // Indicators: a menu of checkboxes that stays open while you tick; each one shown joins the key under the bar.
+    await proPage.getByTestId("chart-studies-menu").click();
     for (const id of ["study-ema", "study-bands", "study-macd", "study-rsi"]) {
       const b = proPage.getByTestId(id);
-      await b.click();
-      await expect(b).toHaveAttribute("aria-pressed", "true");
+      await b.check();
+      await expect(b).toBeChecked();
     }
+    await expect(proPage.getByTestId("chart-studies-menu")).toContainText(/Indicators\s*7/);
+    await proPage.keyboard.press("Escape");
+    await expect(proPage.getByTestId("study-ema")).toHaveCount(0);
+    await expect(chart).toHaveAttribute("data-panes", "3");
+    const key = proPage.getByTestId("chart-key");
+    await expect(key.getByRole("button", { name: "Hide MACD" })).toBeVisible();
+    // The key is the off switch: hiding RSI there closes its panel.
+    await key.getByRole("button", { name: "Hide RSI 14" }).click();
+    await expect(chart).toHaveAttribute("data-panes", "2");
+    await proPage.getByTestId("chart-studies-menu").click();
+    await proPage.getByTestId("study-rsi").check();
+    await proPage.keyboard.press("Escape");
     await expect(chart).toHaveAttribute("data-panes", "3");
     await expect(chart).toHaveAttribute("aria-label", /with MACD, with RSI/);
     await expectNoHorizontalOverflow(proPage);
@@ -36,12 +50,12 @@ test.describe("chart studies @chart @mobile", () => {
     const [x, y] = [box.x + box.width * 0.4, box.y + 60];
     if (info.project.use.hasTouch) await proPage.touchscreen.tap(x, y);
     else await proPage.mouse.click(x, y);
-    await expect(proPage.getByTestId("clear-lines")).toHaveText("Clear lines (1)");
+    await expect(proPage.getByTestId("clear-lines")).toContainText("Your lines (1)");
     await expect(proPage.getByTestId("draw-line")).toHaveText("Line");
     await expect(chart).toHaveAttribute("aria-label", /your lines at ₹/);
 
     await proPage.reload();
-    await expect(proPage.getByTestId("clear-lines")).toHaveText("Clear lines (1)");
+    await expect(proPage.getByTestId("clear-lines")).toContainText("Your lines (1)");
     await proPage.getByTestId("clear-lines").click();
     await expect(proPage.getByTestId("clear-lines")).toHaveCount(0);
   });
