@@ -246,7 +246,7 @@ pipeline: `market-analytics` (12:25 UTC), `eod-notifier` (12:30 UTC), `research-
 | `/sitemap.xml`, `/robots.txt` | `app/sitemap.ts` (home, the four topic pages, Research + posts, legal; `SITE_UPDATED` as `lastModified`), `app/robots.ts` (disallows `/app`, `/admin`, `/api/`, `/auth/`, `/invite/`, `/device`) |
 | `/device` | single-device takeover screen (target of `requireSession` for displaced devices) |
 | `/app` | overview (redirects to `/app/welcome` until terms consent) |
-| `/app/markets`, `/app/markets/[symbol]` | screener (`?setup=` filter + Setups column); symbol page: header, *At a glance* strip (`data-testid="at-a-glance"`), chart, then tabs Plan & alerts / Research & news / Signal history / Backtest (`#plan`, `#research`, `#history`, `#backtest`), "Matched on the last close" setups |
+| `/app/markets`, `/app/markets/[symbol]` | screener (`?setup=` filter + Setups column); symbol page: header, *At a glance* strip (`data-testid="at-a-glance"`, `components/market/at-a-glance.tsx`, ADR-073), chart, then tabs Plan & alerts / Research & news / Signal history / Backtest (`#plan`, `#research`, `#history`, `#backtest`), "Matched on the last close" setups |
 | `/app/watchlist` `/app/portfolio` `/app/alerts` | product pages (`/app/portfolio?sell=SYM#record` opens the form on a sale) |
 | `/app/portfolio/compare` | your trades next to the rules' trades (Pro): summary, by rule, filters `rule`, `stock`, `show`, `outcome`, `page`; Export CSV |
 | `/app/portfolio/mirror` | your trading habits (Pro: `portfolio` + `behaviour_mirror`): four habit cards from your own trades; Basic sees the plan card |
@@ -271,6 +271,7 @@ pipeline: `market-analytics` (12:25 UTC), `eod-notifier` (12:30 UTC), `research-
 
 `charts/chart-replay.tsx` — `ChartReplay` (setup → replay; incremental `update`/`pop`, rAF playback, keys, practice), shown by `PriceChart` in place of its chart when Replay is on (`data-testid="replay-toggle"`).
 
+| `market/at-a-glance.tsx` | `GlanceStrip`, `Glance` (one answer: question, answer, detail, drawing; a row on a phone, a column from xl), `TrendSpark` (6 months of closes vs the dashed 200-day average), `RsiTrack` (0–100 with 30/70), `YearRange` (52-week low to high) (ADR-073) |
 | `market/value-check.tsx` | `ValueCheck` — the stock page's Value tab: Pulse Value vs price, business strength, the 7-check list, yearly figures (ADR-070) |
 `market/head-start.tsx` — `HeadStart({lastPrice, low, high, live})` ("Am I too late?" on the stock page's plan tab, behind `can(s, "head_start")`: the stage, a 1-year range bar, a table of each rule's trades from that band by period, the summary).
 

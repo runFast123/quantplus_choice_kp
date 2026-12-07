@@ -354,6 +354,20 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-073 · The stock page's "At a glance": each answer with a small drawing of what it means
+**Date** 2026-12-07 · **Status** accepted
+- **Context:** five cards of ALL-CAPS labels and words; the numbers behind them (where the 200-day average is, where 30
+  and 70 sit on RSI, the 52-week low and high) were not shown, so a beginner had to trust the word.
+- **Decision (`components/market/at-a-glance.tsx`):** one hairline strip, sentence-case questions, the same five answers,
+  each with a drawing: six months of price against the dashed 200-day average; RSI on a 0–100 track with the 30/70 zones
+  shaded; the 52-week bar with its low and high; the rule's health chip and the research score inline. A phone shows one
+  row per answer (words left, drawing right); from xl, five columns. Drawings use ink and `--sma-200` (as on the chart),
+  never gain/loss colour; gain/loss stays on the answer with ▲/▼.
+- **Inspired by** 21st.dev "Stats Band" (hairline grid, a small chart under each figure); built from our tokens, its
+  count-up motion left out (no unprompted motion).
+- **Alternatives rejected:** sparklines coloured green/red (colour-only meaning, and a falling 200-day average under a
+  rising price would read as a contradiction); a horizontal scroll of cards on a phone (hides answers).
+
 ### ADR-072 · The Signals Chart's controls: two menus, a few tools and a key that is also the off switch
 **Date** 2026-12-07 · **Status** accepted
 - **Context:** after ADR-071 the chart had ~20 equal-weight buttons in four styles across two rows (on a phone about

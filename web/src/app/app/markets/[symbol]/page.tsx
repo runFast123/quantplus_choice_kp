@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
-import clsx from "clsx";
 import { ArrowLeftIcon } from "@phosphor-icons/react/ssr";
 import { MarketChartView } from "@/components/charts/market-chart-view";
 import type { ChartMarker } from "@/components/charts/price-chart";
@@ -19,6 +17,7 @@ import { AiRead } from "@/components/research/ai-read";
 import { SymbolAiChat } from "@/components/research/symbol-ai-chat";
 import { FactorBreakdown } from "@/components/research/factor-breakdown";
 import { Badge, Delta, RangeBar, ScoreBar, StanceBadge } from "@/components/ui/data";
+import { Glance, GlanceStrip, RsiTrack, TrendSpark, YearRange } from "@/components/market/at-a-glance";
 import { Empty, Panel, PlanGate, TableWrap, td, tdNum, th, thNum, tr } from "@/components/ui/layout";
 import { date, price, priceMean, qty, rupees, signedInt, strategyLabel, volume } from "@/lib/format";
 import { DIP_EXIT, isDipRule } from "@/lib/dip-rules";
@@ -170,6 +169,18 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
     q.low_52w != null && q.high_52w != null && q.last_price != null && q.high_52w > q.low_52w
       ? ((q.last_price - q.low_52w) / (q.high_52w - q.low_52w)) * 100
       : null;
+  // The last ~6 months of closes and the 200-day average under them, for the trend drawing.
+  const TREND_DAYS = 126;
+  const trendFrom = Math.max(0, closes.length - TREND_DAYS);
+  const trendAvg: (number | null)[] = [];
+  {
+    let sum = closes.slice(Math.max(0, trendFrom - 199), trendFrom).reduce((a, b) => a + b, 0);
+    for (let i = trendFrom; i < closes.length; i++) {
+      sum += closes[i];
+      if (i - 200 >= 0) sum -= closes[i - 200];
+      trendAvg.push(i >= 199 ? sum / 200 : null);
+    }
+  }
   const openNow = [...openDips, ...openTrends][0];
   const watchNow = watches[0];
   const ruleNow = openNow?.strategy ?? watchNow?.strategy;
@@ -604,74 +615,87 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
 
       <RememberSymbol symbol={q.symbol} name={q.name} segment={q.segment ?? "equity"} />
 
-      {/* At a glance: five plain answers before any detail */}
-      <section aria-label="At a glance" className="panel grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5" data-testid="at-a-glance">
-        <Glance label="Long-term direction" className="border-b border-r border-border xl:border-b-0">
-          {vs200 != null ? (
-            <>
-              <p className={clsx("text-[15px] font-medium", vs200 >= 0 ? "text-gain" : "text-loss")}>{vs200 >= 0 ? "▲ Rising" : "▼ Falling"}</p>
-              <p className="text-[11.5px] leading-4 text-muted-foreground">
-                {Math.abs(vs200).toFixed(1)}% {vs200 >= 0 ? "above" : "below"} 200-day avg
-              </p>
-            </>
-          ) : (
-            <p className="text-[13px] text-muted-foreground">Not enough history</p>
-          )}
-        </Glance>
+      {/* At a glance (ADR-073): five plain answers, each with a small drawing, before any detail */}
+      <GlanceStrip>
+        <Glance
+          label="Long-term direction"
+          info="The dashed line is the average of the last 200 closes. A price above it means the long trend is up."
+          answer={
+            vs200 != null ? (
+              <span className={vs200 >= 0 ? "text-gain" : "text-loss"}>{vs200 >= 0 ? "▲ Rising" : "▼ Falling"}</span>
+            ) : (
+              <span className="text-[13px] font-normal text-muted-foreground">Not enough history</span>
+            )
+          }
+          detail={vs200 != null ? `${Math.abs(vs200).toFixed(1)}% ${vs200 >= 0 ? "above" : "below"} its average` : undefined}
+          visual={vs200 != null ? <TrendSpark closes={closes.slice(trendFrom)} average={trendAvg} above={vs200 >= 0} /> : undefined}
+        />
         <Glance
           label="How hot it is"
           info="RSI 14: 70 or more means it rose fast lately, 30 or less that it fell fast."
-          className="border-b border-border md:border-r xl:border-b-0"
-        >
-          {q.rsi != null ? (
-            <>
-              <p className="text-[15px] font-medium">{q.rsi >= 70 ? "Running hot" : q.rsi <= 30 ? "Beaten down" : "Calm"}</p>
-              <p className="text-[11.5px] leading-4 text-muted-foreground">
-                RSI <span className="num">{q.rsi.toFixed(1)}</span>
-              </p>
-            </>
-          ) : (
-            <p className="text-[13px] text-muted-foreground">—</p>
-          )}
-        </Glance>
-        <Glance label="Within its year" className="border-b border-r border-border md:border-r-0 xl:border-b-0 xl:border-r">
-          <RangeBar low={q.low_52w} high={q.high_52w} value={q.last_price} />
-          <p className="mt-2 text-[11.5px] leading-4 text-muted-foreground">
-            {inRange != null ? `${inRange.toFixed(0)}% of its 52-week range` : "—"}
-          </p>
-        </Glance>
-        <Glance label="Our rules now" className="border-b border-border md:border-b-0 md:border-r">
-          {ruleNow ? (
-            <>
-              <a href="#plan" className="text-[14px] font-medium hover:underline">
-                {openNow
-                  ? `${strategyLabel[openNow.strategy]} ${isDipRule(openNow.strategy) ? "trade" : "signal"} open`
-                  : `${strategyLabel[watchNow!.strategy]} level ₹${price(Number(watchNow!.limit_price))}`}
-              </a>
-              <div className="mt-1 flex flex-wrap gap-1">
+          answer={
+            q.rsi != null ? (
+              <>
+                {q.rsi >= 70 ? "Running hot" : q.rsi <= 30 ? "Beaten down" : "Calm"}{" "}
+                <span className="text-[12px] font-normal text-muted-foreground">
+                  RSI <span className="num">{q.rsi.toFixed(1)}</span>
+                </span>
+              </>
+            ) : (
+              <span className="text-muted-foreground">—</span>
+            )
+          }
+          visual={q.rsi != null ? <RsiTrack rsi={q.rsi} /> : undefined}
+        />
+        <Glance
+          label="Within its year"
+          answer={
+            inRange != null ? (
+              <>
+                <span className="num">{inRange.toFixed(0)}%</span> <span className="text-[13px] font-normal text-muted-foreground">of the way up</span>
+              </>
+            ) : (
+              <span className="text-muted-foreground">—</span>
+            )
+          }
+          visual={
+            inRange != null ? <YearRange low={q.low_52w!} high={q.high_52w!} value={q.last_price!} money={price} /> : undefined
+          }
+        />
+        <Glance
+          label="Our rules now"
+          answer={
+            ruleNow ? (
+              <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <a href="#plan" className="hover:underline">
+                  {openNow
+                    ? `${strategyLabel[openNow.strategy]} ${isDipRule(openNow.strategy) ? "trade" : "signal"} open`
+                    : `${strategyLabel[watchNow!.strategy]} level ₹${price(Number(watchNow!.limit_price))}`}
+                </a>
                 <HealthChip row={health.latest.get(ruleNow)} prefix="Rule:" />
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="text-[14px] font-medium">No open signal</p>
-            </>
-          )}
-        </Glance>
-        <Glance label="Research note" className="col-span-2 md:col-span-1">
-          {note ? (
-            <>
-              <a href="#research" className="flex items-center gap-2 hover:underline">
-                <StanceBadge stance={note.stance} />
-                <span className="num text-[12px] text-muted-foreground">{signedInt(note.score)}</span>
-              </a>
-              <p className="mt-1 line-clamp-2 text-[11.5px] leading-4 text-muted-foreground">{note.headline}</p>
-            </>
-          ) : (
-            <p className="text-[13px] text-muted-foreground">No note yet</p>
-          )}
-        </Glance>
-      </section>
+              </span>
+            ) : (
+              "No open signal"
+            )
+          }
+        />
+        <Glance
+          label="Research note"
+          answer={
+            note ? (
+              <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <a href="#research" className="inline-flex hover:underline">
+                  <StanceBadge stance={note.stance} />
+                </a>
+                <ScoreBar score={note.score} width={88} />
+              </span>
+            ) : (
+              <span className="text-[13px] font-normal text-muted-foreground">No note yet</span>
+            )
+          }
+          foot={note ? <p className="line-clamp-2 text-[11.5px] leading-4 text-muted-foreground">{note.headline}</p> : undefined}
+        />
+      </GlanceStrip>
 
       <div id="chart" className="scroll-mt-28">
         <MarketChartView candles={candles} markers={markers} symbol={q.symbol} exchange={q.exchange} />
@@ -699,18 +723,6 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
           { id: "backtest", label: "Backtest", content: backtestTab },
         ]}
       />
-    </div>
-  );
-}
-
-function Glance({ label, info, className, children }: { label: string; info?: string; className?: string; children: ReactNode }) {
-  return (
-    <div className={clsx("flex min-w-0 flex-col gap-1 p-3.5", className)}>
-      <span className="eyebrow flex items-center gap-1">
-        <span>{label}</span>
-        {info ? <InfoTip label={`About ${label}`} className="-my-1">{info}</InfoTip> : null}
-      </span>
-      {children}
     </div>
   );
 }

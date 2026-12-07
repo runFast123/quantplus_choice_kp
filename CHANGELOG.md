@@ -5,6 +5,14 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Changed — the stock page's "At a glance" shows what each answer means (ADR-073, 7 Dec 2026)
+- Why: the five cards were labels and words; a beginner couldn't see the 200-day average, the RSI zones or the year's
+  range behind "Rising", "Calm" or "41%".
+- `components/market/at-a-glance.tsx` (new): `GlanceStrip`, `Glance`, `TrendSpark`, `RsiTrack`, `YearRange`.
+  `app/app/markets/[symbol]/page.tsx` uses them (six months of closes and the rolling 200-day average computed from the
+  candles it already loads). Sentence-case labels, an info tip on the dashed line; "41% of the way up" with the low and
+  high. On a phone, one row per answer. Same five answers and test ids; no new data.
+
 ### Changed — the stock chart's controls are calm and fit a phone (ADR-072, 7 Dec 2026)
 - Why: ~20 buttons in two rows took about 800 px on a phone before the chart, with two "Clean" buttons and two
   TradingView links.
