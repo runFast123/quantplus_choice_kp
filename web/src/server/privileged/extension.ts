@@ -4,6 +4,7 @@ import { calculateTradePlan, evaluateSentiment, getAlphaLevel } from "@/lib/trad
 import { describeSignal, toExtensionSignal, type ExtensionSignal } from "@/lib/extension-signals";
 import type { Quote } from "@/lib/types";
 import { normalizeQuote } from "../market-data";
+import { RULE_KEYS } from "@/lib/rules";
 import { serviceRole } from "./service-role";
 
 export interface ExtensionQuotePayload {
@@ -104,7 +105,8 @@ export async function getExtensionQuote(rawSymbol: string, exchange = "NSE"): Pr
 
   const [quoteRes, signalsRes, candlesRes] = await Promise.all([
     db.from("market_snapshot").select("*").eq("symbol", symbol).eq("exchange", exchange).maybeSingle(),
-    db.from("trading_signals").select("*").eq("symbol", symbol).order("generated_at", { ascending: false }).limit(20),
+    // the rules in use only: a replaced rule's old buy is not today's plan (ADR-077)
+    db.from("trading_signals").select("*").eq("symbol", symbol).in("strategy", [...RULE_KEYS]).order("generated_at", { ascending: false }).limit(20),
     db
       .from("market_candles")
       .select("ts, close")

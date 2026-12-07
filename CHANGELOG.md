@@ -5,6 +5,20 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Fixed — only the rules in use show as a stock's signal; open trades close; TECHM re-priced (ADR-077, 7 Dec 2026)
+- Why: a data check found Market Radar and the Markets list showing "BUY Classic bounce (old rule)" from replaced
+  rules (29–30 Oct), seven open trades frozen after their stock slipped below the 500 largest (ATLANTAELE past its
+  safety stop), and TECHM's trades still in the price scale from before its 1:1 bonus (ex 30 Nov).
+- Migration 68 `live_rules_only`: `private.is_live_rule`; `refresh_last_signal` and the research note's Signals factor
+  read the seven rules in use only. Test `36_live_rules_only`.
+- Migration 69 `follow_open_trades`: `private.rule_open`; the six rule functions follow an open trade on a stock outside
+  the 500 to its exit, with no new buys there. Test `37_follow_open_trades`.
+- Web: the Overview's signal list (`app/app/page.tsx`), Dry Run's candidates and the extension's signals read
+  `RULE_KEYS` only.
+- Data: TECHM's rule history rebuilt (`supabase/scripts/rebuild-rules.mjs --symbols TECHM`).
+- Migration 70 `orphan_price_flags`: the nightly candle trim also removes price-guard flags whose candle it trimmed
+  (42 left over; the price audit failed on GFLLIMITED 17 Oct 2025).
+
 ### Changed — the hero shows one evening after the close (ADR-076, 7 Dec 2026)
 - Why: the owner asked for a hero scene like 21st.dev's "cold email crowd", made for QuantsPulse.
 - `components/landing/close-scene.tsx` (new, `CloseScene`): NSE names drift in two rows, a rule stops one, its own

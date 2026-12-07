@@ -354,6 +354,25 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-077 · Only the rules in use speak for a stock today; open trades are followed to their exit
+**Date** 2026-12-07 · **Status** accepted
+- **Context:** a data check on 7 Dec 2026 found three things. (1) Market Radar, the Overview, the Markets list and its
+  Buy/Exit filter, the Watchlist and the extension showed a stock's newest signal from any rule, so stocks whose last
+  signal came from a replaced rule (29–30 Oct) read "BUY Classic bounce (old rule)" as if it were today's research; the
+  research note's Signals factor counted them too. (2) The six rules read only the 500 largest companies, so a stock that
+  slipped below #500 kept its open trade "open" for good: seven trades, ATLANTAELE weeks past its safety stop. (3) TECHM's
+  1:1 bonus (ex 30 Nov) re-scaled its prices, but its stored signals kept the old scale (entry ₹1,760 against a price of
+  ₹914), because nothing rebuilds a stock's rule history after a split or bonus.
+- **Decision:** (1) migration 68: `last_signal*` and the note read the seven rules in use only (`private.is_live_rule`);
+  the Overview's signal list, Dry Run and the extension filter to `RULE_KEYS`. Replaced rules' signals stay stored and
+  shown as history on the stock page and in the Signals page's "old rules" view. (2) migration 69: a stock outside the
+  500 with an open trade of a rule is still read by that rule until the trade closes; no new buy there, so the tested
+  universe is unchanged. (3) TECHM rebuilt with `rebuild-rules.mjs --symbols TECHM`; an automatic rebuild after each
+  split or bonus is on the roadmap. (4) migration 70: the nightly candle trim also removes the price-guard flags
+  (`candle_checks`) whose candle it trimmed; 42 were left over and the price audit failed on one.
+- **Track records** stay one per rule (`strategy_scorecard`, `strategy_trade_summary`, `rule_health` group by strategy);
+  the check found every rule's trades priced from its own stored candles except TECHM's ten.
+
 ### ADR-076 · The hero shows one evening after the close, instead of 3D product cards
 **Date** 2026-12-07 · **Status** accepted
 - **Context:** the owner asked for a hero like a 21st.dev "cold email" scene (a crowd walks past, a signal pops over one

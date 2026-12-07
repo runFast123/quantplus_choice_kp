@@ -17,6 +17,7 @@ import { can, displayName, requireSession } from "@/server/session";
 import { MarketBreadthCard } from "@/components/market/market-breadth-card";
 import { FirstRun, type FirstRunStep } from "@/components/onboarding/first-run";
 import { throwIfFailed } from "@/lib/errors";
+import { RULE_KEYS } from "@/lib/rules";
 
 export const metadata: Metadata = { title: "Overview" };
 
@@ -51,7 +52,7 @@ export default async function OverviewPage() {
     getQuotes(db, tracked),
     getSparks(db, radarSymbols, 45),
     tracked.length
-      ? db.from("trading_signals").select("*").in("symbol", tracked).gte("generated_at", since).order("generated_at", { ascending: false }).limit(12)
+      ? db.from("trading_signals").select("*").in("symbol", tracked).in("strategy", [...RULE_KEYS]).gte("generated_at", since).order("generated_at", { ascending: false }).limit(12)
       : Promise.resolve({ data: [] as Signal[] }),
     getResearch(db, radarSymbols),
     getNews(db, { symbols: tracked, limit: 6, kind: "news" }),

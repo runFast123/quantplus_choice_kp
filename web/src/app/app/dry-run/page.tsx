@@ -6,6 +6,7 @@ import { checkKey, daysAgoIST, isCheckRule, signalDayOf } from "@/lib/signal-che
 import type { Signal } from "@/lib/types";
 import { getCandles, getRuleHealth, getSparks } from "@/server/market-data";
 import { requireSession } from "@/server/session";
+import { RULE_KEYS } from "@/lib/rules";
 
 export const metadata: Metadata = { title: "Dry Run" };
 
@@ -55,6 +56,7 @@ export default async function DryRunPage() {
       .from("trading_signals")
       .select("symbol, strategy, generated_at, payload")
       .eq("signal_type", "buy")
+      .in("strategy", [...RULE_KEYS])
       .gte("generated_at", isoDaysAgo(22))
       .order("generated_at", { ascending: false })
       .limit(1000),

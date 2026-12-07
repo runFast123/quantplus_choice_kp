@@ -81,6 +81,9 @@ Requirement IDs refer to `docs/BRD.md`.
 - Rule health (ADR-039) flags drift and sorts losses by cause; it never pauses or changes a rule. Its range assumes
   trades are independent, which trades finishing on the same days are not, so it is a guide. Causes use the Nifty 500
   only (no sector move yet).
+- A stock's rule history is not rebuilt by itself after a split or bonus: its stored signals keep the old price scale
+  until `supabase/scripts/rebuild-rules.mjs --symbols X` runs (TECHM, 7 Dec 2026, ADR-077). To do: run it from the EOD
+  pipeline for each new `corporate_actions` row of a stock in the 500 largest.
 - Holdings follow splits and bonus issues that Yahoo reports (ADR-045), within 30 days of the ex-date. Demergers, rights
   issues, dividends and the cash paid for fractional bonus shares are not recorded.
 - The portfolio ledger (ADR-046) has buys, sells, realized gains and tradebook import (ADR-047); the comparison with
