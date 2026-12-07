@@ -9,6 +9,7 @@ import { CountUp } from "@/components/landing/count-up";
 import { FeatureGrid } from "@/components/landing/feature-grid";
 import { HeroStage } from "@/components/landing/hero-stage";
 import { MoneyRace } from "@/components/landing/money-race";
+import { ProductVideo } from "@/components/landing/product-video";
 import { TrustPoints, WorksWith } from "@/components/landing/proof";
 import { StepsStory } from "@/components/landing/steps-story";
 import { SITE_URL } from "@/lib/env";
@@ -76,6 +77,19 @@ export default function Home() {
         </section>
 
         <WorksWith />
+
+        {/* ---------------- The 21-second tour (ADR-074) ---------------- */}
+        <section aria-labelledby="tour" className="mx-auto max-w-[1000px] px-5 pt-24 md:px-8">
+          <h2 id="tour" className="reveal display text-center text-[34px] leading-[1.1] md:text-[46px]">
+            See it in 21 seconds.
+          </h2>
+          <p className="reveal mx-auto mt-3 max-w-[36rem] text-center text-[15.5px] text-muted-foreground">
+            A buy signal, its way out, and a plain answer for the stock, on real screens.
+          </p>
+          <div className="mt-10">
+            <ProductVideo />
+          </div>
+        </section>
 
         {/* ---------------- ₹1 lakh, followed two ways (the USP, in numbers) ---------------- */}
         <section aria-labelledby="race" className="mx-auto max-w-[1000px] px-5 pt-24 md:px-8">

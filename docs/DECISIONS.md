@@ -354,6 +354,21 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-074 · A short silent product tour on the landing page, made in 21st's video editor
+**Date** 2026-12-07 · **Status** accepted
+- **Context:** the landing page explained the Signals Chart and the stock page in words and drawings; visitors never saw
+  the real screens working together.
+- **Decision:** a 21-second, silent, 16:9 video built in 21st.dev's video editor from real screenshots (TCS chart and
+  "At a glance"), brand colours, calm motion. Served from `web/public/video/` (2.1 MB, the index at the front so it
+  streams). `ProductVideo` loads nothing until scrolled to (`preload="none"`), plays only while half visible, never
+  with reduced motion, and has one play/pause button of our own (native controls put a black gradient over the
+  poster). Silent, so no captions; a "What the video shows" list is the text alternative.
+- **Limits:** the editor's renderer draws scene headings in a sans, not Playfair; the number and closing scenes have the
+  blocks' soft shadows and a charcoal-to-coral ramp (a mild exception to MASTER.md, kept because they are calm). Export
+  is 720p (1080p needs a paid 21st plan). Re-export and replace the file when the screens change.
+- **Alternatives rejected:** autoplay on load (motion nobody asked for, data on phones); an embedded player from a
+  video host (third-party cookies and scripts on the landing page); a GIF (larger and no pause).
+
 ### ADR-073 · The stock page's "At a glance": each answer with a small drawing of what it means
 **Date** 2026-12-07 · **Status** accepted
 - **Context:** five cards of ALL-CAPS labels and words; the numbers behind them (where the 200-day average is, where 30

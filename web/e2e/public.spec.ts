@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 import { seriousViolations } from "./helpers/axe";
 import { expectNoHorizontalOverflow, test as signedInTest } from "./helpers/fixtures";
 
@@ -37,6 +38,39 @@ test.describe("public site @mobile", () => {
     await expect(account.getByRole("link", { name: "Open an account" })).toHaveAttribute("href", "/signup");
     await expect(page.locator("main").getByRole("link", { name: "Start free for 3 months" })).toHaveAttribute("href", "/signup");
     await expect(page.getByRole("link", { name: "Open the desk" })).toHaveCount(0);
+  });
+
+  test("landing: the 21-second tour plays while on screen, stays still with reduce motion, and says what it shows", async ({ page, request }) => {
+    const file = await request.get("/video/quantspulse-tour.mp4", { headers: { range: "bytes=0-99" } });
+    expect([200, 206]).toContain(file.status());
+    expect(file.headers()["content-type"]).toContain("video/mp4");
+
+    await page.goto("/");
+    const video = page.getByTestId("product-video");
+    await expect(video).toHaveJSProperty("muted", true);
+    await expect(video).toHaveJSProperty("paused", true); // off screen: nothing loads or plays
+    await video.scrollIntoViewIfNeeded();
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => !v.paused && v.currentTime > 0), { timeout: 15_000 }).toBe(true);
+    await page.getByText("What the video shows").click();
+    await expect(page.locator("#product-video-parts > li")).toHaveCount(4);
+    await expectNoHorizontalOverflow(page);
+    for (const dark of [false, true]) {
+      await page.evaluate((d) => document.documentElement.classList.toggle("dark", d), dark);
+      const { violations } = await new AxeBuilder({ page }).include('section[aria-labelledby="tour"]').withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+      expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+    }
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.reload();
+    await video.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(800);
+    await expect(video).toHaveJSProperty("paused", true);
+    // the visitor starts it, and a pause by hand stays
+    await page.getByRole("button", { name: "Play the tour" }).click();
+    await expect(video).toHaveJSProperty("paused", false);
+    await page.getByRole("button", { name: "Pause the tour" }).click();
+    await page.waitForTimeout(500);
+    await expect(video).toHaveJSProperty("paused", true);
   });
 
   test("the note after deleting an account shows on /?deleted=1 only", async ({ page }) => {

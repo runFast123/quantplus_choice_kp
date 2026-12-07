@@ -5,6 +5,19 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Added — a 21-second product tour on the landing page (ADR-074, 7 Dec 2026)
+- Why: the landing page described the chart and the stock page but never showed them moving.
+- The video was made in 21st.dev's video editor (project "QuantsPulse: signals for NSE stocks") from real screens:
+  the TCS Signals Chart and the stock page's "At a glance". Four parts: "Tested first.", "Every buy comes with a way
+  out.", 12,871 tested trades, the sign-up close. 720p MP4 (2.1 MB, 21 s, silent) in `web/public/video/` with a poster.
+- `components/landing/product-video.tsx` (new): `ProductVideo`. Muted, loops, loads nothing until it is on screen,
+  plays only while at least half of it is visible and never with "reduce motion" (then a "Play the tour" button);
+  one play/pause button, and a pause by hand stays. A list under it says what each part shows.
+- `app/(site)/page.tsx`: new section "See it in 21 seconds." after the "Works with" strip.
+- `src/proxy.ts`: `.mp4` skips the session refresh, like images (each video range request would have run it).
+- e2e: `public.spec.ts` "the 21-second tour…" (file served as video/mp4, plays on screen, axe on the section light and
+  dark, still with reduce motion, play/pause by hand, no overflow).
+
 ### Changed — the stock page's "At a glance" shows what each answer means (ADR-073, 7 Dec 2026)
 - Why: the five cards were labels and words; a beginner couldn't see the 200-day average, the RSI zones or the year's
   range behind "Rising", "Calm" or "41%".
