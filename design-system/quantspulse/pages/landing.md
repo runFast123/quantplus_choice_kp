@@ -9,8 +9,9 @@ numbers, 3D-shaded icons), 21st.dev fintech heroes (layered product cards that t
 - **Short copy.** One headline and at most one line under it per section. Numbers do the talking.
 - **Real product pieces, not decoration.** Every moving thing is a piece of the app: a signal card, the ₹1 lakh race,
   a chart drawing itself, the extension's bar on a broker chart. No abstract blobs, particles or gradients.
-- **Depth.** The hero is a 3D stage: product cards in perspective that turn gently toward the pointer and part as you
-  scroll. Cards elsewhere tilt on hover (`Tilt`).
+- **The hero is one evening after the close** (ADR-076): NSE names drift past, a rule picks one and says why, the
+  way out is typed, the closed trade comes back as a notice. Examples are marked; still with reduce motion; a Pause
+  button. Cards elsewhere tilt on hover (`Tilt`).
 - **One dark band** (the extension on a broker chart), as Groww uses for its terminal.
 
 ## Motion (replaces MASTER's 150–200 ms for this page)

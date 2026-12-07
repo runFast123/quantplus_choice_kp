@@ -1,42 +1,13 @@
 /* Landing page motion (design-system/quantspulse/pages/landing.md). Transforms and opacity only; scroll-linked parts use
    animation-timeline: view(); everything stops with "reduce motion". */
 
-/* ---------------- hero stage: product cards in 3D ---------------- */
-.hs { perspective: 1500px; perspective-origin: 50% 20%; }
-.hs-rig {
-  position: relative;
-  height: 100%;
-  transform-style: preserve-3d;
-  transform: rotateX(calc(14deg + var(--rx, 0deg))) rotateY(var(--ry, 0deg));
-}
-.hs-slot {
-  position: absolute;
-  transform-style: preserve-3d;
-  transform: translate3d(var(--x0, 0), var(--y0, 0), var(--z0, 0));
-  animation: hs-spread linear both;
-  animation-timeline: view();
-  animation-range: exit -10% exit 90%;
-}
-.hs-card {
-  animation: hs-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) both, hs-float 7s ease-in-out infinite alternate;
-  animation-delay: var(--d, 0ms), calc(var(--d, 0ms) + 0.9s);
-  box-shadow: 0 1px 0 rgb(0 0 0 / 0.03), 0 18px 40px -18px rgb(30 30 30 / 0.28);
-}
-.dark .hs-card { box-shadow: 0 1px 0 rgb(255 255 255 / 0.03), 0 18px 40px -18px rgb(0 0 0 / 0.7); }
-@keyframes hs-in {
-  from { opacity: 0; transform: translate3d(0, 36px, -60px) rotateX(-8deg); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes hs-float {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(0, var(--float, -8px), 0); }
-}
-@keyframes hs-spread {
-  from { transform: translate3d(var(--x0, 0), var(--y0, 0), var(--z0, 0)); }
-  to { transform: translate3d(var(--x1, 0), var(--y1, 0), var(--z1, 0)); }
-}
-.hs-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: hs-draw 1.8s cubic-bezier(0.65, 0, 0.35, 1) 0.5s forwards; }
-@keyframes hs-draw { to { stroke-dashoffset: 0; } }
+/* ---------------- hero scene: after the close (close-scene.tsx) ---------------- */
+.cs-thread { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 0.6s cubic-bezier(0.65, 0, 0.35, 1); }
+.cs-thread.cs-on { stroke-dashoffset: 0; }
+.cs-pop { opacity: 0; transform: translateY(8px) scale(0.98); transition: opacity 0.3s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1); }
+.cs-pop.cs-on { opacity: 1; transform: none; }
+.cs-caret { animation: cs-blink 0.9s steps(1) infinite; }
+@keyframes cs-blink { 50% { opacity: 0; } }
 
 /* ---------------- ₹1 lakh race ---------------- */
 .race-fill { transform-origin: left center; transform: scaleX(0); }
@@ -70,11 +41,10 @@
 @media (prefers-reduced-motion: reduce) {
   .ss-pic, .ss-grow, .ss-dot, .ss-rise { transition: none !important; }
   .ww-track { animation: none !important; }
-  .hs-slot, .hs-card, .hs-draw, .fg-rise, .fg-bar, .cb-candle, .cb-bar { animation: none !important; }
-  .hs-draw { stroke-dashoffset: 0; }
+  .cs-thread, .cs-pop { transition: none !important; }
+  .cs-caret, .fg-rise, .fg-bar, .cb-candle, .cb-bar { animation: none !important; }
   .race-fill, [data-in="true"] .race-fill { animation: none; transform: scaleX(var(--w, 0)); }
 }
 @supports not (animation-timeline: view()) {
-  .hs-slot { animation: none; }
   .fg-rise, .fg-bar, .cb-candle, .cb-bar { animation: none; }
 }

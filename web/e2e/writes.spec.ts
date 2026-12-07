@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
+import AxeBuilder from "@axe-core/playwright";
 import { oneOffUser } from "./helpers/extra-users";
-import { expect, HOOK_REASON, state, test } from "./helpers/fixtures";
+import { expect, expectNoHorizontalOverflow, HOOK_REASON, state, test } from "./helpers/fixtures";
 
 /**
  * Flows that write tenant-scoped data. They need the access-token hook (the
@@ -9,6 +10,47 @@ import { expect, HOOK_REASON, state, test } from "./helpers/fixtures";
  */
 test.skip(() => !state().hook, HOOK_REASON);
 test.describe.configure({ mode: "serial" });
+
+test("overview: the day in a sentence, one row per radar stock, the market in words", async ({ browser }, info) => {
+  test.slow();
+  const u = await oneOffUser(`overview${info.project.name}`, "pro");
+  const ctx = await browser.newContext({ ...info.project.use });
+  const page = await ctx.newPage();
+  await page.goto("/login");
+  await page.getByLabel("Email").fill(u.email);
+  await page.getByLabel("Password").fill(u.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL("**/app");
+  await expect(page.getByTestId("day-line")).toContainText("Add a few stocks to your radar");
+  await page.goto("/app/watchlist");
+  for (const sym of ["TCS", "INFY"]) {
+    await page.getByLabel("Symbol", { exact: true }).fill(sym);
+    await Promise.all([
+      page.waitForResponse((r) => r.request().method() === "POST" && r.url().includes("/app/watchlist")),
+      page.getByRole("button", { name: "Add", exact: true }).click(),
+    ]);
+    await expect(page.locator("main").getByRole("status")).toContainText(`${sym} added`);
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/app");
+  await expect(page.getByTestId("day-line")).toContainText(/signals? on your stocks in the last 14 days/);
+  const rows = page.getByTestId("radar-list").locator(":scope > li");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText("TCS");
+  await expect(rows.first()).toContainText(/₹|\d/);
+  await expect(page.getByTestId("overview-summary")).toContainText("No holdings yet");
+  await expect(page.getByTestId("overview-summary")).toContainText("2 of");
+  await expect(page.getByTestId("market-breadth")).toContainText(/NSE stocks rose and .* fell/);
+  await expect(page.locator("main")).not.toContainText(/Risk-Off|Advance \/ Decline|Radar slots/);
+  await expectNoHorizontalOverflow(page);
+  for (const dark of [false, true]) {
+    await page.evaluate((d) => document.documentElement.classList.toggle("dark", d), dark);
+    await page.waitForTimeout(400); // colour transitions settle before axe reads them
+    const { violations } = await new AxeBuilder({ page }).include("main").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+    expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes[0]?.target.join(" ")}`)).toEqual([]);
+  }
+  await ctx.close();
+});
 
 test("radar: add from Markets, see it on Market Radar, remove it", async ({ proPage }) => {
   await proPage.goto("/app/markets");

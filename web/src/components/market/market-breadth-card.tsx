@@ -14,176 +14,102 @@ export interface MarketBreadthData {
   asOf: string | null;
 }
 
+/** How the market moved on the last close (ADR-075): how many NSE stocks rose and fell, in words and a bar, and the
+ *  NSE 500's biggest risers and fallers. */
 export function MarketBreadthCard({ breadth }: { breadth: MarketBreadthData }) {
   const { up, down, total, leaders, laggards, asOf } = breadth;
-  const validTotal = up + down;
-  const upPct = validTotal > 0 ? (up / validTotal) * 100 : 50;
-  const downPct = validTotal > 0 ? (down / validTotal) * 100 : 50;
-  const ratio = down > 0 ? (up / down).toFixed(2) : "—";
+  const counted = up + down;
+  const upPct = counted > 0 ? (up / counted) * 100 : 50;
+  const downPct = 100 - upPct;
+  const day = asOf ? `on ${date(asOf)}` : "at the last close";
 
-  const sentiment =
+  const verdict =
     upPct >= 58
-      ? { label: "Broad Advance", tone: "gain" as const, glyph: "▲" }
+      ? { text: "More stocks rose than fell", tone: "gain" as const, glyph: "▲" }
       : downPct >= 58
-        ? { label: "Risk-Off Drag", tone: "loss" as const, glyph: "▼" }
-        : { label: "Consolidating / Neutral", tone: "neutral" as const, glyph: "⚖" };
+        ? { text: "More stocks fell than rose", tone: "loss" as const, glyph: "▼" }
+        : { text: "About as many rose as fell", tone: "neutral" as const, glyph: "■" };
 
   return (
     <Panel
-      title="Market breadth"
+      title="How the market moved"
       meta={asOf ? date(asOf) : undefined}
+      info="Every NSE stock that closed up or down on the last trading day. When most stocks move the same way, the move is broad, not just a few big names."
       actions={
-        <Link
-          prefetch={false}
-          href="/app/markets"
-          className="inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground transition-colors"
-        >
-          View all {total > 0 ? total.toLocaleString("en-IN") : ""} listings <ArrowUpRightIcon size={12} aria-hidden />
+        <Link prefetch={false} href="/app/markets" className="inline-flex items-center gap-1 text-[12px] text-muted-foreground transition-colors hover:text-foreground">
+          All {total > 0 ? total.toLocaleString("en-IN") : ""} stocks <ArrowUpRightIcon size={12} aria-hidden />
         </Link>
       }
     >
-      <div className="flex flex-col gap-5">
-        {/* Breadth Ratio & Sentiment Bar */}
-        <div className="rounded-lg border border-border bg-card/60 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
-            <div className="flex items-center gap-3">
-              <span className="eyebrow">Advance / Decline Ratio</span>
-              <span className="num text-[14px] font-semibold text-foreground">
-                {ratio}
-                <span className="text-[11px] font-normal text-muted-foreground ml-1">(A/D)</span>
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span
-                className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium uppercase ${
-                  sentiment.tone === "gain"
-                    ? "bg-gain-soft text-gain"
-                    : sentiment.tone === "loss"
-                      ? "bg-loss-soft text-loss"
-                      : "bg-muted text-foreground"
-                }`}
-              >
-                <span aria-hidden>{sentiment.glyph}</span>
-                <span>{sentiment.label}</span>
-              </span>
-            </div>
-          </div>
-
-          {/* Dual-Color Breadth Ratio Bar */}
-          <div className="space-y-1.5">
-            <div
-              className="flex h-2.5 w-full overflow-hidden rounded-full bg-muted/60"
-              role="progressbar"
-              aria-label={`Market breadth: ${up} advancing, ${down} declining`}
-              aria-valuenow={Math.round(upPct)}
-              aria-valuemin={0}
-              aria-valuemax={100}
+      <div data-testid="market-breadth" className="flex flex-col gap-5">
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <p className="text-[14px] leading-6">
+              <span className="num">{up.toLocaleString("en-IN")}</span> NSE stocks rose and{" "}
+              <span className="num">{down.toLocaleString("en-IN")}</span> fell {day}.
+            </p>
+            <span
+              className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[12px] font-medium ${
+                verdict.tone === "gain" ? "bg-gain-soft text-gain" : verdict.tone === "loss" ? "bg-loss-soft text-loss" : "bg-muted text-foreground"
+              }`}
             >
-              <div
-                style={{ width: `${upPct}%` }}
-                className="bg-gain transition-all duration-500 ease-out"
-                title={`${up.toLocaleString("en-IN")} Advancing (${upPct.toFixed(1)}%)`}
-              />
-              <div
-                style={{ width: `${downPct}%` }}
-                className="bg-loss transition-all duration-500 ease-out"
-                title={`${down.toLocaleString("en-IN")} Declining (${downPct.toFixed(1)}%)`}
-              />
-            </div>
-
-            <div className="flex justify-between text-[11.5px]">
-              <span className="num font-medium text-gain flex items-center gap-1">
-                <TrendUpIcon size={13} aria-hidden />
-                {up.toLocaleString("en-IN")} Advancing ({upPct.toFixed(0)}%)
-              </span>
-              <span className="num font-medium text-loss flex items-center gap-1">
-                <TrendDownIcon size={13} aria-hidden />
-                {down.toLocaleString("en-IN")} Declining ({downPct.toFixed(0)}%)
-              </span>
-            </div>
+              <span aria-hidden>{verdict.glyph}</span>
+              {verdict.text}
+            </span>
+          </div>
+          <div
+            className="flex h-2.5 w-full gap-[2px] overflow-hidden rounded-full"
+            role="img"
+            aria-label={`${Math.round(upPct)}% of stocks rose, ${Math.round(downPct)}% fell`}
+          >
+            <div style={{ width: `${upPct}%` }} className="rounded-l-full bg-gain" />
+            <div style={{ width: `${downPct}%` }} className="rounded-r-full bg-loss" />
+          </div>
+          <div className="flex justify-between text-[12px]">
+            <span className="num text-gain">▲ {Math.round(upPct)}% rose</span>
+            <span className="num text-loss">▼ {Math.round(downPct)}% fell</span>
           </div>
         </div>
 
-        {/* Top Movers (NSE 500 Leaders & Laggards) */}
-        {(leaders.length > 0 || laggards.length > 0) && (
+        {leaders.length > 0 || laggards.length > 0 ? (
           <div className="grid gap-4 md:grid-cols-2">
-            {/* Leaders */}
-            <div className="rounded-lg border border-border p-3.5 bg-card">
-              <div className="flex items-center justify-between pb-2 border-b border-border/70">
-                <div className="flex items-center gap-1.5 text-gain">
-                  <TrendUpIcon size={14} aria-hidden />
-                  <span className="eyebrow text-gain font-semibold">NSE 500 Gainers</span>
-                </div>
-                <span className="eyebrow text-[10.5px]">Last session</span>
-              </div>
-              <ul className="flex flex-col divide-y divide-border/60">
-                {leaders.map((q) => (
-                  <li key={q.symbol}>
-                    <Link
-                      prefetch={false}
-                      href={`/app/markets/${encodeURIComponent(q.symbol)}`}
-                      className="group flex items-center justify-between py-2 text-left transition-colors hover:bg-foreground/[0.03] px-1 rounded"
-                    >
-                      <div className="min-w-0 pr-2">
-                        <span className="num block text-[13px] font-medium text-foreground group-hover:underline">
-                          {q.symbol}
-                        </span>
-                        <span className="block truncate text-[11px] text-muted-foreground max-w-[150px] sm:max-w-[200px]">
-                          {q.name}
-                        </span>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <span className="num block text-[12.5px] font-medium text-foreground">
-                          {price(q.last_price)}
-                        </span>
-                        <Delta value={q.change_pct} className="text-[11.5px]" />
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Laggards */}
-            <div className="rounded-lg border border-border p-3.5 bg-card">
-              <div className="flex items-center justify-between pb-2 border-b border-border/70">
-                <div className="flex items-center gap-1.5 text-loss">
-                  <TrendDownIcon size={14} aria-hidden />
-                  <span className="eyebrow text-loss font-semibold">NSE 500 Losers</span>
-                </div>
-                <span className="eyebrow text-[10.5px]">Last session</span>
-              </div>
-              <ul className="flex flex-col divide-y divide-border/60">
-                {laggards.map((q) => (
-                  <li key={q.symbol}>
-                    <Link
-                      prefetch={false}
-                      href={`/app/markets/${encodeURIComponent(q.symbol)}`}
-                      className="group flex items-center justify-between py-2 text-left transition-colors hover:bg-foreground/[0.03] px-1 rounded"
-                    >
-                      <div className="min-w-0 pr-2">
-                        <span className="num block text-[13px] font-medium text-foreground group-hover:underline">
-                          {q.symbol}
-                        </span>
-                        <span className="block truncate text-[11px] text-muted-foreground max-w-[150px] sm:max-w-[200px]">
-                          {q.name}
-                        </span>
-                      </div>
-                      <div className="text-right shrink-0">
-                        <span className="num block text-[12.5px] font-medium text-foreground">
-                          {price(q.last_price)}
-                        </span>
-                        <Delta value={q.change_pct} className="text-[11.5px]" />
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            <Movers title="Biggest risers in the NSE 500" icon="up" rows={leaders} />
+            <Movers title="Biggest fallers in the NSE 500" icon="down" rows={laggards} />
           </div>
-        )}
+        ) : null}
       </div>
     </Panel>
+  );
+}
+
+function Movers({ title, icon, rows }: { title: string; icon: "up" | "down"; rows: Quote[] }) {
+  const Icon = icon === "up" ? TrendUpIcon : TrendDownIcon;
+  return (
+    <div className="rounded-lg border border-border bg-card p-3.5">
+      <h3 className="flex items-center gap-1.5 border-b border-border/70 pb-2 text-[13px] font-medium">
+        <Icon size={14} aria-hidden className={icon === "up" ? "text-gain" : "text-loss"} />
+        {title}
+      </h3>
+      <ul className="flex flex-col divide-y divide-border/60">
+        {rows.map((q) => (
+          <li key={q.symbol}>
+            <Link
+              prefetch={false}
+              href={`/app/markets/${encodeURIComponent(q.symbol)}`}
+              className="group flex items-center justify-between gap-3 rounded px-1 py-2 transition-colors hover:bg-foreground/[0.03]"
+            >
+              <span className="min-w-0">
+                <span className="num block text-[13px] font-medium text-foreground group-hover:underline">{q.symbol}</span>
+                <span className="block truncate text-[11px] text-muted-foreground">{q.name}</span>
+              </span>
+              <span className="flex shrink-0 flex-col items-end">
+                <span className="num text-[12.5px]">{price(q.last_price)}</span>
+                <Delta value={q.change_pct} className="text-[11.5px]" />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

@@ -5,6 +5,31 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Changed — the hero shows one evening after the close (ADR-076, 7 Dec 2026)
+- Why: the owner asked for a hero scene like 21st.dev's "cold email crowd", made for QuantsPulse.
+- `components/landing/close-scene.tsx` (new, `CloseScene`): NSE names drift in two rows, a rule stops one, its own
+  sentence says why it fired, the way out is typed, and the closed trade comes back as a notice. Examples are marked;
+  still frame with reduce motion and under test; pauses off screen and with a Pause button. Motion in `landing.css`
+  (`cs-*`, replacing the `hs-*` 3D stage).
+- `app/(site)/page.tsx`: the scene replaces `HeroStage` (`hero-stage.tsx` removed); the eyebrow loses its middle dot
+  and the line under the h1 says what the scene shows.
+- `e2e/public.spec.ts`: "landing: the after-the-close scene…" (the still frame's words, axe light and dark, then a
+  moving browser: a rule picks a stock and Pause holds it).
+
+### Changed — the Overview reads in plain words, and the radar fits a phone (ADR-075, 7 Dec 2026)
+- Why: ALL-CAPS labels with middle dots, three ₹0.00 blocks for an empty portfolio, a 760 px radar table that
+  scrolled sideways on a phone, and trader jargon ("Advance / Decline Ratio (A/D)", "RISK-OFF DRAG", "OB/OS").
+- `app/app/page.tsx`: a plain date line ("NSE is closed; prices are from the 4 Dec close"), the day in one sentence
+  under the greeting (your signals in 14 days, then whether more stocks rose or fell), sentence-case figures, one
+  "No holdings yet… Add a holding" line instead of ₹0 blocks, "On your radar: 5 of 15", "▲ Buy / ▼ Exit" in the
+  signal list. Same queries, nothing new read.
+- `components/market/radar-list.tsx` (new): `RadarList`, one row per stock (name, 45 sessions in ink, price with
+  ▲/▼, "Calm, RSI 57", research note, last signal); inspired by 21st.dev "Market Watchlist" (ssych ui).
+- `components/market/market-breadth-card.tsx`: "How the market moved": "1,106 NSE stocks rose and 1,555 fell on
+  4 Dec", a verdict ("More stocks fell than rose"), the bar with ▲/▼ %, "Biggest risers / fallers in the NSE 500".
+- e2e: `writes.spec.ts` "overview: the day in a sentence…" (a one-off Pro user adds two stocks; rows, summary,
+  breadth, no jargon, no overflow, axe light and dark).
+
 ### Added — a 21-second product tour on the landing page (ADR-074, 7 Dec 2026)
 - Why: the landing page described the chart and the stock page but never showed them moving.
 - The video was made in 21st.dev's video editor (project "QuantsPulse: signals for NSE stocks") from real screens:

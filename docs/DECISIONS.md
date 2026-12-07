@@ -354,6 +354,33 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-076 · The hero shows one evening after the close, instead of 3D product cards
+**Date** 2026-12-07 · **Status** accepted
+- **Context:** the owner asked for a hero like a 21st.dev "cold email" scene (a crowd walks past, a signal pops over one
+  person, a line is typed, an email flies out and a reply comes back), made for QuantsPulse and our design system.
+- **Decision:** an original scene of our own (`CloseScene`): NSE stock names drift past in two rows, a rule stops one
+  and says why it fired in its own words (`ruleSentence`), the way out is typed under it, and later the closed trade
+  comes back as the notice members get (wording from `STRONG_TREND_RESULTS` / `DIP_RESULTS`). Three examples (Bedrock,
+  Recoil, Apex, one of them a safety stop hit). The names are real listings shown without prices; every pick is marked
+  "Example" and the caption says so. One rAF loop writes transforms; React re-renders only between steps. It stops off
+  screen, has a Pause button (WCAG 2.2.2), and with reduce motion, under test (`navigator.webdriver`) and in the server
+  render it is the finished still frame. Tokens only; coral is the moving dot, as in the mark. The hero's line now
+  says what the scene shows; the h1 is unchanged.
+- **Alternatives rejected:** installing the original component (it loads images and fonts from someone else's storage,
+  adds `motion`, and uses blurred gradient blobs and glows, which MASTER.md rules out); real signals from the database
+  (a free public feed of member signals); fake prices on real stocks (false data).
+
+### ADR-075 · The Overview in plain words: a sentence for the day, a radar list, the market in words
+**Date** 2026-12-07 · **Status** accepted
+- **Context:** the Overview spoke in ALL-CAPS labels and trader shorthand (A/D ratio, risk-off, OB/OS), showed ₹0.00
+  three times to new members, and its radar table scrolled sideways on a phone.
+- **Decision:** the same data, said plainly: the day in one sentence under the greeting; figures with sentence-case
+  labels; an empty portfolio as one line with a link; Market Radar as one row per stock (`RadarList`), its RSI in
+  words like the stock page; breadth as a sentence plus the rose/fell bar with ▲/▼. Inspired by 21st.dev "Market
+  Watchlist" (ssych ui) and "Business Metrics Bar" (ShadcnSpace); built from our tokens, nothing installed.
+- **Alternatives rejected:** a treemap of the market (colour-only meaning, unreadable on a phone); hiding the radar's
+  signal and note on a phone (they are why the radar is there).
+
 ### ADR-074 · A short silent product tour on the landing page, made in 21st's video editor
 **Date** 2026-12-07 · **Status** accepted
 - **Context:** the landing page explained the Signals Chart and the stock page in words and drawings; visitors never saw

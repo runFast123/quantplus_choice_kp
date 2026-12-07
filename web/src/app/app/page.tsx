@@ -4,10 +4,11 @@ import { redirect } from "next/navigation";
 import { ArrowUpRightIcon } from "@phosphor-icons/react/ssr";
 import { ButtonLink } from "@/components/ui/button";
 import { NewsList } from "@/components/news/news-list";
-import { Badge, Delta, Sparkline, Stat, StanceBadge } from "@/components/ui/data";
-import { Empty, Panel, TableWrap, td, tdNum, th, thNum, tr } from "@/components/ui/layout";
+import type { ReactNode } from "react";
+import { Badge, Delta } from "@/components/ui/data";
+import { Empty, Panel } from "@/components/ui/layout";
 import { daysUntil, date, isoDaysAgo, longDate, price, relative, rupeesCompact, strategyLabel } from "@/lib/format";
-import { SignalBadge } from "@/components/market/signal-badge";
+import { RadarList } from "@/components/market/radar-list";
 import { nseSession } from "@/lib/market";
 import type { Holding, Signal, WatchlistItem } from "@/lib/types";
 import { getBreadth, getQuotes, getSparks, positions, summarize } from "@/server/market-data";
@@ -86,27 +87,46 @@ export default async function OverviewPage() {
   const ent = s.entitlements;
   const expiringIn = ent ? daysUntil(ent.current_period_end) : null;
   const session = nseSession();
+  const used = ent?.watchlist_symbols_used ?? radarSymbols.length;
+  const counted = breadth.up + breadth.down;
+  const portfolioShown = can(s, "portfolio") && holdings.length > 0;
+  const buys = signals.filter((sg) => sg.signal_type === "buy").length;
+
+  // The day in one sentence: your signals first, then the market (ADR-075).
+  const yourLine = !tracked.length
+    ? "Add a few stocks to your radar and their signals will show up here."
+    : signals.length
+      ? `${signals.length} signal${signals.length === 1 ? "" : "s"} on your stocks in the last 14 days (${buys} buy${buys === 1 ? "" : "s"}, ${signals.length - buys} exit${signals.length - buys === 1 ? "" : "s"}).`
+      : "No new signals on your stocks in the last 14 days.";
+  const marketLine =
+    counted > 0
+      ? breadth.up / counted >= 0.58
+        ? `More NSE stocks rose than fell${asOf ? ` on ${date(asOf)}` : ""}.`
+        : breadth.down / counted >= 0.58
+          ? `More NSE stocks fell than rose${asOf ? ` on ${date(asOf)}` : ""}.`
+          : `About as many NSE stocks rose as fell${asOf ? ` on ${date(asOf)}` : ""}.`
+      : "";
 
   return (
     <div className="flex flex-col gap-6">
       <header className="grid gap-6 border-b border-border pb-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
         <div className="min-w-0">
-          <p className="eyebrow">
-            {longDate(new Date())} · NSE {session.label.toLowerCase()}
-            {asOf ? ` · last close ${date(asOf)}` : ""}
+          <p className="text-[13px] text-muted-foreground">
+            {longDate(new Date())}. {sessionLine(session)}
+            {asOf ? `; prices are from the ${date(asOf)} close.` : "."}
           </p>
           <h1 className="display mt-2 text-[34px] leading-[1.08] md:text-[44px]">
             {greeting()}, <em>{displayName(s).split(" ")[0]}</em>.
           </h1>
+          <p data-testid="day-line" className="mt-3 max-w-[44rem] text-[15px] leading-6 text-foreground/80">
+            {yourLine} {marketLine}
+          </p>
         </div>
         {ent && expiringIn != null && expiringIn <= 14 ? (
           <div className="panel flex items-center gap-4 border-coral/50 p-4">
-            <div>
-              <p className="text-[13px] font-medium">
-                {ent.plan_name} {ent.status === "trialing" ? "trial" : "plan"} ends in {Math.max(expiringIn, 0)} day{expiringIn === 1 ? "" : "s"}
-              </p>
-              
-            </div>
+            <p className="text-[13px] font-medium">
+              {ent.plan_name} {ent.status === "trialing" ? "trial" : "plan"} ends in {Math.max(expiringIn, 0)} day{expiringIn === 1 ? "" : "s"}
+            </p>
             <ButtonLink href="/app/billing" size="sm" variant="coral">
               Renew
             </ButtonLink>
@@ -116,41 +136,52 @@ export default async function OverviewPage() {
 
       <FirstRun userId={s.userId} steps={firstRun} />
 
-      <section aria-label="Summary" className="panel grid grid-cols-2 divide-border md:grid-cols-4 md:divide-x">
-        {can(s, "portfolio") ? (
-          <>
-            <Stat className="p-4" label="Portfolio value" value={rupeesCompact(port.value)} sub={`${holdings.length} holding${holdings.length === 1 ? "" : "s"}`} />
-            <Stat className="p-4" label="Day's P&L" value={<Delta value={port.dayPnl} kind="inr" />} sub={<Delta value={port.dayPct} />} />
-            <Stat className="p-4" label="Overall P&L" value={<Delta value={port.totalPnl} kind="inr" />} sub={<Delta value={port.totalPct} />} />
-          </>
-        ) : (
-          <div className="col-span-2 flex flex-col justify-center gap-1 p-4 md:col-span-3">
-            <span className="eyebrow">Portfolio</span>
-            <p className="text-[13px] text-muted-foreground">
+      <section aria-label="Summary" data-testid="overview-summary" className="panel grid grid-cols-2 divide-border md:grid-cols-4 md:divide-x">
+        {!can(s, "portfolio") ? (
+          <div className="col-span-2 flex flex-col justify-center gap-1 p-4 lg:col-span-3">
+            <span className="text-[12.5px] text-muted-foreground">Your portfolio</span>
+            <p className="text-[13.5px]">
               Holdings and P&amp;L are on Pro.{" "}
-              <Link href="/app/billing" className="text-foreground underline underline-offset-4">
+              <Link href="/app/billing" className="underline underline-offset-4">
                 See plans
               </Link>
             </p>
           </div>
+        ) : holdings.length === 0 ? (
+          <div className="col-span-2 flex flex-col justify-center gap-1 p-4 lg:col-span-3">
+            <span className="text-[12.5px] text-muted-foreground">Your portfolio</span>
+            <p className="text-[13.5px]">
+              No holdings yet. Add what you own to see its value and your P&amp;L here.{" "}
+              <Link href="/app/portfolio" className="underline underline-offset-4">
+                Add a holding
+              </Link>
+            </p>
+          </div>
+        ) : (
+          <>
+            <Figure label="Portfolio value" value={rupeesCompact(port.value)} sub={`${holdings.length} holding${holdings.length === 1 ? "" : "s"}`} />
+            <Figure label="Today's P&L" value={<Delta value={port.dayPnl} kind="inr" />} sub={<Delta value={port.dayPct} />} />
+            <Figure label="Total P&L" value={<Delta value={port.totalPnl} kind="inr" />} sub={<Delta value={port.totalPct} />} />
+          </>
         )}
-        <Stat
-          className="p-4"
-          label="Radar slots"
+        <Figure
+          className={portfolioShown ? undefined : "md:col-span-2 lg:col-span-1"}
+          label="On your radar"
           value={
             <>
-              {ent?.watchlist_symbols_used ?? radarSymbols.length}
-              <span className="text-muted-foreground">/{ent?.max_watchlist_symbols ?? "∞"}</span>
+              {used}
+              <span className="text-muted-foreground"> of {ent?.max_watchlist_symbols ?? "∞"}</span>
             </>
           }
-          sub={ent ? ent.plan_name : "—"}
+          sub={ent ? `${ent.plan_name} plan` : undefined}
         />
       </section>
 
-      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
+      <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_360px] xl:items-start">
         <Panel
           title="Market Radar"
-          meta={radarSymbols.length ? `${radarSymbols.length} stocks` : undefined}
+          meta={radarSymbols.length ? `${radarSymbols.length} stock${radarSymbols.length === 1 ? "" : "s"}` : undefined}
+          bodyClassName={radarSymbols.length ? "p-0" : undefined}
           actions={
             <Link href="/app/watchlist" className="inline-flex items-center gap-1 text-[12px] text-muted-foreground hover:text-foreground">
               Manage <ArrowUpRightIcon size={12} aria-hidden />
@@ -159,88 +190,32 @@ export default async function OverviewPage() {
         >
           {radarSymbols.length === 0 ? (
             <Empty title="Your radar is empty." action={<ButtonLink href="/app/markets" size="sm">Browse the market</ButtonLink>}>
-              Add up to {ent?.max_watchlist_symbols ?? 10} stocks to follow.
+              Add up to {ent?.max_watchlist_symbols ?? 10} stocks to follow. Their price, signals and research show up here.
             </Empty>
           ) : (
-            <TableWrap>
-              <table className="w-full min-w-[760px]">
-                <thead>
-                  <tr>
-                    <th className={th}>Symbol</th>
-                    <th className={thNum}>Last</th>
-                    <th className={thNum}>Chg</th>
-                    <th className={th + " text-center"}>45 sessions</th>
-                    <th className={thNum}>RSI 14</th>
-                    <th className={th}>Research</th>
-                    <th className={th}>Last signal</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {radarSymbols.map((sym) => {
-                    const q = allQuotes.get(sym);
-                    return (
-                      <tr key={sym} className={tr}>
-                        <td className={td}>
-                          <Link prefetch={false} href={`/app/markets/${encodeURIComponent(sym)}`} className="group block">
-                            <span className="num font-medium group-hover:underline">{sym}</span>
-                            <span className="block max-w-[180px] truncate text-[11.5px] text-muted-foreground">{q?.name}</span>
-                          </Link>
-                        </td>
-                        <td className={tdNum}>{price(q?.last_price)}</td>
-                        <td className={tdNum}>
-                          <Delta value={q?.change_pct} />
-                        </td>
-                        <td className={td + " text-center"}>
-                          <Sparkline values={sparks.get(sym) ?? []} className="inline-block" />
-                        </td>
-                        <td className={tdNum}>
-                          <RsiCell rsi={q?.rsi ?? null} />
-                        </td>
-                        <td className={td}>
-                          {noteBySymbol.get(sym) ? (
-                            <Link prefetch={false} href={`/app/markets/${encodeURIComponent(sym)}#research`} title={noteBySymbol.get(sym)!.headline}>
-                              <StanceBadge stance={noteBySymbol.get(sym)!.stance} />
-                            </Link>
-                          ) : (
-                            <span className="text-muted-foreground">—</span>
-                          )}
-                        </td>
-                        <td className={td}>
-                          {q?.last_signal ? (
-                            <span className="inline-flex items-center gap-2">
-                              <SignalBadge signal={q.last_signal} strategy={q.last_signal_strategy} />
-                              <span className="text-[11.5px] text-muted-foreground">{relative(q.last_signal_at)}</span>
-                            </span>
-                          ) : (
-                            <span className="text-muted-foreground">—</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </TableWrap>
+            <RadarList symbols={radarSymbols} quotes={allQuotes} sparks={sparks} notes={noteBySymbol} />
           )}
         </Panel>
 
         <div className="flex min-w-0 flex-col gap-6">
-          <Panel title="Your signals" meta="14 days" info="Buy and exit signals on stocks on your radar or in your portfolio, from the last 14 days." bodyClassName="p-0">
+          <Panel title="Your signals" meta="Last 14 days" info="Buy and exit signals on stocks on your radar or in your portfolio, from the last 14 days." bodyClassName="p-0">
             {signals.length === 0 ? (
-              <p className="px-4 py-6 text-[13px] text-muted-foreground">No signals in the last 14 days.</p>
+              <p className="px-4 py-6 text-[13px] text-muted-foreground">
+                {tracked.length ? "No signals on your stocks in the last 14 days." : "Signals on your stocks will show here."}
+              </p>
             ) : (
               <ol>
                 {signals.map((sg) => (
                   <li key={sg.id} className="flex items-start gap-3 border-b border-border/70 px-4 py-3 last:border-0">
-                    <Badge tone={sg.signal_type === "buy" ? "gain" : "loss"} className="mt-0.5 w-11 justify-center">
-                      {sg.signal_type === "buy" ? "BUY" : "EXIT"}
+                    <Badge tone={sg.signal_type === "buy" ? "gain" : "loss"} className="mt-0.5 w-14 justify-center">
+                      {sg.signal_type === "buy" ? "▲ Buy" : "▼ Exit"}
                     </Badge>
                     <div className="min-w-0 flex-1">
                       <Link prefetch={false} href={`/app/markets/${encodeURIComponent(sg.symbol)}`} className="num text-[13px] font-medium hover:underline">
                         {sg.symbol}
                       </Link>
                       <p className="text-[12px] text-muted-foreground">
-                        {strategyLabel[sg.strategy] ?? sg.strategy} at <span className="num">{price(Number(sg.payload.close))}</span>
+                        {strategyLabel[sg.strategy] ?? sg.strategy}, at <span className="num">{price(Number(sg.payload.close))}</span>
                       </p>
                     </div>
                     <span className="num shrink-0 text-[11px] text-muted-foreground">{relative(sg.generated_at)}</span>
@@ -259,7 +234,9 @@ export default async function OverviewPage() {
             }
           >
             {headlines.length === 0 ? (
-              <p className="text-[13px] text-muted-foreground">No headlines on your stocks yet.</p>
+              <p className="text-[13px] text-muted-foreground">
+                {tracked.length ? "No headlines on your stocks yet." : "News about your stocks will show here."}
+              </p>
             ) : (
               <NewsList items={headlines} showSummary={false} />
             )}
@@ -272,13 +249,22 @@ export default async function OverviewPage() {
   );
 }
 
-function RsiCell({ rsi }: { rsi: number | null }) {
-  if (rsi == null) return <span className="text-muted-foreground">—</span>;
-  const zone = rsi >= 70 ? "overbought" : rsi <= 30 ? "oversold" : null;
+/** Whether the NSE is open now, in words. */
+function sessionLine(session: ReturnType<typeof nseSession>) {
+  if (session.state === "open") return session.isHoliday ? "NSE's Muhurat session is open" : "NSE is open";
+  if (session.state === "pre-open") return "NSE is in its pre-open session";
+  if (session.isWeekend) return "NSE is closed for the weekend";
+  if (session.isHoliday && session.holidayName) return `NSE is closed for ${session.holidayName}`;
+  return "NSE is closed";
+}
+
+/** One figure in the summary band: a plain label, the number, a line under it. */
+function Figure({ label, value, sub, className }: { label: string; value: ReactNode; sub?: ReactNode; className?: string }) {
   return (
-    <span className="inline-flex items-center justify-end gap-1.5">
-      {zone ? <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{zone === "overbought" ? "OB" : "OS"}</span> : null}
-      <span className={zone ? "font-semibold" : undefined}>{rsi.toFixed(1)}</span>
-    </span>
+    <div className={`flex min-w-0 flex-col gap-1 p-4 ${className ?? ""}`}>
+      <span className="text-[12.5px] text-muted-foreground">{label}</span>
+      <span className="num truncate text-[22px] leading-7">{value}</span>
+      {sub ? <span className="text-[12px] text-muted-foreground">{sub}</span> : null}
+    </div>
   );
 }

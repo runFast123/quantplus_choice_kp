@@ -7,7 +7,7 @@ import { SessionButtonLink } from "@/components/marketing/session-links";
 import { ChartBand } from "@/components/landing/chart-band";
 import { CountUp } from "@/components/landing/count-up";
 import { FeatureGrid } from "@/components/landing/feature-grid";
-import { HeroStage } from "@/components/landing/hero-stage";
+import { CloseScene } from "@/components/landing/close-scene";
 import { MoneyRace } from "@/components/landing/money-race";
 import { ProductVideo } from "@/components/landing/product-video";
 import { TrustPoints, WorksWith } from "@/components/landing/proof";
@@ -48,9 +48,9 @@ export default function Home() {
             ]).replace(/</g, "\\u003c"),
           }}
         />
-        {/* ---------------- Hero: one line, one button, and the product in 3D (landing.md) ---------------- */}
+        {/* ---------------- Hero: one line, one button, and one evening after the close (ADR-076) ---------------- */}
         <section className="mx-auto max-w-[1240px] overflow-x-clip px-5 pt-12 text-center md:px-8 lg:pt-16">
-          <p className="eyebrow hero-in">Signals for NSE stocks · after every close</p>
+          <p className="eyebrow hero-in">For NSE stocks, after every close</p>
           <h1 className="display mx-auto mt-5 max-w-[16ch] text-[42px] leading-[1.04] text-foreground sm:text-[58px] lg:text-[68px]">
             <span className="hero-in inline-block" style={{ "--d": "80ms" } as React.CSSProperties}>
               NSE stock signals,
@@ -60,7 +60,7 @@ export default function Home() {
             </span>
           </h1>
           <p className="hero-in mx-auto mt-5 max-w-[34rem] text-[17px] leading-7 text-muted-foreground" style={{ "--d": "320ms" } as React.CSSProperties}>
-            Seven signal rules check every NSE stock after the close. Every buy comes with a way out.
+            Seven tested rules read every NSE stock each evening. When one fires, you see why, and the way out is set before you buy.
           </p>
           <div className="hero-in mt-8 flex flex-wrap items-center justify-center gap-3" style={{ "--d": "420ms" } as React.CSSProperties}>
             <SessionButtonLink href="/signup" signedInHref="/app" signedInLabel="Open the desk" size="lg">
@@ -72,7 +72,7 @@ export default function Home() {
           </div>
           <p className="mt-3 text-[12.5px] text-muted-foreground">No card needed.</p>
           <div className="mt-10 lg:mt-12">
-            <HeroStage />
+            <CloseScene />
           </div>
         </section>
 

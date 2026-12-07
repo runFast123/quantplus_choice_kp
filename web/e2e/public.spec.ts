@@ -73,6 +73,43 @@ test.describe("public site @mobile", () => {
     await expect(video).toHaveJSProperty("paused", true);
   });
 
+  test("landing: the after-the-close scene says why a rule fired and its way out, moves, and pauses", async ({ page, browser }, info) => {
+    // under test the scene is its finished still frame: a rule's own sentence, its way out, the trade coming back
+    await page.goto("/");
+    const scene = page.getByTestId("close-scene");
+    await expect(scene).toHaveAttribute("data-phase", "6");
+    await expect(scene).toContainText("Bedrock");
+    await expect(scene).toContainText("A long, steady uptrend was confirmed.");
+    await expect(scene).toContainText("Way out: a safety stop under the entry, and a review after 60 sessions.");
+    await expect(scene).toContainText("Bedrock closed its trade");
+    await expect(scene).toContainText("Example");
+    await expect(page.getByRole("figure", { name: /An illustration/ })).toContainText("example signals");
+    await expectNoHorizontalOverflow(page);
+    for (const dark of [false, true]) {
+      await page.evaluate((d) => document.documentElement.classList.toggle("dark", d), dark);
+      await page.waitForTimeout(400);
+      const { violations } = await new AxeBuilder({ page }).include("main section:first-of-type").withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+      expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+    }
+
+    // a real visitor's browser: the market moves, a rule picks a stock, and Pause holds it
+    const ctx = await browser.newContext({ ...info.project.use });
+    await ctx.addInitScript(() => Object.defineProperty(navigator, "webdriver", { get: () => false }));
+    const live = await ctx.newPage();
+    await live.goto("/");
+    const moving = live.getByTestId("close-scene");
+    await moving.scrollIntoViewIfNeeded();
+    await expect(moving).toHaveAttribute("data-phase", "0");
+    await expect(moving).toHaveAttribute("data-phase", "4", { timeout: 15_000 });
+    await live.getByRole("button", { name: "Pause the scene" }).click();
+    const held = await moving.getAttribute("data-phase");
+    await live.waitForTimeout(3000);
+    await expect(moving).toHaveAttribute("data-phase", held!);
+    await live.getByRole("button", { name: "Play the scene" }).click();
+    await expect(moving).not.toHaveAttribute("data-phase", held!, { timeout: 8_000 });
+    await ctx.close();
+  });
+
   test("the note after deleting an account shows on /?deleted=1 only", async ({ page }) => {
     const note = page.getByText("Your account and personal workspace have been deleted.");
     await page.goto("/?deleted=1");
