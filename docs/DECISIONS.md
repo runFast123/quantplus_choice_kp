@@ -354,6 +354,18 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-078 · Pages read only what they show; the value check is worked out once per read
+**Date** 2026-12-07 · **Status** accepted
+- **Context:** Dry Run took 2–3 s after a click and the stock page about 1 s. Timed on the live site (the server runs in
+  `icn1` next to the database; one database round trip costs about 45 ms there) and query by query: Dry Run waited
+  1.4 s on `market_snapshot`, which recomputed `market_valuation` for every matching stock when the planner expected
+  one; the stock page and Dry Run read a year of rule health (316 kB, two reads in a row) to show the latest check.
+- **Decision:** migration 71 makes `market_snapshot` compute the value check once per read (a materialized CTE, about
+  40 ms; a single-stock read costs ~35 ms more, a filtered list 1.3 s less). Pages that show only each rule's latest
+  health read `getLatestRuleHealth`; `getRuleHealth` (a year) stays for the Signals page, which draws the history.
+- **Not changed:** prefetching the Markets rows on sight (ADR-037 found it queued the real click); a covering index or
+  CLUSTER on `market_candles` (each stock's prices already sit on ~60 pages; a cold read is 56–76 ms).
+
 ### ADR-077 · Only the rules in use speak for a stock today; open trades are followed to their exit
 **Date** 2026-12-07 · **Status** accepted
 - **Context:** a data check on 7 Dec 2026 found three things. (1) Market Radar, the Overview, the Markets list and its

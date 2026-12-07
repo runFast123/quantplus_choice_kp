@@ -4,7 +4,7 @@ import { PageHeader } from "@/components/ui/layout";
 import { isoDaysAgo } from "@/lib/format";
 import { checkKey, daysAgoIST, isCheckRule, signalDayOf } from "@/lib/signal-checks";
 import type { Signal } from "@/lib/types";
-import { getCandles, getRuleHealth, getSparks } from "@/server/market-data";
+import { getCandles, getLatestRuleHealth, getSparks } from "@/server/market-data";
 import { requireSession } from "@/server/session";
 import { RULE_KEYS } from "@/lib/rules";
 
@@ -51,7 +51,7 @@ export default async function DryRunPage() {
       .limit(150),
     radarP,
     getCandles(db, "NIFTY", "NSE", 730), // the benchmark over the same two years as the replay
-    getRuleHealth(db),
+    getLatestRuleHealth(db), // each rule's latest check only (the studio shows no history)
     db
       .from("trading_signals")
       .select("symbol, strategy, generated_at, payload")
@@ -114,7 +114,7 @@ export default async function DryRunPage() {
         title="Dry Run"
         description="Try a plan on real past prices before you put in a rupee: pick stocks and an amount, and see what the money did and how bad the bad days got."
       />
-      <DryRunStudio candidates={candidates} benchmark={nifty} health={Object.fromEntries(health.latest)} />
+      <DryRunStudio candidates={candidates} benchmark={nifty} health={Object.fromEntries(health)} />
     </div>
   );
 }

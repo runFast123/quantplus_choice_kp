@@ -5,6 +5,19 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Fixed — Dry Run, the stock page and Markets load faster (ADR-078, 7 Dec 2026)
+- Why: Dry Run took 2–3 s after a click, the stock page about 1 s. Timed on the live site and query by query: Dry
+  Run's list of matches took 1.4 s in the database, because `market_snapshot` worked the whole value check
+  (`market_valuation`, migration 67) out again for each matching stock (98 times); and the stock page and Dry Run read a
+  year of rule-health rows (1,235 rows, 316 kB, in two reads one after the other) to show each rule's latest check.
+- Migration 71 `snapshot_value_once`: `market_snapshot` computes the value check once per read (a materialized CTE) and
+  joins it by symbol. Dry Run's query: 1.4 s → 0.11 s; the same rows (0 differ on the live data). Test
+  `supabase/tests/38_snapshot_value_once.sql`.
+- `app/markets/[symbol]/page.tsx`, `app/dry-run/page.tsx`: `getLatestRuleHealth` (one read, 30 days) in place of
+  `getRuleHealth` (a year, two reads); the stock page now waits on two database rounds, not three.
+- Checked and left: each stock's prices are stored close together (a cold read is 56–76 ms), the sign-in check verifies
+  the token on the server (no round trip), and the Markets rows still prefetch on click only (ADR-037).
+
 ### Fixed — only the rules in use show as a stock's signal; open trades close; TECHM re-priced (ADR-077, 7 Dec 2026)
 - Why: a data check found Market Radar and the Markets list showing "BUY Classic bounce (old rule)" from replaced
   rules (29–30 Oct), seven open trades frozen after their stock slipped below the 500 largest (ATLANTAELE past its

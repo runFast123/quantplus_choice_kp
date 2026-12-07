@@ -37,7 +37,7 @@ import { RetiredNote } from "@/components/market/retired-note";
 import { setupsOf } from "@/lib/setups";
 import { stayInState } from "@/lib/stay-in";
 import { markerFromSignal } from "@/lib/signal-trade";
-import { getCandles, getRetired, getRuleHealth, normalizeQuote } from "@/server/market-data";
+import { getCandles, getLatestRuleHealth, getRetired, normalizeQuote } from "@/server/market-data";
 import { getNews, getResearch } from "@/server/news-data";
 import { refreshSymbolNews } from "@/server/privileged/news";
 import { can, requireSession } from "@/server/session";
@@ -78,7 +78,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
     can(s, "ai_byok") ? db.from("ai_provider_keys").select("id").eq("status", "active").neq("provider", "other").limit(1) : Promise.resolve({ data: [] }),
     db.from("user_consents").select("id").eq("purpose", "ai_processing").is("withdrawn_at", null).limit(1),
     db.from("signal_checks").select("strategy, signal_day").eq("symbol", symbol).eq("tagged", true).limit(200),
-    getRuleHealth(db),
+    getLatestRuleHealth(db), // each rule's latest check only: the chips show no history (a year was 316 kB in two reads)
     // Every trade of the rules in use on this stock (one row per buy; result once it closed).
     db.from("signal_trades").select("strategy, signal_day, result_pct").eq("symbol", symbol).in("strategy", [...RULE_KEYS]).limit(2000),
     // Days whose price looked wrong and the rules set aside (ADR-053), newest first; the 500 largest only (the rules'
@@ -192,7 +192,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
           <p className="flex flex-wrap items-center gap-2 font-medium">
             Open {strategyLabel[t.strategy]} signal · {date(t.generated_at)}
             {t.strategy === "strong_trend" && tagged.has(checkKey(t.strategy, symbol, signalDayOf(t))) ? <CheckTag rule="strong_trend" /> : null}
-            <HealthChip row={health.latest.get(t.strategy)} prefix="Rule:" />
+            <HealthChip row={health.get(t.strategy)} prefix="Rule:" />
             <InfoTip label={`About the ${strategyLabel[t.strategy]} signal`}>
               {ruleOf(t.strategy) ? `Why: ${ruleOf(t.strategy)!.why}. ` : ""}
               {hasSuperTrendExit(t.strategy)
@@ -220,7 +220,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
           <p className="flex flex-wrap items-center gap-2 font-medium">
             Open {strategyLabel[d.strategy]} trade · {date(d.generated_at)}
             {d.strategy === "rsi_dip" && tagged.has(checkKey(d.strategy, symbol, signalDayOf(d))) ? <CheckTag rule="rsi_dip" /> : null}
-            <HealthChip row={health.latest.get(d.strategy)} prefix="Rule:" />
+            <HealthChip row={health.get(d.strategy)} prefix="Rule:" />
             <InfoTip label={`About the ${strategyLabel[d.strategy]} trade`}>Bought on a dip in a rising stock. {DIP_EXIT}.</InfoTip>
           </p>
           <p className="num mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-muted-foreground">
@@ -236,7 +236,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
             <span>{strategyLabel[w.strategy]} level for the next session</span>
             {w.strategy === "rsi_dip" && tagged.has(checkKey(w.strategy, symbol, w.signal_day)) ? <CheckTag rule="rsi_dip" /> : null}
-            <HealthChip row={health.latest.get(w.strategy)} prefix="Rule:" />
+            <HealthChip row={health.get(w.strategy)} prefix="Rule:" />
             <InfoTip label="About this level">
               From the close of {date(w.signal_day)}. If the price trades down to the level in the next session the rule buys
               there; otherwise the level expires.
@@ -672,7 +672,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
                     ? `${strategyLabel[openNow.strategy]} ${isDipRule(openNow.strategy) ? "trade" : "signal"} open`
                     : `${strategyLabel[watchNow!.strategy]} level ₹${price(Number(watchNow!.limit_price))}`}
                 </a>
-                <HealthChip row={health.latest.get(ruleNow)} prefix="Rule:" />
+                <HealthChip row={health.get(ruleNow)} prefix="Rule:" />
               </span>
             ) : (
               "No open signal"
