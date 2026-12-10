@@ -70,10 +70,8 @@ export async function GET(req: NextRequest) {
     }
 
     return NextResponse.json(data, { status: 200, headers: corsHeaders });
-  } catch (e) {
-    return NextResponse.json(
-      { error: (e as Error).message || "Internal server error" },
-      { status: 500, headers: corsHeaders },
-    );
+  } catch {
+    // The reason stays on the server: a database message can describe tables and columns.
+    return NextResponse.json({ error: "Internal server error" }, { status: 500, headers: corsHeaders });
   }
 }

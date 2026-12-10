@@ -36,7 +36,14 @@ Templates without values: `web/.env.example`, `supabase/.env.example`.
 6. **Secrets at rest** — AI keys are AES-256-GCM encrypted in Node with an external key and row-bound AAD; the DB holds ciphertext only.
 7. **App-level** — redirects only via `safeNext()`; single active device enforced in `requireSession()` for pages and
    actions; clients hold no TRUNCATE/REFERENCES/TRIGGER; symbol columns not updatable (plan limits can't be bypassed).
-8. **Recommended (GitHub UI)** — Settings → Code security → enable *Secret scanning* and *Push protection*.
+8. **Attempt limits** — sign-in, sign-up and the reset/confirmation emails are counted per HMAC of the email and of
+   the client address (`server/privileged/rate-limit.ts`, migration 72); no email or address is stored (ADR-079).
+9. **Browser headers** — `next.config.ts` sends `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `nosniff`,
+   `strict-origin-when-cross-origin` and a Permissions-Policy on every response; `e2e/security.spec.ts` checks them.
+10. **Packages** — check production packages against OSV after every upgrade (npm's audit service is blocked on the
+   office network): the script reads `web/package-lock.json` and posts names and versions to `api.osv.dev/v1/querybatch`.
+11. **Recommended (GitHub UI)** — Settings → Code security → enable *Dependabot alerts*, *Secret scanning* and *Push protection*.
+12. **Recommended (Supabase dashboard)** — Auth → enable leaked-password protection and offer multi-factor sign-in.
 
 Last full-history scan: clean (no secrets ever committed).
 

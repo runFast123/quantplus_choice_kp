@@ -354,6 +354,23 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-079 · Attempt limits in the app, browser locks on every response, packages checked against OSV
+**Date** 2026-12-10 · **Status** accepted
+- **Context:** a full security audit (database grants and policies, every route and action, packages, the live site
+  from outside). The database held. Found: Next.js 16.3.8 with two critical remote-code advisories; no limit on
+  sign-in, sign-up or email requests (Supabase Auth's per-address limits see only our server's address); no
+  anti-framing or nosniff headers; unused write grants on views; the terms gate skipped by a sign-in link to any page
+  but the dashboard. Dependabot is off and npm's audit service is blocked on the office network.
+- **Decision:** (1) patch the packages and check them against OSV (`api.osv.dev`, public names and versions only)
+  until Dependabot is on; (2) count attempts in Postgres (`private.rate_limits`, `svc_rate_limit_hit`, fixed window)
+  per HMAC of the email and of the client address (`x-real-ip`, set by Vercel), and let the attempt through if the
+  counter fails, since Supabase still has project-wide limits; (3) static headers in `next.config.ts`; the content
+  policy covers framing, `base-uri`, `object-src` and `form-action` only; (4) the terms check runs once at sign-in,
+  not in the `/app` layout, so pages keep their speed (ADR-078).
+- **Not done, and why:** a nonce-based script policy (every inline script and JSON-LD block needs a nonce; its own
+  change); pinning the extension's ID (the packaged extension has no `key`, so its ID differs per install); multi-factor
+  sign-in and leaked-password checks (Supabase Auth settings: the owner's choice). On the ROADMAP.
+
 ### ADR-078 · Pages read only what they show; the value check is worked out once per read
 **Date** 2026-12-07 · **Status** accepted
 - **Context:** Dry Run took 2–3 s after a click and the stock page about 1 s. Timed on the live site (the server runs in

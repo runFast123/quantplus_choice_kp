@@ -54,6 +54,7 @@ anything listed here, update this file in the same commit. Paths are relative to
 | 69 | `follow_open_trades` | `private.rule_open(symbol, exchange, rule)` (last stored signal is a buy); the six rule functions also read a stock outside the 500 largest while it has an open trade of that rule, follow it to its exit and make no new buy (ADR-077); test `37_follow_open_trades` |
 | 70 | `orphan_price_flags` | cron `retention-candles` also removes `candle_checks` rows whose candle was trimmed; the 42 left over removed (ADR-077) |
 | 71 | `snapshot_value_once` | `market_snapshot` computes the value check once per read (materialized CTE) instead of per matching row (ADR-078) |
+| 72 | `security_hardening` | read-only views keep SELECT only; `private.rate_limits` + `svc_rate_limit_hit(bucket, max, window_s)` (service role only) count sign-in, sign-up and email attempts (ADR-079) |
 | 63 | `news_search_claim` | `svc_claim_news_search(p_limit, p_symbols)` (service role): hands out and stamps the next stocks for per-company news search: watched/held first once 6 h old, then never-searched, larger first; equity/SME only; with `p_symbols` only those, only when 6 h old, none while 30 searches ran in the last minute; drops retired/ETF/index cursor rows |
 | 62 | `supertrend_breakout` | `private.refresh_supertrend_breakout(p_symbols)` (the owner's AmiBroker rule: 25-day regression slope of the 195-day average > 0, SuperTrend 10/3 turning up, a close >= setup high + 0.05; buy and sell at the next open, no stop; reads `trusted_candles`; continues from the last stored signal); `rule_label`, `signal_trades`, `rule_trades`, `rebuild_rule_signals`, `svc_refresh_market_analytics` and the `market-analytics` cron include it; `notification_prefs` may choose it (not default); `rule_expectations` row |
 | 61 | `stay_in` | `notification_prefs.stay_in` (off by default; `grant update (stay_in)`); plan key `stay_in` on Pro and Pro Plus; `private.run_eod_notifier` as migration 57 plus the Stay-in block (first close below the 200-day average after the latest trend-rule buy, or its stop; once per buy, ledger kind `stay_in`; report key `stay_in`) |
@@ -129,6 +130,7 @@ pipeline: `market-analytics` (12:25 UTC), `eod-notifier` (12:30 UTC), `research-
 | `admin-signals.ts` | `loadSignalSessions(db)` → `SignalSessions` (the last ten sessions at once: `latestRun`, `pending`, `sessions` with weather and stocks per day, `byDay`, `info`, check `tags`); caller's JWT, two round trips (ADR-063/064) |
 | `behaviour-mirror.ts` | `loadMirror(db)` → `Mirror` + `firstBuy`, `stocks` (your lots and sales, splits, stored closes from ~2 months before your first purchase, last closes; reuses `pageAll`, `chunks` exported by `server/rule-compare.ts`) | Your trading habits |
 | `privileged/audit.ts` | `audit({...})` | Append to `audit_log` with hashed IP |
+| `privileged/rate-limit.ts` | `allowAuthAttempt(action, email)` | Counts one sign-in / sign-up / email attempt per hashed email and per hashed client address; false once over `AUTH_LIMITS` (fails open) |
 | `privileged/tenants.ts` | `switchTenant`, `createOrganization`, `createInvitation`, `previewInvitation`, `acceptInvitation`, `changeMemberRole` | Role-escalation rules live here |
 | `privileged/secrets.ts` | `saveAiKey` | Plan + consent checks, encryption, `svc_put_ai_key_secret` |
 | `privileged/owner-strategies.ts` | `getOwnerRecords(actorId)` → `OwnerRecords` (both records, the portfolio's buys as cash flows by day and counts by signal; admin check, cached an hour, tag `OWNER_STRATEGIES_TAG`), `getOwnerLive(db, rec)` → `OwnerLive` (quotes, splits since the file, month-end closes and highs after it; caller's JWT) | Admin Owner strategies tab (ADR-065) |
@@ -178,6 +180,7 @@ pipeline: `market-analytics` (12:25 UTC), `eod-notifier` (12:30 UTC), `research-
 | `push-payload.test.mts` | unit tests (`npm run test:unit`) |
 | `errors.ts` | `friendlyDbError(message)`, `throwIfFailed(...results)` (server pages: a failed read throws to `error.tsx` instead of rendering as an empty list), type `ActionState` |
 | `safe-next.ts` | `safeNext(raw, fallback)` — **only** way to use a user-supplied redirect target |
+| `rate-limit.ts` | `AUTH_LIMITS`, `LIMIT_MESSAGE`, `rateBucket(action, kind, value, pepper)` — attempt limits and the HMAC key the counter stores (server use) |
 | `consents.ts` | `CONSENT_VERSION`, `CONSENT_COPY` |
 | `plans.ts` | `FEATURE_ROWS` (feature key → label, display order) |
 | `csv-parser.ts` | `parseHoldingsCsv(csvText)`, `cleanBrokerSymbol`, `parseNumeric`, types `ParsedHoldingRow`, `ParseHoldingsResult` (Zerodha, Groww, Angel One, Upstox, generic) |

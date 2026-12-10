@@ -57,6 +57,16 @@ test.describe("authentication", () => {
     await expect(page.getByRole("switch", { name: "AI processing" })).toHaveAttribute("aria-checked", "false");
   });
 
+  test("a sign-in link to another page still goes through the welcome step first (ADR-079)", async ({ page }) => {
+    const u = await oneOffUser("gate", "basic", []);
+    await page.goto("/login?next=%2Fapp%2Fmarkets");
+    await page.getByLabel("Email").fill(u.email);
+    await page.getByLabel("Password").fill(u.password);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByRole("heading", { name: /Before we open/ })).toBeVisible();
+    await expect(page).toHaveURL(/\/app\/welcome\?next=%2Fapp%2Fmarkets/);
+  });
+
   test("one active device: a second sign-in takes over, the first can reclaim", async ({ browser }) => {
     const u = await oneOffUser("device", "basic");
     const first = await signInFresh(browser, u);

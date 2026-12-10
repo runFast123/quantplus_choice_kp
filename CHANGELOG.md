@@ -5,6 +5,30 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Security — the 10 Dec 2026 audit: framework patched, sign-in attempts limited, browser locks on (ADR-079)
+- Why: a full check of the database, the web app, its packages and the live site from the outside. The database held
+  (row security on every table, visitors read only the plan prices, every service-only function closed); the gaps were
+  in the web layer.
+- Next.js 16.3.8 → 16.4.6 (two critical advisories: remote code execution through image optimization and through
+  `use cache`; a server-action denial of service; cache and cookie leaks). Zod 4.6.5 → 4.6.7 (memory exhaustion on
+  oversized input), fast-xml-parser 5.11.2 → 5.12.1 (slow-regex denial of service on feeds). Checked against OSV: 0
+  known advisories left in the 105 production packages.
+- Attempt limits on sign-in (10 per email, 50 per address, 15 min), sign-up (3 / 5 an hour) and the reset and
+  confirmation emails (3 / 20 an hour). Supabase Auth sees every request coming from our server, so its own limits
+  could not tell visitors apart: password guessing was unlimited, and anyone could use up the project's email allowance
+  so real members got no confirmation mails. Migration 72 adds `private.rate_limits` and `svc_rate_limit_hit`
+  (service role only); `lib/rate-limit.ts`, `server/privileged/rate-limit.ts`; counts are keyed by an HMAC of the email
+  or address, never the value. Fails open if the counter can't be reached.
+- Security headers on every response (`next.config.ts`): `frame-ancestors 'none'` and `X-Frame-Options: DENY` (no other
+  site can frame ours and trick a click), `nosniff`, `strict-origin-when-cross-origin`, a Permissions-Policy, no
+  `X-Powered-By`.
+- Sign-in sends a member who hasn't accepted the terms to the welcome step whatever page the link named (before, only
+  the dashboard checked, so `/login?next=/app/markets` skipped it; open since the 14 Nov audit).
+- Migration 72 also takes the unused write grants off every view (Supabase's default privileges gave them; none could be
+  written through). `/api/extension/quote` no longer returns internal error text.
+- Tests: `supabase/tests/39_security_hardening.sql`, `web/src/lib/rate-limit.test.mts`, `e2e/security.spec.ts` (headers;
+  the counter is closed to members), `e2e/auth.spec.ts` (the welcome gate).
+
 ### Fixed — Dry Run, the stock page and Markets load faster (ADR-078, 7 Dec 2026)
 - Why: Dry Run took 2–3 s after a click, the stock page about 1 s. Timed on the live site and query by query: Dry
   Run's list of matches took 1.4 s in the database, because `market_snapshot` worked the whole value check

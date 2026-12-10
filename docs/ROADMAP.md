@@ -28,13 +28,15 @@ Requirement IDs refer to `docs/BRD.md`.
       be static; faster first byte for search engines.
 - [x] An About page saying how the tests are run (ADR-057; a named person can be added when the owner wants one), linked from every research note (search trust, ADR-056).
 - [ ] From the 14 Nov 2026 audit, not done yet: one free trial per user (`server/privileged/tenants.ts` starts a new
-      3-month trial with every new workspace); move the terms-consent gate from the dashboard into the `/app` layout
-      (signing in with `next=/app/markets` skips it); the in-app sync's browser-like User-Agent to Yahoo
+      3-month trial with every new workspace); the in-app sync's browser-like User-Agent to Yahoo
       (`eod-sync.ts`, against rule 18); a per-user limit and RLS reads on `/api/extension/quote`; strip localhost from
       the packaged extension and narrow its broker-page observer; a dedicated pepper for audit IP hashes; show the
       access-token-hook banner's setup text to platform admins only. (Writes that ignored errors in `integrations`,
       `workspace`, `settings` and `welcome` were fixed 16 Nov 2026; `markNotificationsRead` and analytics events stay
       best-effort.)
+- [ ] From the 10 Dec 2026 audit (ADR-079): a nonce-based Content-Security-Policy for scripts (every inline script and
+      JSON-LD block needs the nonce); pin the extension's ID with a manifest `key` and accept only that origin; owner:
+      turn on Dependabot alerts, Supabase leaked-password protection and multi-factor sign-in.
 - [ ] Owner: set `GITHUB_DISPATCH_TOKEN` (fine-grained, this repo, Actions: read and write) and `GITHUB_REPO` in
       Vercel, so the 17:00 IST cron starts the full price load on time (ADR-043); until then GitHub's schedule runs it
       5-8 h late.

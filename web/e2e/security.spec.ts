@@ -34,7 +34,7 @@ test.describe("security boundaries", () => {
     const { users } = state();
     const { token } = await signInClaims(users.basic.email, users.basic.password);
     const h = { apikey: anonKey, authorization: `Bearer ${token}`, "content-type": "application/json" };
-    for (const fn of ["svc_admin_user_search", "svc_is_platform_admin", "svc_refresh_research", "admin_activate_plan"]) {
+    for (const fn of ["svc_admin_user_search", "svc_is_platform_admin", "svc_refresh_research", "admin_activate_plan", "svc_rate_limit_hit"]) {
       const r = await request.post(`${supabaseUrl}/rest/v1/rpc/${fn}`, { headers: h, data: {} });
       expect([401, 403, 404], fn).toContain(r.status());
     }
@@ -54,5 +54,18 @@ test.describe("security boundaries", () => {
     await expect(page.getByText("No such page")).toBeVisible();
     await expect(page.getByTestId("admin-strategies")).toHaveCount(0);
     await ctx.close();
+  });
+
+  test("every page tells the browser not to let other sites frame it, sniff it or leak its paths (ADR-079)", async ({ request }) => {
+    for (const path of ["/", "/login", "/app"]) {
+      const r = await request.get(path, { maxRedirects: 0 });
+      const h = r.headers();
+      expect(h["x-frame-options"], path).toBe("DENY");
+      expect(h["content-security-policy"], path).toContain("frame-ancestors 'none'");
+      expect(h["x-content-type-options"], path).toBe("nosniff");
+      expect(h["referrer-policy"], path).toBe("strict-origin-when-cross-origin");
+      expect(h["permissions-policy"], path).toContain("camera=()");
+      expect(h["x-powered-by"], path).toBeUndefined();
+    }
   });
 });
