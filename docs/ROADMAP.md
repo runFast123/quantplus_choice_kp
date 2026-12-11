@@ -34,6 +34,8 @@ Requirement IDs refer to `docs/BRD.md`.
       access-token-hook banner's setup text to platform admins only. (Writes that ignored errors in `integrations`,
       `workspace`, `settings` and `welcome` were fixed 16 Nov 2026; `markNotificationsRead` and analytics events stay
       best-effort.)
+- [ ] The landing page's trade field (ADR-080) is a snapshot: refresh it with `cd supabase/scripts && npm run trade-field`
+      after a rule change or every few months, or add that to a weekly workflow that opens a pull request.
 - [ ] From the 10 Dec 2026 audit (ADR-079): a nonce-based Content-Security-Policy for scripts (every inline script and
       JSON-LD block needs the nonce); pin the extension's ID with a manifest `key` and accept only that origin; owner:
       turn on Dependabot alerts, Supabase leaked-password protection and multi-factor sign-in.

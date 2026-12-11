@@ -5,6 +5,30 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Landing — every closed trade, in 3D (ADR-080)
+- What: "Built to be trusted." now opens with a 3D field of the rules' closed trades. Each rule has its own tray (Apex
+  at the front, Recoil at the back), with nine ranges of result from left to right. Each column is that rule's share of
+  trades in that range: wins rise above the tray, losses hang below it, and a gap at 0 % splits them. The field turns
+  a little toward the pointer, its columns grow in once as it comes into view, hovering a column shows its count, and
+  "See every number as a table" opens every number. It stays still with reduce motion, on touch and under test.
+- Why: the owner asked for modern 3D motion and picked "Every trade we kept" from three directions found on 21st.dev
+  (the thin-line look follows "Hairline Terrain"; no 21st code was fetched). It shows the record, losses included:
+  5,710 closed trades since Dec 2023, of which 2,785 did not make money.
+- Drawn honestly: a first version stood every rule on one shared floor. Seen from above, each rule's hanging losses hid
+  behind the rule in front, so the record looked better than it is. The trays are now spaced so the deepest loss
+  clears the tray in front from every view the pointer can reach, and a unit test checks this.
+- Smooth on phones: the columns grow in with a CSS animation (`tf-rise`) instead of a React redraw of every shape
+  on every frame, and the extra hover outlines are gone (each column's top face is the hover target). Benchmarked
+  against the last commit on this machine (7–9 cold loads each, Chrome; baseline in `.ecc/benchmarks/`): on a
+  4×-slowed phone the grow-in went from 7 dropped frames to 0. The page gains 5.2 KB of HTML and 4.1 KB of JS
+  (compressed), and on desktop the load times show no change. On the phone, first paint is about 40 ms later
+  (932 → 972 ms). The page has 1,575 elements, up from 1,232.
+- Data: `supabase/scripts/trade-field.mjs` (`npm run trade-field`, read-only) counts the closed trades of the seven
+  rules in use from `public.rule_trades` into nine ranges and writes `web/src/lib/trade-field-data.ts` (no stock names).
+  Results are before costs. Phoenix has closed 1 trade, so it is counted but not drawn.
+- Files: `web/src/lib/trade-field.ts` (+ `trade-field.test.mts`), `web/src/components/landing/trade-field.tsx`,
+  `landing.css` (`.tf-*`), `web/src/app/(site)/page.tsx`, `web/e2e/public.spec.ts`, `supabase/scripts/package.json`.
+
 ### Security — the 10 Dec 2026 audit: framework patched, sign-in attempts limited, browser locks on (ADR-079)
 - Why: a full check of the database, the web app, its packages and the live site from the outside. The database held
   (row security on every table, visitors read only the plan prices, every service-only function closed); the gaps were

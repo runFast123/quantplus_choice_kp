@@ -180,6 +180,10 @@ delete from private.platform_admins where user_id = '<id>';
   matched and flagged stocks), then without `--dry-run`. The admin tab picks it up within an hour. These are records,
   not rules: to make one live, get its entry rule, test it like the other rules, and add a migration.
 
+- **Landing trade field (ADR-080):** after a rule change, or every few months, run `cd supabase/scripts && npm run
+  trade-field` (read-only; `-- --dry-run` prints without writing). It rewrites `web/src/lib/trade-field-data.ts`; run
+  `npm run test:unit` in `web` (the rows must add up, and the script's rule list must match `RULE_KEYS`), then commit it.
+
 ## O. End-to-end tests (Playwright)
 
 ```bash

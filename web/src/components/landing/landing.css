@@ -38,10 +38,30 @@
 .ww-track { animation: ww-slide 38s linear infinite; }
 @keyframes ww-slide { to { transform: translateX(-50%); } }
 
+/* ---------------- every closed trade: the 3D field (ADR-080) ---------------- */
+.tf-face { stroke-width: 1; vector-effect: non-scaling-stroke; stroke-linejoin: round; transition: fill 150ms ease-out; }
+.tf-win .tf-face { stroke: var(--gain-ink); }
+.tf-win .tf-top { fill: color-mix(in oklab, var(--gain) 14%, var(--card)); }
+.tf-win .tf-front { fill: color-mix(in oklab, var(--gain) 26%, var(--card)); }
+.tf-win .tf-side { fill: color-mix(in oklab, var(--gain) 42%, var(--card)); }
+.tf-loss .tf-face { stroke: var(--loss-ink); }
+.tf-loss .tf-top { fill: color-mix(in oklab, var(--loss) 14%, var(--card)); }
+.tf-loss .tf-front { fill: color-mix(in oklab, var(--loss) 26%, var(--card)); }
+.tf-loss .tf-side { fill: color-mix(in oklab, var(--loss) 42%, var(--card)); }
+.tf-hot.tf-win .tf-front { fill: color-mix(in oklab, var(--gain) 48%, var(--card)); }
+.tf-hot.tf-loss .tf-front { fill: color-mix(in oklab, var(--loss) 48%, var(--card)); }
+.tf-col { transform-box: view-box; }
+.tf-stage[data-grow="armed"] .tf-col { transform: scaleY(0); }
+.tf-stage[data-grow="go"] .tf-col { animation: tf-rise 750ms cubic-bezier(0.33, 1, 0.68, 1) var(--d, 0ms) both; }
+@keyframes tf-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.tf-floor { fill: none; stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; pointer-events: none; }
+.tf-stage { touch-action: pan-y; }
+
 @media (prefers-reduced-motion: reduce) {
   .ss-pic, .ss-grow, .ss-dot, .ss-rise { transition: none !important; }
   .ww-track { animation: none !important; }
-  .cs-thread, .cs-pop { transition: none !important; }
+  .cs-thread, .cs-pop, .tf-face { transition: none !important; }
+  .tf-col { animation: none !important; transform: none !important; }
   .cs-caret, .fg-rise, .fg-bar, .cb-candle, .cb-bar { animation: none !important; }
   .race-fill, [data-in="true"] .race-fill { animation: none; transform: scaleX(var(--w, 0)); }
 }

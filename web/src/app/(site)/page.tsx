@@ -12,6 +12,7 @@ import { MoneyRace } from "@/components/landing/money-race";
 import { ProductVideo } from "@/components/landing/product-video";
 import { TrustPoints, WorksWith } from "@/components/landing/proof";
 import { StepsStory } from "@/components/landing/steps-story";
+import { TradeField } from "@/components/landing/trade-field";
 import { SITE_URL } from "@/lib/env";
 import { ButtonLink } from "@/components/ui/button";
 
@@ -153,6 +154,9 @@ export default function Home() {
             Built to be trusted.
           </h2>
           <div className="mt-12">
+            <TradeField />
+          </div>
+          <div className="mt-16">
             <TrustPoints />
           </div>
         </section>

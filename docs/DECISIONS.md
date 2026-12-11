@@ -354,6 +354,24 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-080 · The landing page's 3D piece shows the record: every closed trade, one tray per rule
+**Date** 2026-12-11 · **Status** accepted
+- **Context:** the owner wanted modern 3D motion. ADR-054 and ADR-057 allow 3D on the landing page where it explains
+  something, and ADR-076 keeps `CloseScene` as the hero. Three directions from 21st.dev were offered (a field of the
+  rules' trades, the money race in 3D, a skyline of NIFTY days); the owner picked the trade field.
+- **Decision:** (1) it is a section, not the hero, and it opens "Built to be trusted."; (2) we draw it ourselves in SVG
+  from a pure projection (`lib/trade-field.ts`), with no 3D library and no 21st code; (3) each rule gets its own tray,
+  spaced so a loss hanging below a tray never reaches the tray in front. On one shared floor most losses hid behind
+  the rule in front, which made the record look better than it is; (4) a column's height is its share of that rule's
+  trades (the rules have 572 to 1,556 each), before costs, and the table under the figure gives every number;
+  (5) the numbers are a generated snapshot (`npm run trade-field`), not a live read, because the landing page is
+  prerendered and does not call the database. A rule with fewer than 30 closed trades is counted but not drawn;
+  (6) motion is one growth as it comes into view and a turn toward the pointer. The growth is a CSS animation
+  (`tf-rise`), because redrawing every shape in React on each frame dropped 7 frames on a 4×-slowed phone; in CSS it
+  drops none. There is no growth with reduce motion or under test, and no turn on touch.
+- **Consequences:** the snapshot ages until someone runs the script again (ROADMAP). When a rule is added or retired,
+  the script's list and `RULE_KEYS` must agree, which a unit test checks.
+
 ### ADR-079 · Attempt limits in the app, browser locks on every response, packages checked against OSV
 **Date** 2026-12-10 · **Status** accepted
 - **Context:** a full security audit (database grants and policies, every route and action, packages, the live site

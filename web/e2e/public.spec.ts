@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { seriousViolations } from "./helpers/axe";
 import { expectNoHorizontalOverflow, test as signedInTest } from "./helpers/fixtures";
+import { TRADE_FIELD } from "../src/lib/trade-field-data";
 
 /** The <html> tag the server sent, straight from the response (before any script has run), and its class list. */
 function serverHtmlTag(html: string) {
@@ -108,6 +109,29 @@ test.describe("public site @mobile", () => {
     await live.getByRole("button", { name: "Play the scene" }).click();
     await expect(moving).not.toHaveAttribute("data-phase", held!, { timeout: 8_000 });
     await ctx.close();
+  });
+
+  test("landing: every closed trade on its rule's tray, the totals from the snapshot, a note on hover and a table (ADR-080)", async ({ page }) => {
+    const n = (v: number) => v.toLocaleString("en-IN");
+    await page.goto("/");
+    const field = page.getByTestId("trade-field");
+    await field.scrollIntoViewIfNeeded();
+    await expect(field).toContainText(`closed ${n(TRADE_FIELD.total)} trades`);
+    await expect(field).toContainText(`${n(TRADE_FIELD.wins)} made money and ${n(TRADE_FIELD.total - TRADE_FIELD.wins)} did not`);
+    await expect(field.getByRole("img")).toHaveAttribute("aria-label", /closed trades by rule and result/);
+    await expect(field.locator(".tf-col")).toHaveCount(TRADE_FIELD.rows.length * (TRADE_FIELD.edges.length + 1));
+
+    // the front tray's last column is drawn on top of everything: its note names the rule and the count
+    const apex = TRADE_FIELD.rows.find((r) => r.key === "strong_trend")!;
+    await field.locator(".tf-win").last().hover();
+    await expect(field.getByText(`${n(apex.counts[8])} of ${n(apex.n)} trades`)).toBeVisible();
+    await expect(field.getByText("made more than 50%")).toBeVisible();
+
+    await field.getByText("See every number as a table").click();
+    await expect(field.getByRole("table").locator("tbody tr")).toHaveCount(TRADE_FIELD.rows.length);
+    await expect(field.getByRole("rowheader", { name: "Apex" })).toBeVisible();
+    await page.setViewportSize({ width: 375, height: 812 });
+    await expectNoHorizontalOverflow(page);
   });
 
   test("the note after deleting an account shows on /?deleted=1 only", async ({ page }) => {
