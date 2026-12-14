@@ -28,6 +28,72 @@ class SettledDay(unittest.TestCase):
         self.assertEqual(last_settled_day(datetime(2026, 10, 1, 19, 0, tzinfo=timezone.utc)), date(2026, 10, 1))
 
 
+class MarketHours(unittest.TestCase):
+    """Runs GitHub starts late, inside market hours, don't fail on SME stocks Yahoo leaves empty then (1-11 Dec 2026)."""
+
+    def test_in_session_on_ist_weekdays_between_pre_open_and_settle(self):
+        utc = lambda *a: datetime(*a, tzinfo=timezone.utc)
+        self.assertTrue(eod.in_session(utc(2026, 12, 11, 4, 44)))     # Fri 10:14 IST: the failed catch-up run
+        self.assertTrue(eod.in_session(utc(2026, 12, 11, 10, 14)))    # 15:44 IST
+        self.assertFalse(eod.in_session(utc(2026, 12, 11, 10, 15)))   # 15:45 IST: settled
+        self.assertFalse(eod.in_session(utc(2026, 12, 11, 3, 23)))    # 08:53 IST: the catch-up on time
+        self.assertFalse(eod.in_session(utc(2026, 12, 12, 4, 44)))    # Saturday
+
+    def test_sme_silence_does_not_count_in_market_hours(self):
+        seg = {"AAKAAR": "sme", "TCS": "equity", "SETFGOLD": "etf"}
+        missing = ["AAKAAR", "TCS", "SETFGOLD"]
+        counted, wait = eod.counted_missing(missing, seg, datetime(2026, 12, 11, 4, 44, tzinfo=timezone.utc))
+        self.assertEqual((counted, wait), (["TCS", "SETFGOLD"], ["AAKAAR"]))
+        counted, wait = eod.counted_missing(missing, seg, datetime(2026, 12, 11, 13, 27, tzinfo=timezone.utc))
+        self.assertEqual((counted, wait), (missing, []))              # after the close every silence counts
+
+    def test_the_11_dec_run_would_have_passed(self):
+        # 602 previously covered symbols empty at 12:48 IST: the 555 SME stocks and 47 others, of 3,628 covered
+        seg = {f"S{i}": "sme" for i in range(555)} | {f"E{i}": "equity" for i in range(47)}
+        counted, wait = eod.counted_missing(list(seg), seg, datetime(2026, 12, 11, 7, 18, tzinfo=timezone.utc))
+        self.assertEqual((len(counted), len(wait)), (47, 555))
+        self.assertLessEqual(len(counted), max(5, 3628 // 50))
+
+
+class UniverseRefresh(unittest.TestCase):
+    class Db:
+        def __init__(self):
+            self.upserts = []
+
+        def get_all(self, path):
+            return []
+
+        def upsert(self, table, rows, on_conflict, ignore=False, batch=1000):
+            self.upserts.append(table)
+
+        def call(self, *a, **k):
+            raise AssertionError("nothing to retire")
+
+    def test_screener_failure_keeps_the_stored_list(self):
+        calls = []
+
+        def boom():
+            calls.append(1)
+            raise TimeoutError("curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received")
+
+        db = self.Db()
+        self.assertFalse(eod.sync_universe(db, fetch_universe=boom, tries=2, pause=0))
+        self.assertEqual((len(calls), db.upserts), (2, []))         # asked twice, nothing written
+
+    def test_second_try_refreshes(self):
+        answers = [TimeoutError("timed out"), []]
+
+        def flaky():
+            a = answers.pop(0)
+            if isinstance(a, Exception):
+                raise a
+            return a
+
+        db = self.Db()
+        self.assertTrue(eod.sync_universe(db, fetch_universe=flaky, tries=2, pause=0))
+        self.assertEqual(db.upserts, ["market_symbols", "news_search_cursor"])
+
+
 class ToCandles(unittest.TestCase):
     def test_valid_rows_rounded_and_partial_bar_dropped(self):
         f = frame([

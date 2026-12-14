@@ -46,6 +46,7 @@ from pathlib import Path
 
 IST = timezone(timedelta(hours=5, minutes=30))
 SESSION_SETTLED = time(15, 45)          # IST; after the 15:30 close + closing auction
+MARKET_OPEN = time(9, 0)                # IST; the pre-open session starts
 CANDLE_UTC = time(10, 0)                # 15:30 IST
 BATCH = 1000                            # candle rows per upsert
 FETCH_CHUNK = 100                       # tickers per Yahoo download
@@ -89,6 +90,23 @@ def last_settled_day(now: datetime) -> date:
     """Latest trading date whose candle is final at `now`."""
     local = now.astimezone(IST)
     return local.date() if local.time() >= SESSION_SETTLED else local.date() - timedelta(days=1)
+
+
+def in_session(now: datetime) -> bool:
+    """A weekday between the 09:00 IST pre-open and the settled close: the market is open (holidays aside)."""
+    local = now.astimezone(IST)
+    return local.weekday() < 5 and MARKET_OPEN <= local.time() < SESSION_SETTLED
+
+
+def counted_missing(missing_old: list[str], segment: dict[str, str | None], now: datetime) -> tuple[list[str], list[str]]:
+    """(previously covered symbols whose silence counts against the run, SME stocks left to the evening run).
+
+    While the market is open Yahoo answers SME stocks' history requests with nothing: every run GitHub started late, in
+    market hours, from 1 to 11 Dec 2026 (5 of 5) got ~600 empty SME stocks and failed; after the close all 555 came
+    back. Those runs still load the main board, so the SME silence is reported, not counted."""
+    wait = [s for s in missing_old if segment.get(s) == "sme"] if in_session(now) else []
+    held = set(wait)
+    return [s for s in missing_old if s not in held], wait
 
 
 def _num(v) -> float | None:
@@ -444,10 +462,25 @@ class Rest:
         return self.call("POST", f"rpc/{fn}", args or {})
 
 
-def sync_universe(db: Rest) -> None:
+def sync_universe(db: Rest, fetch_universe=None, tries: int = 2, pause: float = 10.0) -> bool:
+    """Refresh market_symbols from Yahoo's screener. Optional for a day: when the screener fails (it timed out after
+    30 s with 0 bytes and stopped 6 runs before any price was loaded, 28 Nov - 12 Dec 2026), the stored list is used and
+    the price load goes on. Returns whether the list was refreshed."""
     import universe
 
-    fresh = universe.fetch_universe()
+    fetch_universe = fetch_universe or universe.fetch_universe
+    fresh = None
+    for attempt in range(tries):
+        try:
+            fresh = fetch_universe()
+            break
+        except Exception as e:  # noqa: BLE001 — any Yahoo failure (timeout, rate limit, bad answer)
+            print(f"eod: Yahoo's screener failed ({type(e).__name__})"
+                  + (f"; asking again in {pause:.0f} s" if attempt + 1 < tries else "; using the stored symbol list"))
+            if attempt + 1 < tries:
+                _time.sleep(pause)
+    if fresh is None:
+        return False
     existing = db.get_all("market_symbols?select=symbol,name,sector,segment,history_days,is_active,status_note,mcap_rank"
                           "&exchange=eq.NSE&order=symbol")
     rows, gone = universe.merge(fresh, existing)
@@ -465,6 +498,7 @@ def sync_universe(db: Rest) -> None:
     db.upsert("news_search_cursor", top, "symbol,exchange", ignore=True)
     print(f"universe: {len(fresh)} listed ({listed} equities), {len(rows)} upserted, "
           f"{len(gone)} missing{' → retired' if gone and universe.retire_allowed(listed, active) else ' (kept: screener looked partial)' if gone else ''}")
+    return True
 
 
 # ---------------------------------------------------------------- main
@@ -487,7 +521,7 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("--repair needs --symbols (a full re-fetch of every symbol is a backfill, not a repair)")
     db = Rest(*load_env())
     if args.sync_universe and not args.dry_run:
-        sync_universe(db)
+        sync_universe(db)          # never fatal: the stored list is used when Yahoo's screener fails
 
     meta = {r["symbol"]: r for r in db.symbols()}
     if args.symbols:
@@ -624,8 +658,12 @@ def main(argv: list[str] | None = None) -> int:
         print(f"eod: research notes stopped after {sum(notes)} (the database cron rebuilds them):", e)
     print("eod: notifier", db.rpc("svc_run_eod_notifier"))
     # A handful of suspended / illiquid names always come back empty; flag the run only
-    # when more than 2 % of previously covered symbols are missing.
-    return 1 if len(missing_old) > max(5, len(old) // 50) else 0
+    # when more than 2 % of previously covered symbols are missing (SME stocks don't count in market hours).
+    counted, sme_wait = counted_missing(missing_old, {s: meta[s].get("segment") for s in meta}, now_utc)
+    if sme_wait:
+        print(f"eod: {len(sme_wait)} SME stock(s) returned nothing: Yahoo serves no SME history while the market is open;"
+              " the evening run loads them")
+    return 1 if len(counted) > max(5, len(old) // 50) else 0
 
 
 if __name__ == "__main__":

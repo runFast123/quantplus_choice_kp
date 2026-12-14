@@ -5,6 +5,23 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Fixed — the daily price load stops failing on Yahoo's screener and on SME stocks in market hours (14 Dec 2026)
+The Market EOD job failed 28 of 31 runs from 27 Nov to 12 Dec 2026. Sorted by cause:
+- **Yahoo's screener timed out** (6 runs: 30 s, 0 bytes) during the optional universe refresh, which stopped the run
+  before any price loaded. `sync_universe` now asks twice, then keeps the stored symbol list and the load goes on.
+- **Runs GitHub started in market hours** (5 runs, 10:03–14:54 IST): Yahoo answers SME stocks' history with nothing
+  while the market is open (~600 empty; all 555 came back at 18:57 IST the same day), which crossed the 2 % "missing"
+  line. In market hours SME silence is now reported, not counted (`in_session`, `counted_missing`); the evening run
+  loads them.
+- Left as they are, on purpose: the audit's "a session behind" failure (6 runs between 00:04 and 06:15 IST, when Yahoo
+  had not yet published the day for most large companies; the next run re-fetches ten days) and BAJAJNIV's missing
+  11–27 Nov bars (5 audits, the only failure on 11–12 Dec once prices loaded; the audit finds the days on Yahoo, the
+  daily ten-day window no longer reaches them; a one-off repair is a separate step). TECHM and the price-flag failures
+  of 1–4 Dec were fixed by ADR-077.
+- The on-time trigger (ADR-043) is still off: Vercel has no `GITHUB_DISPATCH_TOKEN` / `GITHUB_REPO`, so every run
+  came from GitHub's own schedule, hours late.
+- Files: `pipelines/eod/eod.py`, `pipelines/eod/test_eod.py` (5 new tests; 101 pipeline tests pass).
+
 ### Landing — every closed trade, in 3D (ADR-080)
 - What: "Built to be trusted." now opens with a 3D field of the rules' closed trades. Each rule has its own tray (Apex
   at the front, Recoil at the back), with nine ranges of result from left to right. Each column is that rule's share of
