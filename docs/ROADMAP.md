@@ -76,6 +76,9 @@ Requirement IDs refer to `docs/BRD.md`.
 - [ ] Run the Playwright e2e suite in CI against a staging Supabase project (needs staging secrets).
 
 ## Known limitations (by design for now)
+- NSE symbol changes are handled by hand (ADR-081): noticed when the audit fails on the new symbol, then moved by a
+  migration calling `private.move_symbol`. Nothing reads NSE's symbol-change list yet, and members' rows under an old
+  symbol are not moved (none existed for MAHSCOOTER → BAJAJNIV).
 - Signal checks (ADR-038) only tag; they never skip a signal. Skipping Low RSI dips waits for two live quarters showing
   the tags separate when each month is counted once. KK dip, SMA trend and 200-day trend have no check; rule settings never change
   automatically (a change needs a pre-registered re-test, PLAYBOOK §S). The Strong trend check's evidence is thin.

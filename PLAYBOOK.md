@@ -140,6 +140,14 @@ delete from private.platform_admins where user_id = '<id>';
   the workflow); new symbols are backfilled on that run. Add an index/ETF in `universe.py` (`INDICES`, `ETFS`).
 - **Retire a symbol on purpose** (demerger, merger): set `is_active = false`, `status_note` and `successors` on its
   `market_symbols` row (see TATAMOTORS in `ref_market_symbols.sql`); the sync leaves rows with a note alone.
+- **A company changes its NSE symbol** (the audit fails with "on Yahoo, missing in DB" on a new symbol's older days, or
+  one company shows twice): confirm it on NSE's bhavcopy (the old symbol's last day; the new symbol's first previous
+  close equals it), check that no member holds the old symbol, then add a migration calling
+  `private.move_symbol('OLD', 'NEW', 'NSE', 'note')` (migration 73, ADR-081) and dry-run it in a rolled-back transaction
+  first. Then refresh the new symbol's analytics (`svc_refresh_market_analytics(800, '{NEW}')`, or wait for the evening
+  load): where both symbols had a one-row figure (quote, 52-week range, RSI, backtest), the new ticker's short-history
+  copy is kept until then. Don't re-fetch the new symbol's history instead: every rule would replay the company's past
+  and count its trades twice.
 - **Corporate actions Yahoo doesn't adjust** (demergers): add `HISTORY_FROM[symbol] = first clean date`; the next run
   prunes older candles/RSI/signals. Delete that symbol's signals + RSI and run `select private.refresh_market_analytics(100000)`
   once to rebuild from clean history. Spot-check with a >18% one-day move query.

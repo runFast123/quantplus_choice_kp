@@ -5,6 +5,23 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Fixed — Maharashtra Scooters is one stock again, under its new symbol BAJAJNIV (ADR-081, 14 Dec 2026)
+The price audit failed every run from 9 Dec on BAJAJNIV's missing November days. BAJAJNIV is not a new listing:
+Maharashtra Scooters changed its NSE symbol to BAJAJNIV (Bajaj Nivesh) on 8 Dec 2026, and Yahoo serves the whole history
+under both tickers, so we held the company twice: MAHSCOOTER with 3.5 years and 40 signals, BAJAJNIV with nine days.
+- Migration 73 adds `private.move_symbol`, which moves a company's market data (prices, repaired bars, signals and
+  their grades, leaders, research, news links) to its new symbol and retires the old one with a note and its successor,
+  as TATAMOTORS was. Run once for MAHSCOOTER → BAJAJNIV.
+- Why not just re-fetch BAJAJNIV's history: every rule would have replayed the company's past from the start and
+  counted its 11 closed trades twice. After the move the rules continue after their last stored signal.
+- No member's holdings, watchlists or alerts named either symbol, so none were touched.
+- Checked: a rolled-back run on the live data moved 856 prices, 40 signals and 742 leader rows, filled all 12 sessions
+  of 11–27 Nov, kept the two Choice-repaired days, and left no market rows under MAHSCOOTER. Applied live 14 Dec; the
+  live tests pass and the audit's 13 BAJAJNIV price failures are gone. Its quote, 52-week range, RSI and backtest are
+  still the copies worked out from its nine days until its analytics run again (the evening load does).
+- Files: `supabase/migrations/20261001000073_symbol_change.sql`, `supabase/tests/40_symbol_change.sql` (13 checks);
+  PLAYBOOK recipe "A company changes its NSE symbol".
+
 ### Fixed — the daily price load stops failing on Yahoo's screener and on SME stocks in market hours (14 Dec 2026)
 The Market EOD job failed 28 of 31 runs from 27 Nov to 12 Dec 2026. Sorted by cause:
 - **Yahoo's screener timed out** (6 runs: 30 s, 0 bytes) during the optional universe refresh, which stopped the run
@@ -15,8 +32,8 @@ The Market EOD job failed 28 of 31 runs from 27 Nov to 12 Dec 2026. Sorted by ca
   loads them.
 - Left as they are, on purpose: the audit's "a session behind" failure (6 runs between 00:04 and 06:15 IST, when Yahoo
   had not yet published the day for most large companies; the next run re-fetches ten days) and BAJAJNIV's missing
-  11–27 Nov bars (5 audits, the only failure on 11–12 Dec once prices loaded; the audit finds the days on Yahoo, the
-  daily ten-day window no longer reaches them; a one-off repair is a separate step). TECHM and the price-flag failures
+  11–27 Nov bars (5 audits, the only failure on 11–12 Dec once prices loaded; the cause was a symbol change, fixed in
+  the entry above). TECHM and the price-flag failures
   of 1–4 Dec were fixed by ADR-077.
 - The on-time trigger (ADR-043) is still off: Vercel has no `GITHUB_DISPATCH_TOKEN` / `GITHUB_REPO`, so every run
   came from GitHub's own schedule, hours late.
