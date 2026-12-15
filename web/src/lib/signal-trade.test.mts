@@ -34,7 +34,7 @@ describe("tradeFor", () => {
     assert.equal(t.exit, exit);
     assert.equal(t.stop, 96);
     assert.equal(t.risk, 4);
-    assert.deepEqual(t.targets, [{ label: "Target 1", price: 103 }, { label: "Target 2", price: 108 }]);
+    assert.deepEqual(t.targets, [{ label: "Pulse 1", price: 103 }, { label: "Pulse 2", price: 108 }]);
   });
 
   test("an exit finds the entry before it; another strategy's exit is ignored", () => {
@@ -48,23 +48,23 @@ describe("tradeFor", () => {
     assert.equal(t.direction, "short");
     assert.equal(t.exit, null);
     assert.equal(t.risk, 8);
-    assert.deepEqual(t.targets.map((x) => x.label), ["Target 1", "Target 2"]);
+    assert.deepEqual(t.targets.map((x) => x.label), ["Pulse 1", "Pulse 2"]);
   });
 
   test("a stop on the wrong side of entry is dropped rather than drawn", () => {
     const bad = m({ ts: "2026-09-01", kind: "buy", action: "buy", strategy: "rsi_reversal", price: 100, stop: 104, target1: 110 });
     const t = tradeFor(bad, [bad])!;
     assert.equal(t.stop, null);
-    assert.deepEqual(t.targets, [{ label: "Target", price: 110 }]);
+    assert.deepEqual(t.targets, [{ label: "Pulse 1", price: 110 }]);
   });
 });
 
 describe("plainLabel", () => {
   test("stored labels lose the R maths", () => {
-    assert.equal(plainLabel("KK T1 (+0.75R) + Time Exit"), "Classic Target 1 + Time Exit");
+    assert.equal(plainLabel("KK T1 (+0.75R) + Time Exit"), "Classic Pulse 1 + Time Exit");
     assert.equal(plainLabel("KK Stop Loss (-1.0R)"), "Classic Stop Loss");
-    assert.equal(plainLabel("KK T1 (+0.75R) + SL Hit"), "Classic Target 1 + Stop");
-    assert.equal(plainLabel("KK Target 2 (+2.0R)"), "Classic Target 2");
+    assert.equal(plainLabel("KK T1 (+0.75R) + SL Hit"), "Classic Pulse 1 + Stop");
+    assert.equal(plainLabel("KK Target 2 (+2.0R)"), "Classic Pulse 2");
     assert.equal(plainLabel("RSI Oversold Bounce"), "RSI Oversold Bounce");
   });
 });

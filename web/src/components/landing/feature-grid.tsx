@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
-import { BellRingingIcon, BinocularsIcon, FlaskIcon, HourglassMediumIcon, LightningIcon, ShieldCheckIcon } from "@phosphor-icons/react/ssr";
+import { BinocularsIcon, FlaskIcon, HourglassMediumIcon, LightningIcon, ListChecksIcon, ShieldCheckIcon } from "@phosphor-icons/react/ssr";
 import { Tilt } from "@/components/marketing/tilt";
 import "./landing.css";
 
@@ -21,15 +21,15 @@ const CARDS: { title: string; line: string; icon: ReactNode; ui: ReactNode; wide
             <span>
               <span className="font-medium">{s}</span> <span className="text-muted-foreground">· {r}</span>
             </span>
-            <span className="rounded bg-gain-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-gain">▲ BUY</span>
+            <span className="rounded bg-gain-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-gain">▲ Bullish</span>
           </li>
         ))}
       </ul>
     ),
   },
   {
-    title: "A way out with every buy",
-    line: "A safety stop and an exit, set before you start.",
+    title: "A way out with every signal",
+    line: "A safety stop and a planned close, set before you start.",
     icon: <ShieldCheckIcon size={18} aria-hidden />,
     ui: (
       <dl className="grid grid-cols-2 gap-2 text-[12px]">
@@ -58,17 +58,18 @@ const CARDS: { title: string; line: string; icon: ReactNode; ui: ReactNode; wide
     ),
   },
   {
-    title: "Price alerts",
-    line: "Checked after every close, even with the app shut.",
-    icon: <BellRingingIcon size={18} aria-hidden />,
+    title: "Trade logs",
+    line: "Every trade a rule took on a stock, losses included.",
+    icon: <ListChecksIcon size={18} aria-hidden />,
     ui: (
-      <div className="fg-rise flex items-center gap-3 rounded-md border border-border bg-background/60 p-3 text-[12px]">
-        <BellRingingIcon size={18} className="shrink-0 text-coral-ink" aria-hidden />
-        <span>
-          <span className="font-medium">Example A crossed ₹1,450</span>
-          <span className="block text-muted-foreground">today, after the close</span>
-        </span>
-      </div>
+      <ul className="flex flex-col divide-y divide-border rounded-md border border-border bg-background/60 text-[12px]">
+        {([["Example A", 1], ["Example B", -1]] as const).map(([s, sign], i) => (
+          <li key={s} className="fg-rise flex items-center justify-between px-3 py-2" style={{ animationDelay: `${i * 60}ms` } as CSSProperties}>
+            <span>{s}</span>
+            <span className={sign > 0 ? "text-gain" : "text-loss"}>{sign > 0 ? "▲ Closed up" : "▼ Closed down"}</span>
+          </li>
+        ))}
+      </ul>
     ),
   },
   {

@@ -2,51 +2,39 @@ import { chooseRule, expectRule } from "./helpers/chart";
 import { expect, test } from "./helpers/fixtures";
 
 test.describe("Strategy-Isolated Signals Chart & KK Breakout Plan", () => {
-  test("PriceChart provides dedicated strategy isolator preventing multi-plan confusion", async ({ proPage }) => {
+  test("the chart opens with no signals; a rule chosen there and in the Trade logs is the same rule (ADR-082)", async ({ proPage }) => {
     await proPage.goto("/app/markets/TCS");
     await proPage.waitForLoadState("networkidle");
 
-    // 1. The Signals menu lists every rule, "All rules" and "No signals"
+    // 1. The Signals menu: None first (and chosen), the seven rules, then All rules
     await proPage.getByTestId("chart-signals-menu").click();
     const strategyGroup = proPage.getByRole("radiogroup", { name: "Signals to show" });
-    for (const name of [/^All rules/, /^Springboard/, /^Vanguard/, /^Recoil/, /^Apex/, /^Bedrock/, /^Phoenix/, /^Voyager/, /^No signals/]) {
+    for (const name of [/^None/, /^Apex/, /^Vanguard/, /^Bedrock/, /^Phoenix/, /^Voyager/, /^Recoil/, /^Springboard/, /^All rules/]) {
       await expect(strategyGroup.getByRole("radio", { name })).toBeVisible();
     }
-    await expect(strategyGroup.getByRole("radio", { name: /^All rules/ })).toHaveAttribute("aria-checked", "true");
+    await expect(strategyGroup.getByRole("radio").first()).toHaveAccessibleName(/^None/);
+    await expect(strategyGroup.getByRole("radio", { name: /^None/ })).toHaveAttribute("aria-checked", "true");
     await proPage.keyboard.press("Escape");
     await expect(strategyGroup).toHaveCount(0);
     await expect(proPage.getByTestId("chart-signals-menu")).toBeFocused();
 
-    // 2. Select Springboard (the KK dip rule and the old KK breakout trades)
+    // 2. Springboard on the chart: the Trade logs show Springboard too
     await chooseRule(proPage, /^Springboard/);
     await expectRule(proPage, "Springboard");
+    await proPage.getByRole("tab", { name: "Trade logs" }).click();
+    const logRules = proPage.getByTestId("trade-logs").getByRole("radiogroup", { name: "Rule" });
+    await expect(logRules.getByRole("radio", { name: /^Springboard/ })).toHaveAttribute("aria-checked", "true");
+    await expect(proPage.getByTestId("trade-logs")).not.toContainText("KK"); // members never see the technique's name (ADR-067)
 
-    // Signals Timeline ribbon specifically
-    const timeline = proPage.getByTestId("signals-timeline");
-    await expect(timeline).toBeVisible();
+    // 3. Bedrock in the Trade logs: the chart shows Bedrock
+    await logRules.getByRole("radio", { name: /^Bedrock/ }).click();
+    await expectRule(proPage, "Bedrock");
 
-    const chips = timeline.locator("button");
-    const chipCount = await chips.count();
-    expect(chipCount).toBeGreaterThan(0);
-
-    const firstChip = chips.first();
-    await expect(firstChip).toBeVisible();
-    await expect(firstChip).toHaveAttribute("title", /\S/); // each chip explains itself
-    await expect(firstChip).not.toContainText("KK"); // members never see the technique's name (ADR-067)
-
-    // Click the chip to focus candle and select it
-    await firstChip.click();
-    await expect(firstChip).toHaveClass(/ring-1/);
-
-    // 3. "No signals" leaves the price alone
-    await chooseRule(proPage, /^No signals/);
-    await expectRule(proPage, "No signals");
-    await expect(timeline).not.toBeVisible();
-
-    // 4. Back to all rules
+    // 4. None leaves the price alone; All rules shows every rule
+    await chooseRule(proPage, /^None/);
+    await expectRule(proPage, "None");
     await chooseRule(proPage, /^All rules/);
     await expectRule(proPage, "All rules");
-    await expect(timeline).toBeVisible();
   });
 
   test("choosing Bedrock shows only that rule", async ({ proPage }) => {
@@ -58,12 +46,20 @@ test.describe("Strategy-Isolated Signals Chart & KK Breakout Plan", () => {
     await expect(proPage.getByRole("radio", { name: /^Bedrock/ })).toHaveAttribute("aria-checked", "true");
   });
 
-  test("the history tab shows how each rule in use has done on this stock", async ({ proPage }, info) => {
-    await proPage.goto("/app/markets/TCS#history");
-    const view = (info.project.name === "mobile" ? proPage.getByTestId("rules-on-stock-cards") : proPage.getByTestId("rules-on-stock"));
-    await expect(view).toBeVisible();
-    await expect(view).toContainText("Bedrock");
-    await expect(view).toContainText("Springboard");
+  test("the Trade logs list every rule in use, with bullish and bearish signals and how high the price went", async ({ proPage }, info) => {
+    await proPage.goto("/app/markets/TCS#trades");
+    const logs = proPage.getByTestId("trade-logs");
+    await expect(logs).toBeVisible();
+    const rules = logs.getByRole("radiogroup", { name: "Rule" });
+    for (const name of ["Apex", "Vanguard", "Bedrock", "Phoenix", "Voyager", "Recoil", "Springboard"]) {
+      await expect(rules.getByRole("radio", { name: new RegExp(`^${name}`) })).toBeAttached();
+    }
+    const view = info.project.name === "mobile" ? logs.getByTestId("trade-log-cards") : logs.getByTestId("trade-log-table");
+    if (await view.count()) {
+      await expect(view).toContainText(/Bullish/);
+      await expect(view).not.toContainText(/\b(BUY|SELL|Buy|Sell|Target)\b/);
+    }
+    await expect(logs).not.toContainText(/\btarget/i);
   });
 
   test("BacktestLab validates mathematical accuracy of KK Breakout calculations & milestones", async ({ proPage }) => {

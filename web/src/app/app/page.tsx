@@ -18,6 +18,7 @@ import { MarketBreadthCard } from "@/components/market/market-breadth-card";
 import { FirstRun, type FirstRunStep } from "@/components/onboarding/first-run";
 import { throwIfFailed } from "@/lib/errors";
 import { RULE_KEYS } from "@/lib/rules";
+import { BEARISH, BULLISH } from "@/lib/signal-words";
 
 export const metadata: Metadata = { title: "Overview" };
 
@@ -32,15 +33,14 @@ export default async function OverviewPage() {
 
   const since = isoDaysAgo(14);
   // One round trip: the consent check runs with the first queries (it only decides a redirect).
-  const [consentsRes, itemsRes, holdingsRes, breadth, alertsRes, pushRes] = await Promise.all([
+  const [consentsRes, itemsRes, holdingsRes, breadth, pushRes] = await Promise.all([
     db.from("user_consents").select("purpose").eq("purpose", "terms").is("withdrawn_at", null).limit(1),
     db.from("watchlist_items").select("id, watchlist_id, symbol, exchange, added_at").order("added_at"),
     can(s, "portfolio") ? db.from("holdings").select("*") : Promise.resolve({ data: [] as Holding[] }),
     getBreadth(db),
-    db.from("price_alerts").select("id", { count: "exact", head: true }),
     db.from("push_subscriptions").select("id", { count: "exact", head: true }),
   ]);
-  throwIfFailed(consentsRes, itemsRes, holdingsRes, alertsRes, pushRes); // a failed read shows the error screen, never "none"
+  throwIfFailed(consentsRes, itemsRes, holdingsRes, pushRes); // a failed read shows the error screen, never "none"
   if (!consentsRes.data?.length) redirect("/app/welcome");
 
   const items = (itemsRes.data ?? []) as WatchlistItem[];
@@ -73,13 +73,10 @@ export default async function OverviewPage() {
       href: "/app/markets",
       done: radarSymbols.length >= 3,
     },
-    ...(can(s, "alerts")
-      ? [{ key: "alert", label: "Set a price alert", detail: "Checked after every close", href: "/app/alerts", done: (alertsRes.count ?? 0) > 0 }]
-      : []),
     {
       key: "push",
       label: "Turn on browser notifications",
-      detail: "Get alerts without opening the app",
+      detail: "Hear about new signals without opening the app",
       href: "/app/settings?tab=notifications",
       done: (pushRes.count ?? 0) > 0,
     },
@@ -89,25 +86,7 @@ export default async function OverviewPage() {
   const expiringIn = ent ? daysUntil(ent.current_period_end) : null;
   const session = nseSession();
   const used = ent?.watchlist_symbols_used ?? radarSymbols.length;
-  const counted = breadth.up + breadth.down;
   const portfolioShown = can(s, "portfolio") && holdings.length > 0;
-  const buys = signals.filter((sg) => sg.signal_type === "buy").length;
-
-  // The day in one sentence: your signals first, then the market (ADR-075).
-  const yourLine = !tracked.length
-    ? "Add a few stocks to your radar and their signals will show up here."
-    : signals.length
-      ? `${signals.length} signal${signals.length === 1 ? "" : "s"} on your stocks in the last 14 days (${buys} buy${buys === 1 ? "" : "s"}, ${signals.length - buys} exit${signals.length - buys === 1 ? "" : "s"}).`
-      : "No new signals on your stocks in the last 14 days.";
-  const marketLine =
-    counted > 0
-      ? breadth.up / counted >= 0.58
-        ? `More NSE stocks rose than fell${asOf ? ` on ${date(asOf)}` : ""}.`
-        : breadth.down / counted >= 0.58
-          ? `More NSE stocks fell than rose${asOf ? ` on ${date(asOf)}` : ""}.`
-          : `About as many NSE stocks rose as fell${asOf ? ` on ${date(asOf)}` : ""}.`
-      : "";
-
   return (
     <div className="flex flex-col gap-6">
       <header className="grid gap-6 border-b border-border pb-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end">
@@ -119,9 +98,6 @@ export default async function OverviewPage() {
           <h1 className="display mt-2 text-[34px] leading-[1.08] md:text-[44px]">
             {greeting()}, <em>{displayName(s).split(" ")[0]}</em>.
           </h1>
-          <p data-testid="day-line" className="mt-3 max-w-[44rem] text-[15px] leading-6 text-foreground/80">
-            {yourLine} {marketLine}
-          </p>
         </div>
         {ent && expiringIn != null && expiringIn <= 14 ? (
           <div className="panel flex items-center gap-4 border-coral/50 p-4">
@@ -199,7 +175,7 @@ export default async function OverviewPage() {
         </Panel>
 
         <div className="flex min-w-0 flex-col gap-6">
-          <Panel title="Your signals" meta="Last 14 days" info="Buy and exit signals on stocks on your radar or in your portfolio, from the last 14 days." bodyClassName="p-0">
+          <Panel title="Your signals" meta="Last 14 days" info="Bullish and bearish signals on stocks on your radar or in your portfolio, from the last 14 days. Research, not advice." bodyClassName="p-0">
             {signals.length === 0 ? (
               <p className="px-4 py-6 text-[13px] text-muted-foreground">
                 {tracked.length ? "No signals on your stocks in the last 14 days." : "Signals on your stocks will show here."}
@@ -208,8 +184,8 @@ export default async function OverviewPage() {
               <ol>
                 {signals.map((sg) => (
                   <li key={sg.id} className="flex items-start gap-3 border-b border-border/70 px-4 py-3 last:border-0">
-                    <Badge tone={sg.signal_type === "buy" ? "gain" : "loss"} className="mt-0.5 w-14 justify-center">
-                      {sg.signal_type === "buy" ? "▲ Buy" : "▼ Exit"}
+                    <Badge tone={sg.signal_type === "buy" ? "gain" : "loss"} className="mt-0.5 w-[5.25rem] justify-center">
+                      {sg.signal_type === "buy" ? `▲ ${BULLISH}` : `▼ ${BEARISH}`}
                     </Badge>
                     <div className="min-w-0 flex-1">
                       <Link prefetch={false} href={`/app/markets/${encodeURIComponent(sg.symbol)}`} className="num text-[13px] font-medium hover:underline">

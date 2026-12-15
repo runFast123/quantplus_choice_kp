@@ -21,7 +21,8 @@ test("overview: the day in a sentence, one row per radar stock, the market in wo
   await page.getByLabel("Password").fill(u.password);
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL("**/app");
-  await expect(page.getByTestId("day-line")).toContainText("Add a few stocks to your radar");
+  // The greeting stands alone (ADR-082): no summary line under it.
+  await expect(page.getByTestId("day-line")).toHaveCount(0);
   await page.goto("/app/watchlist");
   for (const sym of ["TCS", "INFY"]) {
     await page.getByLabel("Symbol", { exact: true }).fill(sym);
@@ -33,7 +34,6 @@ test("overview: the day in a sentence, one row per radar stock, the market in wo
   }
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/app");
-  await expect(page.getByTestId("day-line")).toContainText(/signals? on your stocks in the last 14 days/);
   const rows = page.getByTestId("radar-list").locator(":scope > li");
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText("TCS");
@@ -147,23 +147,12 @@ test("portfolio: Basic is gated; Pro records buys and a sale, sees the gain, cor
   await expect(positions.locator("tr", { hasText: "INFY" })).toHaveCount(0);
 });
 
-test("alerts: rejects a level already crossed, accepts a valid one, deletes it", async ({ proPage }) => {
+test("alerts are hidden: no menu entry, and an old link lands on the Overview (ADR-082)", async ({ proPage }) => {
   await proPage.goto("/app/alerts");
-  await proPage.getByLabel("Symbol", { exact: true }).fill("TCS");
-  await proPage.getByLabel("When price is").selectOption("above");
-  await proPage.getByLabel("Price (₹)").fill("1");
-  await proPage.getByRole("button", { name: "Set alert" }).click();
-  await expect(proPage.locator("main").getByRole("alert")).toContainText("already above");
-  // What the user typed survives the error (React resets forms after every action).
-  await expect(proPage.getByLabel("Symbol", { exact: true })).toHaveValue("TCS");
-  await proPage.getByLabel("Price (₹)").fill("999999");
-  await proPage.getByRole("button", { name: "Set alert" }).click();
-  await expect(proPage.locator("main").getByRole("status")).toContainText("Alert set");
-  const row = proPage.locator("tbody tr", { hasText: "TCS" });
-  await expect(row).toContainText("Armed");
-  await row.getByRole("button", { name: "Delete TCS alert" }).click();
-  await row.getByRole("button", { name: /Delete: Delete TCS alert/ }).click();
-  await expect(proPage.locator("tbody tr", { hasText: "TCS" })).toHaveCount(0);
+  await proPage.waitForURL(/\/app$/);
+  await expect(proPage.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Alerts" })).toHaveCount(0);
+  await proPage.goto("/app/markets/TCS");
+  await expect(proPage.getByRole("button", { name: "Set alert" })).toHaveCount(0);
 });
 
 test("settings: export downloads only my own data", async ({ proPage }) => {

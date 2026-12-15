@@ -31,6 +31,15 @@ export interface Valuation {
 }
 export type Strength = "strong" | "fair" | "weak";
 
+/**
+ * A P/E above 0 but under this means the price is less than three years of last year's profit. That happens when a
+ * one-off gain (a debt write-back, an asset or stake sale) carried the year, when the company is in trouble, or when
+ * Yahoo's yearly figures are off (ADR-083 fixed the currency and demerger cases it found). Pulse Value assumes steady
+ * profits, so these companies are left out of the value list and their value check carries a note (ADR-082).
+ */
+export const LOW_PE = 3;
+export const peTooLow = (pe: number | string | null | undefined) => pe != null && Number(pe) > 0 && Number(pe) < LOW_PE;
+
 export interface FinancialYear {
   fiscal_year_end: string;
   revenue: number | null;

@@ -36,24 +36,24 @@ export function isWinningExit(m: RawChartMarker): boolean {
 
 // How a KK trade ended, from payload.result.
 export const KK_RESULTS: Record<string, string> = {
-  TARGET_2_HIT: "Target 2 was reached.",
-  TARGET_1_HIT_TIME_EXIT: "Target 1 was reached, then the 5-session time limit closed the rest.",
-  SL_HIT_AFTER_TARGET_1: "Target 1 was reached, then the stop closed the rest.",
+  TARGET_2_HIT: "Pulse 2 was reached.",
+  TARGET_1_HIT_TIME_EXIT: "Pulse 1 was reached, then the 5-session time limit closed the rest.",
+  SL_HIT_AFTER_TARGET_1: "Pulse 1 was reached, then the stop closed the rest.",
   SL_HIT: "The stop was hit.",
-  TIME_EXIT: "Neither target nor stop was hit within 5 sessions.",
+  TIME_EXIT: "Neither a Pulse level nor the stop was hit within 5 sessions.",
 };
 
 // How a Strong trend trade ended, from payload.result (migration 33).
 export const STRONG_TREND_RESULTS: Record<string, string> = {
   STOP_HIT: "The price fell to the safety stop.",
   REVIEW_60: "60 trading sessions passed: time to review.",
-  ST_RED: "The trend turned down: sold at the next open.",
+  ST_RED: "The trend turned down: closed at the next open.",
 };
 
 // How a dip trade ended (RSI dip / KK dip, migration 35).
 export const DIP_RESULTS: Record<string, string> = {
-  BOUNCE: "It bounced: sold at the close.",
-  TIME_10: "No bounce within 10 sessions: sold at the close.",
+  BOUNCE: "It bounced: closed at that day's close.",
+  TIME_10: "No bounce within 10 sessions: closed at that day's close.",
   STOP_HIT: "The price fell to the safety stop.",
 };
 
@@ -77,11 +77,11 @@ export function ruleSentence(strategy: string, action: SignalAction, resultType?
     }
     case "rsi_dip":
       return action === "buy"
-        ? "Recoil: a sharp, short pullback in a rising stock, bought only if it dipped a little further the next day."
+        ? "Recoil: a sharp, short pullback in a rising stock, entered only if it dipped a little further the next day."
         : `The Recoil trade closed. ${DIP_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "kk_dip":
       return action === "buy"
-        ? "Springboard: a deeper pullback in a rising stock, bought only if it dipped a little further the next day."
+        ? "Springboard: a deeper pullback in a rising stock, entered only if it dipped a little further the next day."
         : `The Springboard trade closed. ${DIP_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "sma_trend":
       return action === "buy"
@@ -97,7 +97,7 @@ export function ruleSentence(strategy: string, action: SignalAction, resultType?
         : `The Phoenix trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "supertrend_breakout":
       return action === "buy"
-        ? "Voyager: a fresh trend started in a rising market; bought at the next open. No safety stop."
+        ? "Voyager: a fresh trend started in a rising market; entered at the next open. No safety stop."
         : `The Voyager trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "strong_trend":
       return action === "buy"
@@ -128,7 +128,7 @@ export interface TradeView {
   stop: number | null;
   /** 1R: distance from entry to stop. */
   risk: number | null;
-  /** Targets on the reward side, nearest first, labelled in R when the risk is known. */
+  /** Levels on the reward side, nearest first ("Pulse 1", "Pulse 2": ADR-082, never "targets"). */
   targets: { label: string; price: number }[];
 }
 
@@ -168,20 +168,20 @@ export function tradeFor(selected: RawChartMarker, markers: RawChartMarker[]): T
   const raw = [entry.target1, entry.target2].filter((p): p is number => sideOk(p, false));
   const targets = [...new Set(raw)]
     .sort((a, b) => Math.abs(a - entryPrice) - Math.abs(b - entryPrice))
-    .map((p, i, all) => ({ label: all.length > 1 ? `Target ${i + 1}` : "Target", price: p }));
+    .map((p, i, all) => ({ label: all.length > 1 ? `Pulse ${i + 1}` : "Pulse 1", price: p }));
 
   return { direction, entry, exit, entryPrice, stop, risk, targets };
 }
 
 /**
  * A stored label without the plan's R maths: older KK rows say "KK T1 (+0.75R) + Time Exit" or "KK Stop Loss (-1.0R)";
- * members see "KK Target 1 + Time Exit" and "KK Stop Loss".
+ * members see "Classic Pulse 1 + Time Exit" and "Classic Stop Loss" (ADR-082: Pulse levels, never "targets").
  */
 export function plainLabel(label: string): string {
   return label
     .replace(/^KK (20d )?/, "Classic ")
     .replace(/\s*\([+\-−]?\d+(?:\.\d+)?R\)/g, "")
-    .replace(/(^|\s)T([123])(?=\s|$)/g, "$1Target $2")
+    .replace(/(^|\s)(?:T|Target )([123])(?=\s|$)/g, "$1Pulse $2")
     .replace(/(^|\s)SL Hit(?=\s|$)/g, "$1Stop")
     .replace(/\s{2,}/g, " ")
     .trim();

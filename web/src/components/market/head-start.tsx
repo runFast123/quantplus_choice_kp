@@ -42,8 +42,8 @@ export function HeadStart({ lastPrice, low, high }: { lastPrice: number | null; 
           ₹10 lakh, followed the same way
           <InfoTip label="How this was tested" className="-my-1">
             The same ₹10 lakh in 10 equal slots, each year&apos;s 300 most traded NSE stocks, after 0.5% costs a round trip. Our
-            trend signals are the five trend rules together; the others are the plain indicators chart sites show, bought and
-            sold the textbook way. Worst falls: ours −24.5% and −23.6%; Nifty 50 −38.4% and −15.8%. Past results, not a forecast
+            trend signals are the five trend rules together; the others are the plain indicators chart sites show, entered and
+            closed the textbook way. Worst falls: ours −24.5% and −23.6%; Nifty 50 −38.4% and −15.8%. Past results, not a forecast
             or advice.
           </InfoTip>
         </p>

@@ -59,7 +59,7 @@ test("Bedrock: same plan as the trend rules, its own sentence, and tested agains
   const { MA200_TREND_TESTED: t } = await import("./strong-trend");
   const { strategyLabel, signalDisplayName } = await import("./format");
   assert.equal(strategyLabel.ma200_trend, "Bedrock");
-  assert.equal(signalDisplayName("ma200_trend", "exit"), "Bedrock exit");
+  assert.equal(signalDisplayName("ma200_trend", "exit"), "Bedrock bearish");
   assert.match(ruleSentence("ma200_trend", "buy"), /^Bedrock: /);
   assert.match(ruleSentence("ma200_trend", "exit", "STOP_HIT"), /safety stop/);
   assert.equal(defaultHorizon("ma200_trend"), 20);

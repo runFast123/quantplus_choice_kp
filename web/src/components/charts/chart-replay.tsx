@@ -43,7 +43,8 @@ import {
 } from "@/lib/chart-replay";
 import { date, price as fmtPrice, rupees } from "@/lib/format";
 import { ruleTag } from "@/lib/rules";
-import { isWinningExit, signalAction } from "@/lib/signal-trade";
+import { signalAction } from "@/lib/signal-trade";
+import { BEARISH, BULLISH } from "@/lib/signal-words";
 import type { RawChartMarker } from "@/lib/trade-plan";
 import type { Candle } from "@/lib/types";
 
@@ -166,8 +167,8 @@ export function ChartReplay({
           time: toTime(candles[markerBar.get(m) ?? 0].ts),
           position: up ? "belowBar" : "aboveBar",
           shape: up ? "arrowUp" : "arrowDown",
-          color: up || isWinningExit(m) ? gain : loss,
-          text: words ? `${ruleTag(m.strategy)} ${up ? "BUY" : "EXIT"}` : undefined,
+          color: up ? gain : loss,
+          text: words ? `${ruleTag(m.strategy)} ${up ? BULLISH : BEARISH}` : undefined,
           size: 1.2,
         };
       });

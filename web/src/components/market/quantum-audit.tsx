@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import clsx from "clsx";
+import { PULSE_LEVELS } from "@/lib/signal-words";
 import { CaretDownIcon } from "@phosphor-icons/react";
 import { Delta } from "@/components/ui/data";
 import { price } from "@/lib/format";
@@ -206,7 +207,7 @@ export function QuantumAudit({ stocks, defaultSource = "all" }: QuantumAuditProp
                     onClick={() => setExpandedSymbol(isExpanded ? null : item.symbol)}
                     className="flex w-full items-center justify-between rounded-md px-2 py-1 text-[12px] font-medium text-muted-foreground hover:bg-foreground/[0.03] hover:text-foreground"
                   >
-                    <span>{isExpanded ? "Hide stop and targets" : "Show stop and targets"}</span>
+                    <span>{isExpanded ? "Hide stop and Pulse levels" : "Show stop and Pulse levels"}</span>
                     <CaretDownIcon size={13} aria-hidden className={clsx("transition-transform duration-150", isExpanded && "rotate-180")} />
                   </button>
 
@@ -220,9 +221,9 @@ export function QuantumAudit({ stocks, defaultSource = "all" }: QuantumAuditProp
                         </li>
                         {(
                           [
-                            ["Target 1", item.plan.t1, 0.75],
-                            ["Target 2", item.plan.t2, 2],
-                            ["Target 3", item.plan.t3, 3],
+                            [PULSE_LEVELS[0], item.plan.t1, 0.75],
+                            [PULSE_LEVELS[1], item.plan.t2, 2],
+                            [PULSE_LEVELS[2], item.plan.t3, 3],
                           ] as const
                         ).map(([label, p, m]) => (
                           <li key={label}>
@@ -234,7 +235,7 @@ export function QuantumAudit({ stocks, defaultSource = "all" }: QuantumAuditProp
                       </ul>
                       <p className="text-[11px] text-muted-foreground">
                         Worked out from {held ? "your buy price" : "the last close"}: the stop sits ₹{price(item.plan.riskPerShare)} a share below it, and the
-                        targets are ¾, 2 and 3 times that distance above it.
+                        Pulse levels are ¾, 2 and 3 times that distance above it.
                       </p>
                       {item.lastPrice <= item.plan.stop ? (
                         <p className="text-[11.5px] font-medium text-loss">▼ The price is already below this stop.</p>

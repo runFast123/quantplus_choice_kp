@@ -33,7 +33,7 @@ describe("toExtensionSignal", () => {
       strategy: "sma_20_50_cross", signal_type: "buy", generated_at: at,
       payload: { close: 292.45, stop: 271.98, target: 327.54 },
     });
-    assert.deepEqual([buy.kind, buy.label, buy.price, buy.stop], ["buy", "Classic crossover buy", 292.45, 271.98]);
+    assert.deepEqual([buy.kind, buy.label, buy.price, buy.stop], ["buy", "Classic crossover bullish", 292.45, 271.98]);
 
     const exit = toExtensionSignal({
       strategy: "rsi_reversal", signal_type: "exit", generated_at: at,
@@ -67,7 +67,7 @@ describe("describeSignal", () => {
       strategy: "kk_breakout", signal_type: "exit", generated_at: at,
       payload: { action: "cover", result: "TARGET_1_HIT_TIME_EXIT" },
     });
-    assert.equal(text, "The classic breakout short trade closed. Target 1 was reached, then the 5-session time limit closed the rest.");
+    assert.equal(text, "The classic breakout short trade closed. Pulse 1 was reached, then the 5-session time limit closed the rest.");
   });
 });
 

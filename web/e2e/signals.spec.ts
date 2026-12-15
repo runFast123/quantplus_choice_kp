@@ -16,8 +16,8 @@ test.describe("signals @mobile", () => {
     await expect(bubble).toHaveCount(0);
     const tabs = proPage.getByRole("tablist", { name: "Signals" });
     await expect(tabs.getByRole("tab", { name: "Today" })).toHaveAttribute("aria-selected", "true");
-    await expect(proPage.getByRole("heading", { name: "Fresh buys" })).toBeVisible();
-    await expect(proPage.getByRole("heading", { name: "Dip-buy levels" })).toBeVisible();
+    await expect(proPage.getByRole("heading", { name: "Fresh bullish signals" })).toBeVisible();
+    await expect(proPage.getByRole("heading", { name: "Dip entry levels" })).toBeVisible();
     await proPage.screenshot({ path: info.outputPath("signals.png"), fullPage: true });
 
     await tabs.getByRole("tab", { name: "Rules", exact: true }).click();

@@ -78,7 +78,7 @@ export function PushControls() {
   return (
     <div className="flex max-w-xl flex-col gap-4" data-testid="push-controls" data-status={status}>
       <p className="text-[13px] leading-6 text-muted-foreground">
-        Get price alerts, exit signals on stocks you hold, research stance changes and plan reminders as browser notifications.
+        Get bearish signals on stocks you hold, research stance changes and plan reminders as browser notifications.
         They arrive after each market close, with the same text as the bell in the app.
       </p>
       {status === "unsupported" ? (

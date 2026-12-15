@@ -11,7 +11,7 @@ export function GlanceStrip({ children }: { children: ReactNode }) {
     <section
       aria-label="At a glance"
       data-testid="at-a-glance"
-      className="panel grid grid-cols-1 divide-y divide-border xl:grid-cols-5 xl:divide-x xl:divide-y-0"
+      className="panel grid grid-cols-1 divide-y divide-border xl:grid-cols-4 xl:divide-x xl:divide-y-0"
     >
       {children}
     </section>
@@ -150,23 +150,6 @@ export function RsiTrack({ rsi }: { rsi: number }) {
       <figcaption className="num relative h-3.5 text-[10.5px] text-muted-foreground" aria-hidden>
         <span className="absolute left-[30%] -translate-x-1/2">30</span>
         <span className="absolute left-[70%] -translate-x-1/2">70</span>
-      </figcaption>
-    </Track>
-  );
-}
-
-/** Where the price sits in its 52-week range, with the low and high under the ends. */
-export function YearRange({ low, high, value, money }: { low: number; high: number; value: number; money: (n: number) => string }) {
-  const pos = ((value - low) / (high - low)) * 100;
-  return (
-    <Track
-      pos={pos}
-      label={`${Math.round(pos)}% of its 52-week range`}
-      shade={<span className="absolute inset-y-0 left-0 rounded-full bg-foreground/[0.14]" style={{ width: `${Math.min(100, Math.max(0, pos))}%` }} aria-hidden />}
-    >
-      <figcaption className="num flex justify-between text-[10.5px] text-muted-foreground">
-        <span>₹{money(low)}</span>
-        <span>₹{money(high)}</span>
       </figcaption>
     </Track>
   );

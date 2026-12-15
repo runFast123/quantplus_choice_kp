@@ -1,63 +1,90 @@
+import type { Page } from "@playwright/test";
 import { chooseRule } from "./helpers/chart";
 import { expect, test } from "./helpers/fixtures";
 
 /**
- * Chart phase 2: selecting a signal shows its round trip (risk and reward zones, entry/stop/target
- * lines), every signal explains itself in plain words, and signals newer than the last visit are
- * marked once. Screenshots land in test-results/ for a visual check.
+ * The chart's trade view (ADR-082): a trade opened from the Trade logs ("See on chart") draws its risk and reward,
+ * explains the rule in plain words and shows "What usually happens next?". Signals newer than the last visit ring
+ * once a rule is chosen. Screenshots land in test-results/ for a visual check.
  */
+
+/**
+ * Open the Trade logs and, rule by rule, open the newest closed trade that made money on the chart (desktop table).
+ * A closed winner always draws both zones: risk down to the stop, reward up to where it closed. Voyager is skipped:
+ * it has no safety stop, so there is nothing to replay.
+ */
+async function openWinningTrade(page: Page) {
+  await page.getByRole("tab", { name: "Trade logs" }).click();
+  const logs = page.getByTestId("trade-logs");
+  const rules = logs.getByRole("radiogroup", { name: "Rule" }).getByRole("radio");
+  const n = await rules.count();
+  for (let i = 0; i < n; i++) {
+    const r = rules.nth(i);
+    if (/^Voyager/.test(((await r.textContent()) ?? "").trim())) continue;
+    await r.click();
+    await expect(r).toHaveAttribute("aria-checked", "true");
+    const won = logs
+      .getByTestId("trade-log-table")
+      .locator("tbody tr")
+      .filter({ hasNotText: "Still open" })
+      .filter({ has: page.locator("td:nth-child(3)", { hasText: "▲" }) });
+    if (await won.count()) {
+      await won.first().getByRole("button", { name: /trade on the chart/ }).click();
+      return;
+    }
+  }
+  throw new Error("No rule has a closed trade that made money on this stock");
+}
+
 test.describe("price chart trade view @chart", () => {
-  test("no rule's code is offered to copy", async ({ proPage }) => {
+  test("the chart opens clean, and no rule's code is offered to copy", async ({ proPage }) => {
     await proPage.goto("/app/markets/TCS");
     await proPage.waitForLoadState("networkidle");
-    await expect(proPage.getByTestId("chart-signals-menu")).toBeVisible();
+    await expect(proPage.getByTestId("chart-signals-menu")).toContainText("Signals: None");
     await expect(proPage.getByTestId("copy-pine")).toHaveCount(0);
+    await expect(proPage.getByText(/TradingView Pro|TradingView Web|Signals Chart/)).toHaveCount(0);
   });
 
-  test("a selected entry draws its risk and reward, and explains the rule", async ({ proPage }, info) => {
+  test("a trade opened from the Trade logs draws its risk and reward, and explains the rule", async ({ proPage }, info) => {
     await proPage.goto("/app/markets/TCS");
     await proPage.waitForLoadState("networkidle");
-    await chooseRule(proPage, /^Springboard/);
-
-    const timeline = proPage.getByTestId("signals-timeline");
-    const entry = timeline.getByRole("button", { name: /▲ BUY|▼ SELL/ }).first();
-    await expect(entry).toBeVisible();
-    await expect(entry).toHaveAttribute("title", /20-day (low|high)|pullback/);
-    await entry.click();
-    await expect(entry).toHaveAttribute("aria-pressed", "true");
+    await openWinningTrade(proPage);
 
     await expect(proPage.getByTestId("trade-zone-risk")).toBeVisible();
     await expect(proPage.getByTestId("trade-zone-reward")).toBeVisible();
-    await expect(proPage.getByText(/stop [0-9.]+% away/)).toBeVisible();
-    await expect(proPage.getByTestId("signal-explainer")).toContainText(/20-day (low|high)|pullback/);
+    await expect(proPage.getByText(/▲ Bullish · stop [0-9.]+% away/)).toBeVisible();
+    await expect(proPage.getByTestId("signal-explainer")).not.toBeEmpty();
+    await expect(proPage.getByTestId("chart-signals-menu")).not.toContainText("Signals: None");
 
-    // Reward sits on the profit side of risk: above it for a long, below for a short.
+    // A bullish trade's reward sits above its risk: both start at the entry (measured once the ~260 ms pan has settled).
+    await proPage.waitForTimeout(500);
     const risk = await proPage.getByTestId("trade-zone-risk").boundingBox();
     const reward = await proPage.getByTestId("trade-zone-reward").boundingBox();
-    const isLong = /▲ BUY/.test((await entry.textContent()) ?? "");
-    if (isLong) expect(reward!.y).toBeLessThan(risk!.y);
-    else expect(reward!.y).toBeGreaterThan(risk!.y);
+    expect(reward!.y + reward!.height).toBeLessThanOrEqual(risk!.y + 1);
+    expect(reward!.y).toBeLessThan(risk!.y + risk!.height);
 
-    await proPage.waitForTimeout(400); // let the pan settle before the screenshot
     await proPage.locator("main").screenshot({ path: info.outputPath("trade-view.png") });
 
-    // Clearing the selection removes the trade view.
-    await entry.click();
+    // Back to no signals: the trade view goes with them.
+    await chooseRule(proPage, /^None/);
     await expect(proPage.getByTestId("trade-zone-risk")).toHaveCount(0);
   });
 
-  test("the trade view shows the odds in plain words: a verdict, 100 dots and the signal's past", async ({ proPage }, info) => {
+  test("what usually happens next: a verdict, 100 dots and the signal's past, in milestones", async ({ proPage }, info) => {
     await proPage.goto("/app/markets/TCS");
     await proPage.waitForLoadState("networkidle");
-    await chooseRule(proPage, /^Springboard/);
-    await proPage.getByTestId("signals-timeline").getByRole("button", { name: /▲ BUY|▼ SELL/ }).first().click();
+    await openWinningTrade(proPage);
 
     const odds = proPage.getByTestId("trade-odds");
     await expect(odds).toBeVisible();
-    await expect(odds.getByTestId("odds-verdict")).toHaveText(/About even|toward the (target|stop)|Too early to tell/);
-    const dots = odds.getByRole("img", { name: /^Out of 100 replays: \d+ reached the target/ });
+    await expect(odds.getByTestId("odds-verdict")).toHaveText(/About even|toward|Too early to tell|coin flip|break-even|Undecided/);
+    await expect(odds).not.toContainText(/target/i); // milestones, never targets (ADR-082)
+    const dots = odds.getByRole("img", { name: /^Out of 100 replays: \d+ reached / });
     await expect(dots).toBeVisible();
-    await expect(odds.getByText(/still open after 5 days/)).toBeVisible();
+    // Each rule opens on its own horizon (dips 5 days, trend rules 20, others 10).
+    const look = odds.getByRole("radiogroup", { name: "Look ahead" });
+    const days = Number(((await look.getByRole("radio", { checked: true }).textContent()) ?? "").match(/\d+/)?.[0]);
+    await expect(odds.getByText(new RegExp(`still open after ${days} days`))).toBeVisible();
     await expect(odds.getByTestId("odds-history")).toContainText(/Past signals on TCS|no track record yet/);
     await expect(odds).toContainText("A simulation, not a prediction");
 
@@ -67,27 +94,31 @@ test.describe("price chart trade view @chart", () => {
     await expect(odds.getByText(/replayed 10,000 times/)).toBeVisible();
     await odds.screenshot({ path: info.outputPath("odds.png") });
 
-    // Looking further ahead re-runs the replays.
+    // Another horizon re-runs the replays.
     const before = await dots.getAttribute("aria-label");
-    await odds.getByRole("radio", { name: "20 days" }).click();
-    await expect(odds.getByRole("radio", { name: "20 days" })).toHaveAttribute("aria-checked", "true");
-    await expect(odds.getByText(/still open after 20 days/)).toBeVisible();
+    const other = days === 5 ? 10 : 5;
+    await look.getByRole("radio", { name: `${other} days` }).click();
+    await expect(look.getByRole("radio", { name: `${other} days` })).toHaveAttribute("aria-checked", "true");
+    await expect(odds.getByText(new RegExp(`still open after ${other} days`))).toBeVisible();
     expect(await odds.getByRole("img", { name: /^Out of 100 replays/ }).getAttribute("aria-label")).not.toBe(before);
   });
 
-  test("signals since the last visit are marked new", async ({ proPage }) => {
+  test("signals since the last visit ring once a rule is chosen", async ({ proPage }) => {
     await proPage.goto("/app/markets/TCS");
     await proPage.waitForLoadState("networkidle");
     // Pretend the last visit was long ago, then come back.
     await proPage.evaluate(() => localStorage.setItem("qp:chart-seen:TCS", "2000-01-01T00:00:00Z"));
     await proPage.reload();
     await proPage.waitForLoadState("networkidle");
-    await expect(proPage.getByTestId("signals-timeline").getByText("New").first()).toBeVisible();
+    await expect(proPage.getByTestId("new-signal-ring")).toHaveCount(0); // clean until a rule is chosen
+    await chooseRule(proPage, /^All rules/);
+    await expect(proPage.getByTestId("new-signal-ring").first()).toBeAttached();
 
     // The visit is remembered: next time nothing is new.
     await proPage.reload();
     await proPage.waitForLoadState("networkidle");
-    await expect(proPage.getByTestId("signals-timeline")).toBeVisible();
-    await expect(proPage.getByTestId("signals-timeline").getByText("New")).toHaveCount(0);
+    await chooseRule(proPage, /^All rules/);
+    await proPage.waitForTimeout(300);
+    await expect(proPage.getByTestId("new-signal-ring")).toHaveCount(0);
   });
 });

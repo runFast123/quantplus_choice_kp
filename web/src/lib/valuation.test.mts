@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { CHECKS, checkRows, marginSentence, type Valuation } from "./valuation";
+import { CHECKS, checkRows, marginSentence, peTooLow, type Valuation } from "./valuation";
 
 const v = (over: Partial<Valuation> = {}): Valuation => ({
   symbol: "X", fiscal_year_end: "2026-03-31", years: 4, last_price: 150, eps: 24, bvps: 160, pulse_value: 293.94,
@@ -27,5 +27,15 @@ describe("Pulse Value check", () => {
 
   test("no copy names the method's author", () => {
     for (const c of CHECKS) assert.doesNotMatch(c.label + c.info, /graham/i);
+  });
+});
+
+describe("peTooLow", () => {
+  test("a P/E above 0 and under 3: Pulse Value doesn't fit (a one-off year, a company in trouble or bad figures)", () => {
+    assert.equal(peTooLow(0.3), true);
+    assert.equal(peTooLow("2.9"), true); // PostgREST may send numerics as text
+  });
+  test("a loss (no P/E or a negative one) and an ordinary P/E are left alone", () => {
+    for (const pe of [null, undefined, 0, -4, 3, 6.3, 19.2]) assert.equal(peTooLow(pe), false);
   });
 });

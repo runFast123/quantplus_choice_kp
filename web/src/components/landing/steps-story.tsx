@@ -12,7 +12,7 @@ import "./landing.css";
 const STEPS = [
   { time: "3:30 pm", title: "The market closes.", line: "Each weekday we load the official NSE close for about 3,600 listings." },
   { time: "5 pm", title: "Seven rules check every stock.", line: "The same tested rules, the same way, for every stock. Nothing is picked by hand." },
-  { time: "Evening", title: "You get the signal and its plan.", line: "A buy comes with a safety stop and a way out, set before you start." },
+  { time: "Evening", title: "You get the signal and its plan.", line: "A bullish signal comes with a safety stop and a way out, set before you start." },
 ] as const;
 
 export function StepsStory() {
@@ -114,7 +114,7 @@ function Picture({ i, on }: { i: number; on: boolean }) {
           <p className="text-[14px] font-semibold">Example stock</p>
           <p className="text-[12px] text-muted-foreground">Vanguard · this evening</p>
         </div>
-        <span className="rounded bg-gain-soft px-2 py-0.5 text-[12px] font-semibold text-gain">▲ BUY</span>
+        <span className="rounded bg-gain-soft px-2 py-0.5 text-[12px] font-semibold text-gain">▲ Bullish</span>
       </div>
       <dl className="grid flex-1 grid-cols-3 content-center text-[12px]">
         {[["Signal", "₹842.10", ""], ["Safety stop", "₹781.40", "text-loss"], ["Review", "60 days", ""]].map(([k, v, c], n) => (

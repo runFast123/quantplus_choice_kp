@@ -5,6 +5,54 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Data — demo trades in the platform admin's own portfolio, to check the portfolio pages (15 Dec 2026)
+At the owner's request, 10 sample trades went into the admin's "My Portfolio" (Personal workspace) as one tradebook
+import (broker "other", each trade's note says "Demo trade (sample data)"): buys and sales from Mar 2025 to Jul 2026 in six
+large stocks, dated after each stock's last split or bonus so the ledger doesn't adjust them twice. The ledger rebuilt
+5 holdings and 3 realized sales (₹3,123.80 realized); at the 14 Dec close ₹1,21,095.50 invested, ₹1,01,242.00 value.
+Remove them with Portfolio → Import → Undo. No other account was touched; no code changed.
+
+### Changed — a cleaner app: bullish and bearish signals, a clean chart, Trade logs, QuantsPulse Value (ADR-082, 15 Dec 2026)
+The owner asked for a calmer, more minimal app that never says buy, sell or target.
+- **Words:** every signal is **Bullish** or **Bearish** (▲/▼ and colour too), on the chart, badges, Overview, Signals,
+  Markets filter, extension labels, Dry Run replay, the stretch card's levels and the landing page's examples
+  (badges, the chart mock-up now shows Vanguard's milestones). Levels are milestones named for each rule at +5/+10/+20 % from
+  the entry (Apex: Ridge / Crest / Summit, Vanguard: Advance / Spearhead / Conquest, Bedrock: Foundation / Pillar /
+  Keystone, Phoenix: Ember / Flame / Blaze, Voyager: Liftoff / Orbit / Deep space, Recoil: Rebound / Snapback / Full
+  recoil, Springboard: Takeoff / Leap / Vault); the old classic rules' levels are Pulse 1–3. `lib/signal-words.ts`.
+- **Stock page:** the chart is the **QuantsPulse chart**: TradingView Pro, TradingView Web and the library toggle are
+  gone (no links away from the app). It opens clean (no signals, no indicators) until a rule is chosen. The Signals
+  Timeline, the "Within its year" card, the Signal history tab, the Value tab and the price-alert panel are gone. A new
+  **Trade logs** tab shows, per rule, every trade it took on the stock (bullish and bearish days, result, highest and
+  lowest after the signal, sessions, milestone, why it closed) with a summary; picking a rule there or on the chart
+  picks it in both, and "See on chart" opens the trade with **What usually happens next?** under the chart.
+  `lib/trade-log.ts`, `components/market/trade-logs.tsx`, `components/charts/chart-selection.ts`.
+- **QuantsPulse Value** (`/app/research`) joins the research notes and the value check (Pulse Value) on one page: a
+  value list (widest margin first; filters below value / 5+ checks / strength; sort by checks or P/E) and
+  `?symbol=X` for one company. The stock page's Research tab links to it.
+- **Alerts is hidden** (ADR-082): `/app/alerts` redirects to the Overview and leaves the menus; members' alerts stay
+  stored and an armed alert still fires once. Copy that promised price alerts (pricing, plans, FAQ, method, feature
+  grid, push settings) no longer does.
+- **Overview:** the line under the greeting is gone. **Header:** the EOD date chip is gone (the session status stays);
+  the account menu lists every page plus the account links; each notification opens its page (a bearish signal the
+  stock's Trade logs, a stance change its research note).
+- **Attribution:** the public footer credits TradingView Lightweight Charts™, which draws the chart (its licence asks
+  for this).
+- **Signals page, Stay-in Plan, settings:** "Fresh buys" → "Fresh bullish signals", "Dip-buy levels" → "Dip entry
+  levels", "Buys…/sells…" → "Enters…/closes…", "target 2 of 3" → "Pulse 2 of 3"; the Stay-in card says "Phoenix bullish",
+  "Closes below"; the dip levels' note names the rules by brand (it named the technique).
+- **A P/E under 3 stays out of the value list:** sorting by widest margin put HCL Technologies first (P/E 0.3, Pulse
+  Value ₹58,503 on a ₹1,521 price): its figures were stored ~90× too big (fixed at the source by ADR-083, below). Even
+  with right figures, 15 companies have a P/E above 0 and under 3: one quarter's one-off gain carried their year, or
+  the company is in trouble. Pulse Value assumes steady profits, so they are left out of the list with a footnote, and
+  their company view says Pulse Value doesn't fit them and why (`lib/valuation.ts` `LOW_PE`, `peTooLow`).
+- Removed: `components/charts/tradingview-widget.tsx`, `tv-library-chart.tsx`, `lib/tv-datafeed.ts` (+ test).
+- Checked: typecheck, ESLint, 287 unit tests (11 new for the trade log, 2 for `peTooLow`), `next build`; the whole e2e
+  suite green on desktop and phone (183 passed, 10 opt-in skipped), then the specs touched by the last fixes again;
+  screens checked at 390, 768 and 1440, light and dark.
+- Not changed yet: notification and rule text written by SQL still says "sold"/"exit" in places (needs a migration),
+  and the public method and blog pages still describe buys and sells (ROADMAP).
+
 ### Fixed — Maharashtra Scooters is one stock again, under its new symbol BAJAJNIV (ADR-081, 14 Dec 2026)
 The price audit failed every run from 9 Dec on BAJAJNIV's missing November days. BAJAJNIV is not a new listing:
 Maharashtra Scooters changed its NSE symbol to BAJAJNIV (Bajaj Nivesh) on 8 Dec 2026, and Yahoo serves the whole history

@@ -74,6 +74,15 @@ Requirement IDs refer to `docs/BRD.md`.
 - [ ] Generated Supabase types (`supabase gen types`) to replace hand-written `lib/types.ts`.
 - [x] CI: secret scan, `tsc`, ESLint, unit tests, `next build` (+ bundle secret check), DB harness (`.github/workflows/ci.yml`).
 - [ ] Run the Playwright e2e suite in CI against a staging Supabase project (needs staging secrets).
+- [ ] Signal words in SQL (ADR-082): notification and rule text written by the database (EOD notifier, research
+      stance) still says "sold"/"exit" in places; rewrite in a new migration so it reads bullish/bearish.
+- [ ] Public method and blog pages still describe "buys" and "sells"; reword to bullish/bearish (ADR-082).
+- [ ] Alerts is hidden (ADR-082): decide to bring it back (with intraday prices) or retire its tables.
+- [ ] Value figures (ADR-070/082): `fundamentals.py` converts statements Yahoo labels USD even when they are in rupees
+      (HCLTECH stored ~90× too big) and skips its consistency check for converted companies; TMPV holds pre-demerger
+      Tata Motors figures. Fix, re-fetch, then drop the P/E-under-3 guard if nothing is left under it. Markets' "Most
+      below Pulse Value" sort has no guard yet.
+- [ ] The landing page's product tour video (ADR-074) still shows the older stock page (Signals Chart, five answers, buy/exit marks); record it again.
 
 ## Known limitations (by design for now)
 - NSE symbol changes are handled by hand (ADR-081): noticed when the audit fails on the new symbol, then moved by a

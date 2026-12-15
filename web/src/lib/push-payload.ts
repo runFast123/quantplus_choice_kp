@@ -16,11 +16,13 @@ const SYMBOL = /^[A-Z0-9&\-.]{1,20}$/;
 export function notificationUrl(type: string, data: Record<string, unknown> | null | undefined): string {
   const symbol = typeof data?.symbol === "string" && SYMBOL.test(data.symbol) ? data.symbol : null;
   switch (type) {
+    // Each opens the stock, at the part the notification is about (ADR-082; the Alerts page is hidden for now).
     case "price_alert":
-      return symbol ? `/app/markets/${encodeURIComponent(symbol)}` : "/app/alerts";
+      return symbol ? `/app/markets/${encodeURIComponent(symbol)}` : "/app/markets";
     case "exit_signal":
+      return symbol ? `/app/markets/${encodeURIComponent(symbol)}#trades` : "/app/signals";
     case "research_stance":
-      return symbol ? `/app/markets/${encodeURIComponent(symbol)}` : "/app/signals";
+      return symbol ? `/app/markets/${encodeURIComponent(symbol)}#research` : "/app/research";
     case "holding_adjusted":
       return "/app/portfolio#adjustments";
     case "plan_expiry":

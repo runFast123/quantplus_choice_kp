@@ -39,7 +39,7 @@ export function ExitRulesForm({ chosen, stayIn }: { chosen: readonly RuleKey[]; 
           <span className="font-medium">Stay-in Plan</span>
           <span className="block text-[12px] leading-5 text-muted-foreground">
             {stayIn.allowed
-              ? "After a trend rule buys a stock you hold, message me when it first closes below its 200-day average (or reaches the rule's safety stop): the tested Stay-in Plan sells there. Off unless you turn it on."
+              ? "After a trend rule gives a bullish signal on a stock you hold, message me when it first closes below its 200-day average (or reaches the rule's safety stop): the tested Stay-in Plan closes there. Off unless you turn it on."
               : "Part of Pro: a message when a trend-rule stock you hold first closes below its 200-day average."}
           </span>
         </span>

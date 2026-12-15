@@ -6,7 +6,7 @@ import type { Plan } from "@/lib/types";
 
 const TITLE = "Pricing: Basic, Pro and Pro Plus, in rupees";
 const DESCRIPTION =
-  "Every account starts on Basic, free for three months: a 10-stock radar, rule-based signals and research on every NSE listing. Pro and Pro Plus add a portfolio, price alerts, scanning and your own AI key.";
+  "Every account starts on Basic, free for three months: a 10-stock radar, rule-based signals and research on every NSE listing. Pro and Pro Plus add a portfolio, scanning and your own AI key.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -58,7 +58,7 @@ export default async function PricingPage() {
         ]}
       />
       <section id="pricing">
-        <PageHead eyebrow="Pricing" title="Priced by the year, in rupees." lead="QuantsPulse has three yearly plans in rupees: Basic, free for the first three months, then Pro and Pro Plus for a bigger radar, a portfolio, price alerts, scanning and your own AI key." />
+        <PageHead eyebrow="Pricing" title="Priced by the year, in rupees." lead="QuantsPulse has three yearly plans in rupees: Basic, free for the first three months, then Pro and Pro Plus for a bigger radar, a portfolio, scanning and your own AI key." />
         <PricingCards plans={plans} />
         <p className="mt-8 text-[12.5px] leading-5 text-muted-foreground">No card needed to start. Prices are per year, in Indian rupees.</p>
       </section>

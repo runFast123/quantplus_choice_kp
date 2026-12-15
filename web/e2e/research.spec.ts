@@ -71,9 +71,9 @@ test.describe("stock page", () => {
     await expect(proPage.getByText(/Add an Anthropic, OpenAI or Gemini key in/)).toBeVisible();
   });
 
-  test("Basic sees plan gates for alerts and AI reads", async ({ basicPage }) => {
+  test("Basic sees the plan gate for AI reads, and no alerts (hidden, ADR-082)", async ({ basicPage }) => {
     await basicPage.goto("/app/markets/TCS");
-    await expect(basicPage.getByTestId("plan-gate").filter({ hasText: "Price alerts" })).toBeVisible();
+    await expect(basicPage.getByTestId("plan-gate").filter({ hasText: "Price alerts" })).toHaveCount(0);
     await basicPage.getByRole("tab", { name: "Research & news" }).click();
     await expect(basicPage.getByText("AI reads with your own key are part of Pro.")).toBeVisible();
   });

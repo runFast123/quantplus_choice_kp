@@ -123,8 +123,8 @@ export async function sendTestPush(userId: string, tenantId: string): Promise<{ 
   if (!subs.length) throw new PrivilegedError("Turn on notifications in this browser first.");
   const payload = {
     title: "QuantsPulse notifications are on",
-    body: "You'll get price alerts, exit signals and research changes here, after each market close.",
-    url: "/app/alerts",
+    body: "You'll get your stocks' signals and research changes here, after each market close.",
+    url: "/app",
     tag: "test",
   };
   const outcomes = new Map<string, { sub: Sub; outcome: Outcome }>();

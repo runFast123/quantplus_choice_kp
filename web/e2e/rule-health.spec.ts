@@ -22,21 +22,28 @@ test.describe("rule health @mobile", () => {
 });
 
 test.describe("stock page layout @mobile", () => {
-  test("five answers at a glance, then one section at a time", async ({ proPage }, info) => {
+  test("four answers at a glance, then one section at a time", async ({ proPage }, info) => {
     await proPage.goto("/app/markets/TCS");
     const glance = proPage.getByTestId("at-a-glance");
-    for (const label of ["Long-term direction", "How hot it is", "Within its year", "Our rules now", "Research note"]) {
+    for (const label of ["Long-term direction", "How hot it is", "Our rules now", "Research note"]) {
       await expect(glance.getByText(label, { exact: true })).toBeVisible();
     }
+    await expect(glance.getByText("Within its year", { exact: true })).toHaveCount(0);
     const tabs = proPage.getByRole("tablist", { name: "Stock details" });
-    await expect(tabs.getByRole("tab", { name: "Plan & alerts" })).toHaveAttribute("aria-selected", "true");
+    await expect(tabs.getByRole("tab", { name: "Plan" })).toHaveAttribute("aria-selected", "true");
+    for (const gone of ["Signal history", "Value", "Plan & alerts"]) await expect(tabs.getByRole("tab", { name: gone, exact: true })).toHaveCount(0);
     await expect(proPage.getByRole("heading", { name: "Key levels" })).toBeVisible();
     await expect(proPage.getByRole("heading", { name: "Backtest Lab" })).toHaveCount(0);
 
-    await tabs.getByRole("tab", { name: "Signal history" }).click();
-    await expect(proPage).toHaveURL(/#history$/);
-    await expect(proPage.getByRole("heading", { name: "Signal history" })).toBeVisible();
+    await tabs.getByRole("tab", { name: "Trade logs" }).click();
+    await expect(proPage).toHaveURL(/#trades$/);
+    await expect(proPage.getByTestId("trade-logs")).toBeVisible();
+    await expect(proPage.getByTestId("trade-log-summary").or(proPage.getByText(/No .* trades on TCS yet/))).toBeVisible();
     await expect(proPage.getByRole("heading", { name: "Key levels" })).toBeHidden();
+    // An old link to the history tab opens the Trade logs.
+    await proPage.goto("/app/markets/TCS#history");
+    await expect(tabs.getByRole("tab", { name: "Trade logs" })).toHaveAttribute("aria-selected", "true");
+    await proPage.goto("/app/markets/TCS");
     await expectNoHorizontalOverflow(proPage);
     expect(await seriousViolations(proPage)).toEqual([]);
     await proPage.screenshot({ path: info.outputPath("stock.png"), fullPage: true });

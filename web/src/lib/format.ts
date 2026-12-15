@@ -149,29 +149,13 @@ export const strategyLabel: Record<string, string> = {
   kk_dip: "Springboard",
 };
 
-/** Direction-aware strategy name: e.g. "SMA Golden Cross" (buy) vs "SMA Death Cross" (exit). */
+/** A signal's name with its direction (ADR-082: bullish or bearish, never buy, sell or exit), e.g. "Apex bullish". */
 export function signalDisplayName(strategy: string, kind: "buy" | "exit"): string {
-  if (strategy === "sma_20_50_cross") {
-    return kind === "buy" ? "Classic crossover buy" : "Classic crossover exit";
-  }
-  if (strategy === "rsi_reversal") {
-    return kind === "buy" ? "Classic bounce buy" : "Classic bounce exit";
-  }
-  if (strategy === "kk_breakout") {
-    return kind === "buy" ? "Classic breakout buy" : "Classic breakdown sell";
-  }
-  if (
-    strategy === "strong_trend" ||
-    strategy === "sma_trend" ||
-    strategy === "ma200_trend" ||
-    strategy === "secular_trend" ||
-    strategy === "supertrend_breakout"
-  ) {
-    return `${strategyLabel[strategy]}${kind === "buy" ? "" : " exit"}`;
-  }
-  if (strategy === "rsi_dip" || strategy === "kk_dip") {
-    return `${strategyLabel[strategy]} ${kind === "buy" ? "buy" : "exit"}`;
-  }
-  return strategyLabel[strategy] ?? strategy;
+  const word = kind === "buy" ? "bullish" : "bearish";
+  if (strategy === "sma_20_50_cross") return `Classic crossover ${word}`;
+  if (strategy === "rsi_reversal") return `Classic bounce ${word}`;
+  if (strategy === "kk_breakout") return kind === "buy" ? "Classic breakout bullish" : "Classic breakdown bearish";
+  const name = strategyLabel[strategy];
+  return name ? `${name} ${word}` : strategy;
 }
 

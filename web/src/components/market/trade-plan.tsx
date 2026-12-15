@@ -19,6 +19,7 @@ import {
   calculateTradePlan,
   evaluateSentiment,
 } from "@/lib/trade-plan";
+import { PULSE_LEVELS } from "@/lib/signal-words";
 
 export interface TradePlanProps {
   symbol?: string;
@@ -28,6 +29,10 @@ export interface TradePlanProps {
   sma50?: number | null;
   signalEntry?: number | null;
   signalStop?: number | null;
+  /** What the three levels are called (ADR-082: a rule's milestones, or the Pulse levels; never "targets"). */
+  levelNames?: readonly [string, string, string];
+  /** Show the "Alert" buttons on each level (off while the Alerts page is hidden). */
+  alerts?: boolean;
 }
 
 export function TradePlan({
@@ -38,6 +43,8 @@ export function TradePlan({
   sma50,
   signalEntry,
   signalStop,
+  levelNames = PULSE_LEVELS,
+  alerts = false,
 }: TradePlanProps) {
   // Determine baseline entry and stop reference
   const baseEntry = signalEntry ?? lastPrice;
@@ -140,7 +147,7 @@ export function TradePlan({
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Target Nodes Grid */}
+      {/* The stop and the three levels */}
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         <div
           className={clsx(
@@ -159,7 +166,7 @@ export function TradePlan({
                   Breached
                 </span>
               )}
-              {symbol && (
+              {alerts && symbol && (
                 <button
                   type="button"
                   disabled={alertStatus["stop"]?.loading}
@@ -208,7 +215,7 @@ export function TradePlan({
           <div className="flex items-center justify-between gap-2 whitespace-nowrap">
             <div className="flex items-center gap-1.5 text-muted-foreground">
               <CrosshairIcon size={14} aria-hidden />
-              <span className="eyebrow">Target 1</span>
+              <span className="eyebrow">{levelNames[0]}</span>
             </div>
             <div className="flex items-center gap-1.5">
               {lastPrice >= plan.t1 && (
@@ -216,7 +223,7 @@ export function TradePlan({
                   Hit
                 </span>
               )}
-              {symbol && (
+              {alerts && symbol && (
                 <button
                   type="button"
                   disabled={alertStatus["t1"]?.loading}
@@ -265,7 +272,7 @@ export function TradePlan({
           <div className="flex items-center justify-between gap-2 whitespace-nowrap">
             <div className="flex items-center gap-1.5 text-gain">
               <TargetIcon size={14} aria-hidden />
-              <span className="eyebrow text-gain">Target 2</span>
+              <span className="eyebrow text-gain">{levelNames[1]}</span>
             </div>
             <div className="flex items-center gap-1.5">
               {lastPrice >= plan.t2 && (
@@ -273,7 +280,7 @@ export function TradePlan({
                   Hit
                 </span>
               )}
-              {symbol && (
+              {alerts && symbol && (
                 <button
                   type="button"
                   disabled={alertStatus["t2"]?.loading}
@@ -322,7 +329,7 @@ export function TradePlan({
           <div className="flex items-center justify-between gap-2 whitespace-nowrap">
             <div className="flex items-center gap-1.5 text-gain">
               <TrendUpIcon size={14} aria-hidden />
-              <span className="eyebrow text-gain">Target 3</span>
+              <span className="eyebrow text-gain">{levelNames[2]}</span>
             </div>
             <div className="flex items-center gap-1.5">
               {lastPrice >= plan.t3 && (
@@ -330,7 +337,7 @@ export function TradePlan({
                   Hit
                 </span>
               )}
-              {symbol && (
+              {alerts && symbol && (
                 <button
                   type="button"
                   disabled={alertStatus["t3"]?.loading}
@@ -554,22 +561,22 @@ export function TradePlan({
               </div>
 
               <div className="rounded border border-border/70 p-2.5 bg-card">
-                <span className="eyebrow">Gain at target 2</span>
+                <span className="eyebrow">Gain at {levelNames[1]}</span>
                 <p className="num mt-0.5 text-[15px] font-semibold text-gain">
                   +₹{price(sizing.gainT2)}
                 </p>
                 <p className="text-[11px] text-muted-foreground">
-                  Target: ₹{price(plan.t2)}
+                  {levelNames[1]}: ₹{price(plan.t2)}
                 </p>
               </div>
 
               <div className="rounded border border-border/70 p-2.5 bg-card">
-                <span className="eyebrow">Gain at target 3</span>
+                <span className="eyebrow">Gain at {levelNames[2]}</span>
                 <p className="num mt-0.5 text-[15px] font-semibold text-gain">
                   +₹{price(sizing.gainT3)}
                 </p>
                 <p className="text-[11px] text-muted-foreground">
-                  Target: ₹{price(plan.t3)}
+                  {levelNames[2]}: ₹{price(plan.t3)}
                 </p>
               </div>
             </div>
@@ -586,15 +593,15 @@ export function TradePlan({
                   <span className="num font-semibold text-loss">−₹{price(sizing.maxLoss)}</span>
                 </div>
                 <div className="rounded bg-gain-soft/30 p-1.5 border border-gain/20">
-                  <span className="block text-[10px] text-muted-foreground uppercase">Target 1</span>
+                  <span className="block text-[10px] text-muted-foreground uppercase">{levelNames[0]}</span>
                   <span className="num font-semibold text-gain">+₹{price(sizing.gainT1)}</span>
                 </div>
                 <div className="rounded bg-gain-soft/50 p-1.5 border border-gain/30">
-                  <span className="block text-[10px] text-muted-foreground uppercase">Target 2</span>
+                  <span className="block text-[10px] text-muted-foreground uppercase">{levelNames[1]}</span>
                   <span className="num font-semibold text-gain">+₹{price(sizing.gainT2)}</span>
                 </div>
                 <div className="rounded bg-gain-soft/70 p-1.5 border border-gain/40">
-                  <span className="block text-[10px] text-muted-foreground uppercase">Target 3</span>
+                  <span className="block text-[10px] text-muted-foreground uppercase">{levelNames[2]}</span>
                   <span className="num font-semibold text-gain">+₹{price(sizing.gainT3)}</span>
                 </div>
               </div>

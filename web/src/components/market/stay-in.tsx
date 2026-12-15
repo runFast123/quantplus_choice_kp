@@ -4,12 +4,13 @@ import { InfoTip } from "@/components/ui/info-tip";
 import { TableWrap, td, tdNum, th, thNum, tr } from "@/components/ui/layout";
 import { date, price, strategyLabel } from "@/lib/format";
 import { STAY_IN_RECORD, STAY_IN_WIN_2024, type StayIn } from "@/lib/stay-in";
+import { BULLISH } from "@/lib/signal-words";
 import { reviewDate } from "@/lib/strong-trend";
 
 const pct = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}%`;
 
 /**
- * The Stay-in Plan card on the stock page (lib/stay-in.ts): where the plan stands for the latest trend-rule buy, the
+ * The Stay-in Plan card on the stock page (lib/stay-in.ts): where the plan stands for the latest trend-rule bullish signal, the
  * line that would end it, the tested record next to today's 60-session plan, and its caveats. Research, not advice.
  */
 export function StayInCard({ state, held, messages }: { state: StayIn; held: boolean; messages: boolean }) {
@@ -21,14 +22,14 @@ export function StayInCard({ state, held, messages }: { state: StayIn; held: boo
         <p className="flex flex-wrap items-center gap-2">
           <Badge tone={state.status === "running" ? "ink" : "neutral"}>{state.status === "running" ? "still holding" : "ended"}</Badge>
           <span>
-            {rule} buy · {date(state.from)}
+            {rule} {BULLISH.toLowerCase()} · {date(state.from)}
           </span>
         </p>
         {state.status === "running" ? (
           <>
             <p className="num flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted-foreground">
               <span>
-                Sells below <span className="text-foreground">₹{price(state.sma200)}</span>
+                Closes below <span className="text-foreground">₹{price(state.sma200)}</span>
                 {above != null ? ` (${above >= 0 ? "+" : "−"}${Math.abs(above).toFixed(1)}%)` : ""}
               </span>
               {state.stop != null ? (
@@ -39,7 +40,7 @@ export function StayInCard({ state, held, messages }: { state: StayIn; held: boo
               <span>60-session plan ends ~{date(reviewDate(state.signal.generated_at).toISOString())}</span>
             </p>
             {above != null && above < 0 ? (
-              <p className="text-[13px] font-medium">Below the line: it sells at the next close unless the price closes back above.</p>
+              <p className="text-[13px] font-medium">Below the line: the plan closes at the next close unless the price closes back above.</p>
             ) : null}
           </>
         ) : (
@@ -79,7 +80,7 @@ export function StayInCard({ state, held, messages }: { state: StayIn; held: boo
       <p className="flex items-center gap-1 text-[12px] text-muted-foreground">
         Tested record, after costs. Past research, not advice.
         <InfoTip label="About the tested record">
-          The four trend rules&apos; buys in each year&apos;s 300 most traded NSE stocks, as a portfolio of 10 equal slots, after 0.5%
+          The four trend rules&apos; bullish signals in each year&apos;s 300 most traded NSE stocks, as a portfolio of 10 equal slots, after 0.5%
           costs. Only about {STAY_IN_WIN_2024}% of Stay-in trades made money in 2024–26, so a few long winners carried it; that period
           had {STAY_IN_RECORD[1].stay.trades} portfolio trades, and part of its gain is in positions still open in October 2026.
         </InfoTip>
@@ -87,7 +88,7 @@ export function StayInCard({ state, held, messages }: { state: StayIn; held: boo
 
       {held ? (
         <p className="text-[13px]" data-testid="stay-in-messages">
-          {messages ? "You get a message when it sells." : "Sell messages are off."}{" "}
+          {messages ? "You get a message when it closes." : "Close messages are off."}{" "}
           <Link href="/app/settings?tab=notifications" className="underline underline-offset-2 hover:text-foreground">
             {messages ? "Change" : "Turn on"}
           </Link>

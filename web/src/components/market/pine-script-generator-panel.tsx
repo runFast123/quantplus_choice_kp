@@ -7,13 +7,13 @@ import { InfoTip } from "@/components/ui/info-tip";
 import { PINE_RULES, pineRuleLabel, pineScript, type PineRule } from "@/lib/pine-script";
 
 const ABOUT: Record<PineRule, string> = {
-  kk_dip: "A push under the 20 day low in a stock above its 200 day average, bought on the next dip, sold on the bounce.",
+  kk_dip: "A push under the 20 day low in a stock above its 200 day average, entered on the next dip, closed on the bounce.",
   sma_trend: "The 20 day average crosses above the 50 day average in a market leader; safety stop and a 60 session review.",
-  rsi_dip: "A sharp two day drop (RSI 2 under 10) in a stock above its 200 day average, bought on the next dip, sold on the bounce.",
+  rsi_dip: "A sharp two day drop (RSI 2 under 10) in a stock above its 200 day average, entered on the next dip, closed on the bounce.",
   strong_trend: "A new 52 week high on twice the usual volume in a sunny market; safety stop and a 60 session review.",
   ma200_trend: "Above a flat or rising 200 day average after a steady climb; safety stop and a 60 session review.",
   secular_trend: "Secular trend (Pring's Special K, 50/50) turning up from below -150 after a long slump; safety stop and a 60 session review.",
-  supertrend_breakout: "SuperTrend (10, 3) turning up while the 195 day average rises, bought after a close above that day's high; sold when SuperTrend turns down. No safety stop.",
+  supertrend_breakout: "SuperTrend (10, 3) turning up while the 195 day average rises, entered after a close above that day's high; closed when SuperTrend turns down. No safety stop.",
 };
 
 export function PineScriptGeneratorPanel({ initialSymbol = "NIFTY" }: { initialSymbol?: string }) {
@@ -85,7 +85,7 @@ export function PineScriptGeneratorPanel({ initialSymbol = "NIFTY" }: { initialS
             Paste it in TradingView&apos;s <strong>Pine Editor</strong> and press <strong>Add to chart</strong>.
           </span>
           <InfoTip label="About the script" className="-my-1">
-            One script per rule, so a chart shows that rule&apos;s buy and exit marks and nothing else, with the same safety stop and exit
+            One script per rule, so a chart shows that rule&apos;s bullish and bearish marks and nothing else, with the same safety stop and exit
             as QuantsPulse. Use the daily chart of an NSE stock. Small differences can happen where TradingView&apos;s history starts on
             another day or its prices differ from ours.
           </InfoTip>

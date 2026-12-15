@@ -45,7 +45,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
         Skip to main content
       </a>
       <Sidebar
-        locked={{ portfolio: !can(s, "portfolio"), alerts: !can(s, "alerts") }}
+        locked={{ portfolio: !can(s, "portfolio") }}
         isPlatformAdmin={admin}
         planLabel={planLabel}
       />
@@ -60,12 +60,12 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
               <SymbolSearch />
             </div>
             <div className="ml-auto flex items-center gap-1">
-              <MarketClock asOf={tape.reduce<string | null>((max, q) => (q.as_of && (!max || q.as_of > max) ? q.as_of : max), null)} />
+              <MarketClock />
               <span className="mx-2 hidden h-5 w-px bg-border lg:block" />
               <Notifications userId={s.userId} initial={(notesRes.data ?? []) as NotificationRow[]} />
               <ThemeToggle initial={theme} />
               <span className="ml-1">
-                <UserMenu name={displayName(s)} email={s.email} />
+                <UserMenu name={displayName(s)} email={s.email} isPlatformAdmin={admin} portfolioLocked={!can(s, "portfolio")} />
               </span>
             </div>
           </div>

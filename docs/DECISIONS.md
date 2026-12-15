@@ -354,6 +354,35 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-082 · Bullish and bearish, never buy or sell; a clean chart; Trade logs; one QuantsPulse Value page; Alerts hidden
+**Date** 2026-12-15 · **Status** accepted (supersedes ADR-071 part 1; changes ADR-072's default and ADR-073's glance)
+- **Context:** the owner asked for a calmer, more minimal app that doesn't sound like advice: no "buy", "sell" or
+  "target" anywhere a member reads, no links to another charting site, a chart that starts empty, one place for a
+  rule's past trades on a stock, and fewer pages (Alerts serves little; Research and the Value tab overlap).
+- **Decision:**
+  1. Signals are **Bullish** (a rule's entry) and **Bearish** (its exit), with ▲/▼ and colour (`lib/signal-words.ts`).
+     Levels are **milestones** named for each rule (three names at +5/+10/+20 % from the entry); the old classic rules'
+     R-based levels are **Pulse 1–3**. Stored data keeps its keys (`buy`/`exit`, `TARGET_1_HIT`): only words change.
+  2. The stock page's chart is the **QuantsPulse chart**: our own lightweight-charts view only. The TradingView embed
+     and the Charting Library view are removed (ADR-071 part 1). TradingView Lightweight Charts™ is credited in the
+     public footer, as its licence asks.
+  3. The chart opens with **no signals and no indicators**; a rule chosen on the chart or in the Trade logs shows on
+     both (an in-memory store per symbol, so each visit opens clean).
+  4. **Trade logs** replace the Signals Timeline, the Signal history tab and the Value tab: per rule, each trade's
+     bullish and bearish days, result, highest and lowest after the entry, sessions, milestone and why it closed,
+     worked out on the server from stored signals and candles (`lib/trade-log.ts`). "What usually happens next?" opens
+     from a trade.
+  5. **QuantsPulse Value** (`/app/research`) holds the research notes and the value check (ADR-070) together.
+  6. **Alerts is hidden**, not deleted: the route redirects, menus drop it, the stock page has no alert buttons, and
+     copy no longer promises it. Members' alerts stay stored; an armed one still fires once and its notification opens
+     the stock.
+- **Alternatives rejected:** deleting alerts and their data (the owner may bring them back); renaming stored signal
+  types (every query, the extension API and the SQL notifier read them); a "None" default stored per browser (a stored
+  choice would bring signals back on the next visit, against "clean by default").
+- **Consequences:** SQL-written notification and rule text still says "sold"/"exit" in places until a migration
+  rewrites it; the public method and blog pages still describe buys and sells; the Backtest Lab (owner tool) keeps its
+  BUY column. All three are in the ROADMAP.
+
 ### ADR-081 · A company that changes its NSE symbol keeps one record, under the new symbol
 **Date** 2026-12-14 · **Status** accepted
 - **Context:** Maharashtra Scooters became BAJAJNIV (Bajaj Nivesh) on 8 Dec 2026 (NSE's bhavcopy: MAHSCOOTER up to 7 Dec;
@@ -509,7 +538,7 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   everything (one more step for the common choice of rule).
 
 ### ADR-071 · Strategy logic on a TradingView chart: our signals as marks, not Pine; better studies on our own chart
-**Date** 2026-12-04 · **Status** accepted
+**Date** 2026-12-04 · **Status** accepted; part 1 (the Charting Library view) superseded by ADR-082
 - **Why:** the owner asked to show the rules' logic on the TradingView chart through Pine Script.
 - **What is possible:** the free embed widget (`tradingview-widget.tsx`) shows TradingView's own data and can't load a
   script or take our signals. A Pine script would have to be published on TradingView, which puts the rules' logic in

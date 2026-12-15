@@ -23,13 +23,16 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { price as fmtPrice, volume as fmtVolume } from "@/lib/format";
 import { bollinger, ema, macd, rsi, type Series } from "@/lib/indicators";
-import { explainMarker, isWinningExit, signalAction, tradeFor, type TradeView } from "@/lib/signal-trade";
-import { isRule, ruleTag, strategyName } from "@/lib/rules";
+import { explainMarker, signalAction, tradeFor, type TradeView } from "@/lib/signal-trade";
+import { RULES, isRule, ruleTag } from "@/lib/rules";
+import { BEARISH, BULLISH, PULSE_LEVELS } from "@/lib/signal-words";
+import { istDay } from "@/lib/trade-log";
 import { deduplicateChartSignals, type RawChartMarker } from "@/lib/trade-plan";
 import type { Candle } from "@/lib/types";
 import { LineSegmentIcon, PlayCircleIcon, TableIcon, XIcon } from "@phosphor-icons/react";
 import { ChartMenu, MenuGroup, Swatch, type SwatchKind } from "./chart-controls";
 import { ChartReplay } from "./chart-replay";
+import { selectRule, useChartSelection } from "./chart-selection";
 import { TradeOdds } from "./trade-odds";
 
 export type ChartMarker = RawChartMarker;
@@ -46,6 +49,23 @@ export type ChartStrategyFilter =
 
 // KK chip: the old imported KK trades (history) and the KK dip rule that replaced them (migration 35).
 const isKk = (s?: string | null) => s === "kk_breakout" || s === "kk_dip";
+
+// The chart's rule choices by rule key (lib/rules.ts) and back: three choices keep an old key because they also show
+// the old rule each one replaced.
+const FILTER_OF_RULE: Record<string, ChartStrategyFilter> = {
+  strong_trend: "strong_trend",
+  sma_trend: "sma_cross",
+  ma200_trend: "ma200_trend",
+  secular_trend: "secular_trend",
+  supertrend_breakout: "supertrend_breakout",
+  rsi_dip: "rsi_reversal",
+  kk_dip: "kk_breakout",
+};
+const RULE_OF_FILTER: Partial<Record<ChartStrategyFilter, string>> = Object.fromEntries(
+  Object.entries(FILTER_OF_RULE).map(([rule, filter]) => [filter, rule]),
+);
+/** Up arrows open (bullish), down arrows close (bearish); the old rules' short covers point up. */
+const pointsUp = (m: ChartMarker) => ["buy", "cover"].includes(signalAction(m));
 
 const RANGES = [
   { key: "1M", days: 30 },
@@ -111,10 +131,6 @@ function computeSma(candles: Candle[], period: number) {
 
 const markerKey = (m: ChartMarker) => `${m.ts}|${m.label}`;
 
-// A winning exit says "target" only for rules that have one (KK's targets); the trend and dip rules close in profit at
-// their review or bounce.
-const hitTarget = (m: ChartMarker) => (m.resultType ?? "").includes("TARGET");
-
 /** The visible bar a marker sits on: the last candle at or before it. */
 function barFor(visible: Candle[], ts: string): Candle | null {
   const t = toTime(ts);
@@ -172,10 +188,9 @@ type Overlay = {
 };
 
 /**
- * Compact Institutional TradingView Chart:
- * Displays verified Indian equity candles, strategy-isolated Buy/Exit signals
- * (every stored rule: Strong trend, 200-day trend, SMA 20/50, RSI and KK dips, and the old SMA / RSI / KK signals as history),
- * SMA 20/50/200 overlays, and an interactive signals timeline ribbon.
+ * The QuantsPulse chart: daily NSE candles, clean by default (ADR-082). A rule's bullish and bearish signals show only
+ * once a rule is chosen, here or in the Trade logs (chart-selection.ts); clicking a signal's arrow, or "See on chart"
+ * in the log, opens its trade on the chart with "What usually happens next?" under it.
  */
 export function PriceChart({
   candles,
@@ -215,10 +230,11 @@ export function PriceChart({
 
   // Technical Indicators & Display State
   const [chartType, setChartType] = useState<"candles" | "area">("candles");
-  const [showSma20, setShowSma20] = useState(true);
-  const [showSma50, setShowSma50] = useState(true);
+  // A clean candle chart until the member turns something on.
+  const [showSma20, setShowSma20] = useState(false);
+  const [showSma50, setShowSma50] = useState(false);
   const [showSma200, setShowSma200] = useState(false);
-  const [showVolume, setShowVolume] = useState(true);
+  const [showVolume, setShowVolume] = useState(false);
   const [showEma20, setShowEma20] = useState(false);
   const [showBands, setShowBands] = useState(false);
   const [showMacd, setShowMacd] = useState(false);
@@ -298,8 +314,8 @@ export function PriceChart({
   const superCount = superMarkers.length;
   const totalCount = allPlanMarkers.length;
 
-  // Strategy Mode Filter (Isolates strategies to eliminate multi-plan signal confusion)
-  const [strategyFilter, setStrategyFilter] = useState<ChartStrategyFilter>("all");
+  // Whose signals: none until a rule is chosen (ADR-082).
+  const [strategyFilter, setStrategyFilter] = useState<ChartStrategyFilter>("none");
 
   // Signals Controls
   const [signalFilter, setSignalFilter] = useState<"all" | "buy" | "exit">("all");
@@ -374,17 +390,48 @@ export function PriceChart({
               : k === "supertrend_breakout" ? superMarkers
               : k === "all" ? allPlanMarkers
                 : [];
-  const chooseRule = (k: ChartStrategyFilter) => {
-    setStrategyFilter(k);
-    setSelectedSignal(null);
-    const list = markersFor(k);
-    if (!list.length || !candles.length) return;
+  /** The shortest range (from the one on screen up) that shows a signal from `ts`. */
+  const fitRangeTo = (ts: number) => {
+    if (!candles.length) return;
     const last = new Date(candles[candles.length - 1].ts).getTime();
-    const newest = Math.max(...list.map((m) => new Date(m.ts).getTime()));
-    if (newest >= last - RANGES.find((r) => r.key === range)!.days * 86400000) return;
-    const fit = RANGES.find((r) => newest >= last - r.days * 86400000);
+    if (ts >= last - RANGES.find((r) => r.key === range)!.days * 86400000) return;
+    const fit = RANGES.find((r) => ts >= last - r.days * 86400000);
     if (fit) setRange(fit.key);
   };
+  // `share`: tell the Trade logs (a choice made here); false when the choice came from them.
+  const chooseRule = (k: ChartStrategyFilter, share = true) => {
+    setStrategyFilter(k);
+    setSelectedSignal(null);
+    if (share) selectRule(symbol, RULE_OF_FILTER[k] ?? null);
+    const list = markersFor(k);
+    if (!list.length || !candles.length) return;
+    fitRangeTo(Math.max(...list.map((m) => new Date(m.ts).getTime())));
+  };
+
+  // A rule chosen in the Trade logs, or a trade opened from them with "See on chart" (adjusted while rendering, as
+  // React suggests for state that follows an outside value).
+  const selection = useChartSelection(symbol);
+  const [seenRule, setSeenRule] = useState<string | null>(null);
+  if (selection.rule !== seenRule) {
+    setSeenRule(selection.rule);
+    if (selection.rule !== (RULE_OF_FILTER[strategyFilter] ?? null)) chooseRule(selection.rule ? (FILTER_OF_RULE[selection.rule] ?? "none") : "none", false);
+  }
+  const [seenFocus, setSeenFocus] = useState(0);
+  if (selection.focus && selection.focus.nonce !== seenFocus) {
+    const f = selection.focus;
+    setSeenFocus(f.nonce);
+    const day = istDay(f.ts);
+    const hit = markers.find((m) => m.strategy === f.strategy && signalAction(m) === "buy" && istDay(m.ts) === day);
+    if (hit) {
+      setStrategyFilter(FILTER_OF_RULE[f.strategy] ?? "all");
+      setSelectedSignal(hit);
+      fitRangeTo(new Date(hit.ts).getTime());
+    }
+  }
+  useEffect(() => {
+    if (!seenFocus) return;
+    document.getElementById("chart")?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" });
+  }, [seenFocus]);
 
   const rawBuyCount = useMemo(
     () => rawStrategyMarkers.filter((m) => m.kind === "buy").length,
@@ -440,6 +487,17 @@ export function PriceChart({
       clearTimeout(done);
     };
   }, [symbol, allPlanMarkers]);
+
+  // The chart opens clean (ADR-082), so the rings play again whenever a rule is chosen: its signals since the last visit.
+  useEffect(() => {
+    if (strategyFilter === "none" || !newKeys.size) return;
+    const id = requestAnimationFrame(() => setRingsDone(false));
+    const done = setTimeout(() => setRingsDone(true), 1400);
+    return () => {
+      cancelAnimationFrame(id);
+      clearTimeout(done);
+    };
+  }, [strategyFilter, newKeys]);
 
   // Re-render when theme flips
   useEffect(() => {
@@ -604,59 +662,13 @@ export function PriceChart({
         .filter((m) => new Date(m.ts).getTime() >= first)
         .map((m) => {
           const bar = barFor(visible, m.ts) ?? visible[0];
-          const action = signalAction(m);
-          const isBuyEntry = action === "buy";
-          const isSellEntry = action === "sell";
-          const isCover = action === "cover";
-          const isWinExit = isWinningExit(m);
-
-          let textLabel: string | undefined = undefined;
-          if (showLabels) {
-            if (isBuyEntry) {
-              textLabel = isRule(m.strategy) ? `${ruleTag(m.strategy)} BUY` : "BUY";
-            } else if (isSellEntry) {
-              textLabel = "SELL";
-            } else if (isCover) {
-              if (m.resultType === "TARGET_2_HIT") textLabel = "Target 2";
-              else if (
-                m.resultType === "TARGET_1_HIT_TIME_EXIT" ||
-                m.resultType === "T1_HIT_THEN_TIME_EXIT"
-              )
-                textLabel = "Target 1";
-              else if (m.resultType === "SL_HIT") textLabel = "SL Cover";
-              else textLabel = "COVER";
-            } else {
-              if (m.resultType === "TARGET_2_HIT") textLabel = "Target 2";
-              else if (
-                m.resultType === "TARGET_1_HIT_TIME_EXIT" ||
-                m.resultType === "T1_HIT_THEN_TIME_EXIT"
-              )
-                textLabel = "Target 1";
-              else if (m.resultType === "SL_HIT") textLabel = "Stop";
-              else if (m.resultType === "STOP_HIT") textLabel = "Stop";
-              else if (m.resultType === "REVIEW_60") textLabel = "Review";
-              else if (m.resultType === "BOUNCE") textLabel = "Bounce";
-              else if (m.resultType === "TIME_10") textLabel = "10 days";
-              else textLabel = "EXIT";
-            }
-          }
-
-          // Positioning and arrows:
-          // BUY entry -> belowBar, arrowUp, gain
-          // SELL entry -> aboveBar, arrowDown, loss
-          // Short cover -> belowBar, arrowUp, win ? gain : loss
-          // Long exit -> aboveBar, arrowDown, win ? gain : loss
-          const position =
-            isBuyEntry || isCover ? ("belowBar" as const) : ("aboveBar" as const);
-          const shape =
-            isBuyEntry || isCover ? ("arrowUp" as const) : ("arrowDown" as const);
-          const color = isBuyEntry
-            ? gain
-            : isSellEntry
-              ? loss
-              : isWinExit
-                ? gain
-                : loss;
+          // Bullish below the bar pointing up, bearish above it pointing down (ADR-082: never buy, sell or target).
+          const up = pointsUp(m);
+          const word = up ? BULLISH : BEARISH;
+          const textLabel = showLabels ? (isRule(m.strategy) && strategyFilter === "all" ? `${ruleTag(m.strategy)} ${word}` : word) : undefined;
+          const position = up ? ("belowBar" as const) : ("aboveBar" as const);
+          const shape = up ? ("arrowUp" as const) : ("arrowDown" as const);
+          const color = up ? gain : loss;
 
           return {
             time: toTime(bar.ts),
@@ -683,9 +695,17 @@ export function PriceChart({
     const onMove = (p: MouseEventParams) => setHover(p.time ? (byTime.get(p.time) ?? null) : null);
     chart.subscribeCrosshairMove(onMove);
 
-    // Placing a price line: a click on the price panel while "Line" is on.
+    // A click on the price panel: places a price line while "Line" is on; otherwise a click on a day with a signal
+    // opens that signal's trade (again to close it).
     const onClick = (p: MouseEventParams) => {
-      if (!drawingRef.current || !p.point || (p.paneIndex ?? 0) !== 0) return;
+      if ((p.paneIndex ?? 0) !== 0) return;
+      if (!drawingRef.current) {
+        if (p.time == null) return;
+        const hit = activeMarkers.find((m) => toTime((barFor(visible, m.ts) ?? visible[0]).ts) === p.time);
+        if (hit) setSelectedSignal((prev) => (prev && markerKey(prev) === markerKey(hit) ? null : hit));
+        return;
+      }
+      if (!p.point) return;
       const at = mainSeries.coordinateToPrice(p.point.y);
       if (at != null && at > 0) addLevel(Number(at.toFixed(2)));
     };
@@ -716,6 +736,7 @@ export function PriceChart({
     studies,
     addLevel,
     showLabels,
+    strategyFilter,
     fullSma20,
     fullSma50,
     fullSma200,
@@ -745,11 +766,11 @@ export function PriceChart({
         lines.push(series.createPriceLine({ price, color, title, lineStyle, lineWidth: 1, axisLabelVisible: true }));
       add(trade.entryPrice, cssVar("--foreground"), "Entry", LineStyle.Solid);
       if (trade.stop != null) add(trade.stop, cssVar("--loss"), "Stop", LineStyle.Dashed);
-      for (const t of trade.targets) add(t.price, cssVar("--gain"), t.label, LineStyle.Dashed);
-      // Rules without a fixed target (the trend and dip rules): show where the trade closed and how it did.
+      trade.targets.forEach((t, i) => add(t.price, cssVar("--gain"), PULSE_LEVELS[i] ?? t.label, LineStyle.Dashed));
+      // The rules in use have no fixed levels: show where the trade closed and how it did.
       if (!trade.targets.length && trade.exit?.price) {
         const pct = ((trade.exit.price - trade.entryPrice) / trade.entryPrice) * 100 * (trade.direction === "long" ? 1 : -1);
-        add(trade.exit.price, cssVar(pct >= 0 ? "--gain" : "--loss"), `Exit ${pct >= 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}%`, LineStyle.Dotted);
+        add(trade.exit.price, cssVar(pct >= 0 ? "--gain" : "--loss"), `Closed ${pct >= 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}%`, LineStyle.Dotted);
       }
     }
     linesRef.current = { series, trade, lines };
@@ -811,7 +832,7 @@ export function PriceChart({
       for (const m of rings) {
         const bar = barFor(visible, m.ts);
         if (!bar) continue;
-        const up = ["buy", "cover"].includes(signalAction(m));
+        const up = pointsUp(m);
         const yBar = y(up ? bar.low : bar.high);
         const xBar = ts.timeToCoordinate(toTime(bar.ts));
         if (yBar == null || xBar == null) continue;
@@ -841,17 +862,21 @@ export function PriceChart({
     return activeMarkers.find((m) => m.ts.slice(0, 10) === candleDay) ?? null;
   }, [shown, selectedSignal, activeMarkers]);
 
-  // The control bar's lists (ADR-072): the rules members can show, and every indicator with how it is drawn.
+  // The control bar's lists (ADR-072): the rules members can show (none at first, ADR-082), and every indicator with
+  // how it is drawn.
+  const countOf: Record<string, number> = {
+    kk_breakout: kkCount,
+    sma_cross: smaCount,
+    rsi_reversal: rsiCount,
+    strong_trend: strongCount,
+    ma200_trend: ma200Count,
+    secular_trend: secularCount,
+    supertrend_breakout: superCount,
+  };
   const ruleChoices: { key: ChartStrategyFilter; label: string; count: number | null }[] = [
+    { key: "none", label: "None", count: null },
+    ...RULES.map((r) => ({ key: FILTER_OF_RULE[r.key], label: r.name, count: countOf[FILTER_OF_RULE[r.key]] ?? 0 })),
     { key: "all", label: "All rules", count: totalCount },
-    { key: "kk_breakout", label: "Springboard", count: kkCount },
-    { key: "sma_cross", label: "Vanguard", count: smaCount },
-    { key: "rsi_reversal", label: "Recoil", count: rsiCount },
-    { key: "strong_trend", label: "Apex", count: strongCount },
-    { key: "ma200_trend", label: "Bedrock", count: ma200Count },
-    { key: "secular_trend", label: "Phoenix", count: secularCount },
-    { key: "supertrend_breakout", label: "Voyager", count: superCount },
-    { key: "none", label: "No signals", count: null },
   ];
   const ruleNow = ruleChoices.find((r) => r.key === strategyFilter) ?? ruleChoices[0];
   const studyRows: {
@@ -874,15 +899,6 @@ export function PriceChart({
     { key: "rsi", label: "RSI 14", hint: "0 to 100: over 70 rose fast, under 30 fell fast", on: showRsi, set: setShowRsi, color: "var(--sma-200)", kind: "wave", below: true },
   ];
   const shownStudies = studyRows.filter((st) => st.on);
-
-  // Recent chronological signals for compact ribbon
-  const recentSignals = useMemo(() => {
-    const first = new Date(visible[0]?.ts ?? 0).getTime();
-    return [...activeMarkers]
-      .filter((m) => new Date(m.ts).getTime() >= first)
-      .reverse()
-      .slice(0, 10);
-  }, [activeMarkers, visible]);
 
   return (
     <div className="flex flex-col gap-2">
@@ -915,7 +931,7 @@ export function PriceChart({
                       className={clsx(
                         "flex h-9 items-center justify-between gap-3 rounded-md px-2 text-left text-[13px] transition-colors duration-150",
                         strategyFilter === r.key ? "bg-primary text-primary-foreground" : "hover:bg-foreground/[0.05]",
-                        r.key === "none" && "mt-1",
+                        r.key === "all" && "mt-1",
                       )}
                     >
                       <span className={clsx(strategyFilter === r.key && "font-semibold")}>{r.label}</span>
@@ -933,8 +949,8 @@ export function PriceChart({
                       {(
                         [
                           ["all", `All ${rawStrategyMarkers.length}`],
-                          ["buy", `▲ Buys ${rawBuyCount}`],
-                          ["exit", `▼ Exits ${rawExitCount}`],
+                          ["buy", `▲ ${BULLISH} ${rawBuyCount}`],
+                          ["exit", `▼ ${BEARISH} ${rawExitCount}`],
                         ] as const
                       ).map(([k, text]) => (
                         <button
@@ -1152,25 +1168,8 @@ export function PriceChart({
         </dl>
 
         {activeSignal ? (() => {
-          const action = signalAction(activeSignal);
-          const isBuyEntry = action === "buy";
-          const isSellEntry = action === "sell";
-          const isCover = action === "cover";
-          const isWin = isWinningExit(activeSignal);
-
-          const badgeTitle = isBuyEntry
-            ? "▲ BUY"
-            : isSellEntry
-              ? "▼ SELL"
-              : isCover && isWin
-                ? "★ COVER +R"
-                : isCover
-                  ? "▲ COVER"
-                  : isWin
-                    ? hitTarget(activeSignal) ? "★ TARGET HIT" : "★ EXIT +"
-                    : "▼ EXIT";
-
-          const isGainTone = isBuyEntry || isWin;
+          const isGainTone = pointsUp(activeSignal);
+          const badgeTitle = isGainTone ? `▲ ${BULLISH}` : `▼ ${BEARISH}`;
 
           return (
             <div
@@ -1185,15 +1184,15 @@ export function PriceChart({
               <span className="font-semibold text-foreground">· {activeSignal.label}</span>
               {activeSignal.price ? <span>@ ₹{fmtPrice(activeSignal.price)}</span> : null}
               {activeSignal.stop ? <span className="text-muted-foreground">(Stop: ₹{fmtPrice(activeSignal.stop)})</span> : null}
-              {activeSignal.target1 ? <span className="text-gain font-semibold">(Target 1: ₹{fmtPrice(activeSignal.target1)})</span> : null}
-              {activeSignal.target2 ? <span className="text-gain font-semibold">(Target 2: ₹{fmtPrice(activeSignal.target2)})</span> : null}
+              {activeSignal.target1 ? <span className="text-gain font-semibold">({PULSE_LEVELS[0]}: ₹{fmtPrice(activeSignal.target1)})</span> : null}
+              {activeSignal.target2 ? <span className="text-gain font-semibold">({PULSE_LEVELS[1]}: ₹{fmtPrice(activeSignal.target2)})</span> : null}
               {activeSignal.pnlPct != null ? (
                 <span className={clsx("font-bold", activeSignal.pnlPct >= 0 ? "text-gain" : "text-loss")}>
                   ({activeSignal.pnlPct >= 0 ? "+" : ""}{activeSignal.pnlPct.toFixed(2)}%)
                 </span>
               ) : null}
               {activeSignal.barsHeld != null ? (
-                <span className="text-muted-foreground text-[10.5px]">[{activeSignal.barsHeld}d held]</span>
+                <span className="text-muted-foreground text-[10.5px]">· {activeSignal.barsHeld} sessions</span>
               ) : null}
               {selectedSignal ? (
                 <button
@@ -1213,7 +1212,7 @@ export function PriceChart({
       {activeSignal && explainMarker(activeSignal) ? (
         <p data-testid="signal-explainer" className="-mt-1 text-[12px] text-muted-foreground">
           {explainMarker(activeSignal)}
-          {!selectedSignal ? <span className="ml-1">Click it in the timeline below to see the trade on the chart.</span> : null}
+          {!selectedSignal ? <span className="ml-1">Click its arrow to see how the trade played out.</span> : null}
         </p>
       ) : null}
 
@@ -1254,7 +1253,7 @@ export function PriceChart({
                 className="animate-fade-quick num absolute rounded bg-card/95 px-1.5 py-0.5 text-[11px] font-medium text-foreground shadow-xs ring-1 ring-border"
                 style={{ left: overlay.label.left, top: overlay.label.top }}
               >
-                {trade.direction === "long" ? "▲ Long" : "▼ Short"} · stop {((trade.risk / trade.entryPrice) * 100).toFixed(1)}% away
+                {trade.direction === "long" ? `▲ ${BULLISH}` : `▼ ${BEARISH}`} · stop {((trade.risk / trade.entryPrice) * 100).toFixed(1)}% away
                 {trade.exit ? null : " · open"}
               </span>
             ) : null}
@@ -1273,7 +1272,7 @@ export function PriceChart({
         <p className="sr-only" aria-live="polite">
           Trade view: {trade.direction} entry ₹{fmtPrice(trade.entryPrice)}
           {trade.stop != null ? `, stop ₹${fmtPrice(trade.stop)}` : ""}
-          {trade.targets.map((t) => `, ${t.label} ₹${fmtPrice(t.price)}`).join("")}
+          {trade.targets.map((t, i) => `, ${PULSE_LEVELS[i] ?? t.label} ₹${fmtPrice(t.price)}`).join("")}
           {trade.exit ? `, closed ${new Date(trade.exit.ts).toLocaleDateString("en-IN")}` : ", still open"}.
         </p>
       ) : null}
@@ -1325,82 +1324,6 @@ export function PriceChart({
         </div>
       )}
 
-      {/* Streamlined Compact Signals Ribbon with Strategy Isolation Badges */}
-      {strategyFilter !== "none" && recentSignals.length > 0 && (
-        <div data-testid="signals-timeline" className="flex flex-col gap-1 rounded-md border border-border/50 bg-muted/10 px-2.5 py-1.5">
-          <div className="flex items-center justify-between text-[10.5px]">
-            <span className="font-medium text-foreground flex items-center gap-1.5">
-              <span>Signals Timeline</span>
-              <span className="num text-muted-foreground font-normal">
-                ({recentSignals.length} {strategyFilter === "all" ? "across all plans" : strategyFilter === "kk_breakout" ? "Springboard" : strategyFilter === "sma_cross" ? "Vanguard" : strategyFilter === "rsi_reversal" ? "Recoil" : strategyName(strategyFilter)} in {range})
-              </span>
-            </span>
-            <span className="text-[10px] text-muted-foreground">Click chip to focus candle</span>
-          </div>
-
-          {/* Compact Pill Strip with Strategy Tags */}
-          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-            {recentSignals.map((sig, idx) => {
-              const isSelected = selectedSignal?.ts === sig.ts && selectedSignal?.label === sig.label;
-              const action = signalAction(sig);
-              const isBuyEntry = action === "buy";
-              const isSellEntry = action === "sell";
-              const isCover = action === "cover";
-              const isWin = isWinningExit(sig);
-              const isNew = newKeys.has(markerKey(sig));
-
-              const chipBadge = isBuyEntry
-                ? "▲ BUY"
-                : isSellEntry
-                  ? "▼ SELL"
-                  : isCover && isWin
-                    ? "★ COVER"
-                    : isCover
-                      ? "▲ COVER"
-                      : isWin
-                        ? hitTarget(sig) ? "★ TARGET" : "★ EXIT +"
-                        : "▼ EXIT";
-
-              const isGainTone = isBuyEntry || isWin;
-
-              return (
-                <button
-                  key={`${sig.ts}-${sig.kind}-${sig.label}-${idx}`}
-                  type="button"
-                  onClick={() => setSelectedSignal(isSelected ? null : sig)}
-                  className={clsx(
-                    "num inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10.5px] transition-all cursor-pointer bg-card",
-                    isGainTone
-                      ? "border-gain/40 text-gain hover:border-gain hover:bg-gain/10"
-                      : "border-loss/40 text-loss hover:border-loss hover:bg-loss/10",
-                    isSelected && "ring-1 ring-primary shadow-xs font-semibold",
-                  )}
-                  aria-pressed={isSelected}
-                  title={`${sig.label} on ${new Date(sig.ts).toLocaleDateString("en-IN")}. ${explainMarker(sig)}`}
-                >
-                  {isNew ? (
-                    <span className="rounded bg-foreground px-1 text-[9px] font-bold uppercase tracking-wide text-background">New</span>
-                  ) : null}
-                  <span className="font-bold">{chipBadge}</span>
-                  <span className="rounded bg-muted/50 px-1 py-0.2 text-[9px] font-semibold text-foreground">
-                    {ruleTag(sig.strategy)}
-                  </span>
-                  <span className="text-muted-foreground font-normal">
-                    {new Date(sig.ts).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}
-                  </span>
-                  {sig.price ? <span className="font-medium text-foreground">₹{fmtPrice(sig.price)}</span> : null}
-                  {sig.pnlPct != null ? (
-                    <span className={clsx("font-bold text-[9.5px]", sig.pnlPct >= 0 ? "text-gain" : "text-loss")}>
-                      {sig.pnlPct >= 0 ? "+" : ""}{sig.pnlPct.toFixed(2)}%
-                    </span>
-                  ) : null}
-                  <span className="hidden text-[10px] text-muted-foreground sm:inline">({sig.label})</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
       </>
       )}
     </div>

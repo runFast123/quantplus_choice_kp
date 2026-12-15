@@ -83,7 +83,7 @@ export function HowSteps() {
       <Step
         n="02"
         title="Seven simple rules, in plain words"
-        body="Five trend rules (a new 52-week high on heavy volume, the 20-day average turning above the 50-day in a market leader, a close above a flat or rising 200-day average, a deep, long slump starting to turn up, and SuperTrend turning up while the 195-day average rises) and two dip rules (a sharp drop in a rising stock), each written out on the Signals page with its tested record. Every buy comes with a plan for when to sell (a safety stop for six of the seven rules), and a one-word read of how stretched the price is, from Beaten down to Very stretched."
+        body="Five trend rules (a new 52-week high on heavy volume, the 20-day average turning above the 50-day in a market leader, a close above a flat or rising 200-day average, a deep, long slump starting to turn up, and SuperTrend turning up while the 195-day average rises) and two dip rules (a sharp drop in a rising stock), each written out on the Signals page with its tested record. Every bullish signal comes with its way out planned (a safety stop for six of the seven rules), and a one-word read of how stretched the price is, from Beaten down to Very stretched."
       >
         <RuleSketch />
       </Step>
@@ -106,7 +106,7 @@ export function ExtensionBody() {
         <h2 className="reveal display text-[28px] leading-[1.1] md:text-[32px]">What the extension shows on your chart</h2>
         {(
           [
-            [TerminalWindowIcon, "A signal bar on the chart", "A small bar on your broker's chart shows the stock's latest signal (buy or exit), the price it fired at, its safety stop and its plan, from the last end-of-day close."],
+            [TerminalWindowIcon, "A signal bar on the chart", "A small bar on your broker's chart shows the stock's latest signal (bullish or bearish), the price it fired at, its safety stop and its plan, from the last end-of-day close."],
             [BrowserIcon, "A side panel with the details", "Open the side panel for the signal explained in plain words, the 52-week range, recent signals and a one-click TradingView script, without leaving your broker."],
             [ShieldCheckIcon, "20+ brokers, no account access", "Works on Choice FinX, Zerodha Kite, Groww, Angel One, Upstox, Dhan, Fyers, TradingView and more. It only reads the page: it never sees your broker password and never places orders."],
           ] as const
@@ -295,7 +295,7 @@ export function JsonLd({ name, path, extra = [] }: { name: string; path: string;
 
 /** Links to the other public pages at the foot of each one: readers find the next thing, crawlers find every page. */
 const PAGES = [
-  ["/method", "Method", "Seven published rules check your radar after every close, with a plan for when to sell for every buy."],
+  ["/method", "Method", "Seven published rules check your radar after every close, with a way out planned for every bullish signal."],
   ["/chrome-extension", "Chrome extension", "The signal, its safety stop and its plan, right on your broker's chart."],
   ["/pricing", "Pricing", "Basic, Pro and Pro Plus, priced by the year in rupees. Three months free to start."],
   ["/faq", "Questions", "Advice, data, the extension, your privacy and how to leave."],
@@ -333,7 +333,7 @@ export const FAQ: [string, string][] = [
   ],
   [
     "Where does the market data come from, and how fresh is it?",
-    "End-of-day NSE prices from Yahoo Finance, loaded each weekday at about 5 pm IST once the session has settled: about 3,600 listings, including SME stocks, ETFs and indices. Signals, charts and research notes update right after. Price alerts check each day's high and low, so a level touched during the day still counts. There are no live intraday prices.",
+    "End-of-day NSE prices from Yahoo Finance, loaded each weekday at about 5 pm IST once the session has settled: about 3,600 listings, including SME stocks, ETFs and indices. Signals, charts and research notes update right after. There are no live intraday prices.",
   ],
   [
     "How does the Chrome extension work with my broker?",
@@ -389,10 +389,10 @@ function TerminalSpecimen() {
             </div>
             <div className="flex items-center gap-2">
               <span className="rounded bg-gain-soft px-2 py-0.5 text-[11px] font-semibold text-gain tracking-wide">
-                BUY
+                ▲ Bullish
               </span>
               <span className="rounded bg-background px-2 py-0.5 text-[11px] text-muted-foreground border border-border">
-                Rule: SMA 20/50
+                Rule: Vanguard
               </span>
             </div>
           </div>
@@ -407,12 +407,12 @@ function TerminalSpecimen() {
               <p className="num font-medium text-loss mt-0.5">₹3,940.00</p>
             </div>
             <div>
-              <p className="text-muted-foreground">Target 1</p>
-              <p className="num font-medium text-gain mt-0.5">₹4,185.00</p>
+              <p className="text-muted-foreground">Advance</p>
+              <p className="num font-medium text-gain mt-0.5">₹4,284.00</p>
             </div>
             <div>
-              <p className="text-muted-foreground">Target 2</p>
-              <p className="num font-medium text-gain mt-0.5">₹4,360.00</p>
+              <p className="text-muted-foreground">Spearhead</p>
+              <p className="num font-medium text-gain mt-0.5">₹4,488.00</p>
             </div>
           </div>
         </div>
@@ -420,11 +420,11 @@ function TerminalSpecimen() {
         {/* Chart specimen with levels */}
         <div className="relative mt-4 h-36 w-full rounded-md border border-border/80 bg-background/40 p-2 overflow-hidden">
           <svg viewBox="0 0 500 130" className="w-full h-full text-foreground" aria-hidden preserveAspectRatio="none">
-            {/* Target lines */}
+            {/* Milestone lines (Vanguard: +5 % and +10 %) */}
             <line x1="0" x2="500" y1="20" y2="20" stroke="var(--gain)" strokeDasharray="3 3" strokeWidth="1" />
-            <text x="6" y="16" fill="var(--gain)" fontSize="9" fontFamily="monospace">Target 2 ₹4,360.00</text>
+            <text x="6" y="16" fill="var(--gain)" fontSize="9" fontFamily="monospace">Spearhead ₹4,488.00</text>
             <line x1="0" x2="500" y1="46" y2="46" stroke="var(--gain)" strokeDasharray="3 3" strokeWidth="1" />
-            <text x="6" y="42" fill="var(--gain)" fontSize="9" fontFamily="monospace">Target 1 ₹4,185.00</text>
+            <text x="6" y="42" fill="var(--gain)" fontSize="9" fontFamily="monospace">Advance ₹4,284.00</text>
 
             {/* Entry line */}
             <line x1="0" x2="500" y1="75" y2="75" stroke="var(--muted-foreground)" strokeDasharray="2 2" strokeWidth="1" />
@@ -442,7 +442,7 @@ function TerminalSpecimen() {
               strokeWidth="2"
               strokeLinejoin="round"
             />
-            {/* Buy marker */}
+            {/* Bullish marker */}
             <circle cx="160" cy="74" r="4.5" fill="var(--gain)" />
           </svg>
         </div>

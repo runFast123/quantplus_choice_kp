@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  BellRingingIcon,
   BinocularsIcon,
   BriefcaseIcon,
   ChartLineUpIcon,
@@ -15,8 +14,8 @@ import {
   ListIcon,
   LightningIcon,
   NewspaperIcon,
-  NotebookIcon,
   PlugsIcon,
+  ScalesIcon,
   ShieldCheckIcon,
   SquaresFourIcon,
   UsersThreeIcon,
@@ -24,7 +23,35 @@ import {
 } from "@phosphor-icons/react";
 import { Logo } from "@/components/brand/logo";
 
-type Item = { href: string; label: string; icon: Icon; locked?: boolean; exact?: boolean };
+export type NavItem = { href: string; label: string; icon: Icon; locked?: boolean; exact?: boolean };
+type Item = NavItem;
+
+/**
+ * Every page of the app, shared by the sidebar, the phone menu and the account menu. Alerts is hidden for now and its
+ * data kept (ADR-082); Research and the Value check are one page, QuantsPulse Value.
+ */
+export function researchPages(locked: { portfolio: boolean } = { portfolio: false }): NavItem[] {
+  return [
+    { href: "/app", label: "Overview", icon: SquaresFourIcon, exact: true },
+    { href: "/app/markets", label: "Markets", icon: ChartLineUpIcon },
+    { href: "/app/watchlist", label: "Market Radar", icon: BinocularsIcon },
+    { href: "/app/portfolio", label: "Portfolio", icon: BriefcaseIcon, locked: locked.portfolio },
+    { href: "/app/signals", label: "Signals", icon: LightningIcon },
+    { href: "/app/dry-run", label: "Dry Run", icon: FlaskIcon },
+    { href: "/app/research", label: "QuantsPulse Value", icon: ScalesIcon },
+    { href: "/app/news", label: "News", icon: NewspaperIcon },
+  ];
+}
+
+export function accountPages(isPlatformAdmin: boolean): NavItem[] {
+  return [
+    { href: "/app/workspace", label: "Workspace", icon: UsersThreeIcon },
+    { href: "/app/integrations", label: "Integrations", icon: PlugsIcon },
+    { href: "/app/billing", label: "Plan & billing", icon: CreditCardIcon },
+    { href: "/app/settings", label: "Settings", icon: GearSixIcon },
+    ...(isPlatformAdmin ? [{ href: "/admin", label: "Platform admin", icon: ShieldCheckIcon }] : []),
+  ];
+}
 
 /**
  * Menu links prefetch on intent (pointer over, keyboard focus, touch), not on sight: prefetching every menu page on each
@@ -43,30 +70,14 @@ export function Sidebar({
   isPlatformAdmin,
   planLabel,
 }: {
-  locked: { portfolio: boolean; alerts: boolean };
+  locked: { portfolio: boolean };
   isPlatformAdmin: boolean;
   planLabel: string;
 }) {
   const pathname = usePathname();
   const intent = useIntentPrefetch();
-  const research: Item[] = [
-    { href: "/app", label: "Overview", icon: SquaresFourIcon, exact: true },
-    { href: "/app/markets", label: "Markets", icon: ChartLineUpIcon },
-    { href: "/app/watchlist", label: "Market Radar", icon: BinocularsIcon },
-    { href: "/app/portfolio", label: "Portfolio", icon: BriefcaseIcon, locked: locked.portfolio },
-    { href: "/app/alerts", label: "Alerts", icon: BellRingingIcon, locked: locked.alerts },
-    { href: "/app/signals", label: "Signals", icon: LightningIcon },
-    { href: "/app/dry-run", label: "Dry Run", icon: FlaskIcon },
-    { href: "/app/research", label: "Research", icon: NotebookIcon },
-    { href: "/app/news", label: "News", icon: NewspaperIcon },
-  ];
-  const account: Item[] = [
-    { href: "/app/workspace", label: "Workspace", icon: UsersThreeIcon },
-    { href: "/app/integrations", label: "Integrations", icon: PlugsIcon },
-    { href: "/app/billing", label: "Plan & billing", icon: CreditCardIcon },
-    { href: "/app/settings", label: "Settings", icon: GearSixIcon },
-    ...(isPlatformAdmin ? [{ href: "/admin", label: "Platform admin", icon: ShieldCheckIcon }] : []),
-  ];
+  const research = researchPages(locked);
+  const account = accountPages(isPlatformAdmin);
 
   const isActive = (i: Item) => (i.exact ? pathname === i.href : pathname === i.href || pathname.startsWith(i.href + "/"));
 
@@ -157,18 +168,7 @@ export function MobileNav({ isPlatformAdmin = false }: { isPlatformAdmin?: boole
     { href: "/app/portfolio", label: "Portfolio", icon: BriefcaseIcon },
   ];
   // Everything else lives in a sheet so phones can reach every page.
-  const more: Item[] = [
-    { href: "/app/alerts", label: "Alerts", icon: BellRingingIcon },
-    { href: "/app/signals", label: "Signals", icon: LightningIcon },
-    { href: "/app/dry-run", label: "Dry Run", icon: FlaskIcon },
-    { href: "/app/research", label: "Research", icon: NotebookIcon },
-    { href: "/app/news", label: "News", icon: NewspaperIcon },
-    { href: "/app/workspace", label: "Workspace", icon: UsersThreeIcon },
-    { href: "/app/integrations", label: "Integrations", icon: PlugsIcon },
-    { href: "/app/billing", label: "Plan & billing", icon: CreditCardIcon },
-    { href: "/app/settings", label: "Settings", icon: GearSixIcon },
-    ...(isPlatformAdmin ? [{ href: "/admin", label: "Platform admin", icon: ShieldCheckIcon }] : []),
-  ];
+  const more: Item[] = [...researchPages().filter((p) => !items.some((i) => i.href === p.href)), ...accountPages(isPlatformAdmin)];
   const moreActive = more.some((i) => pathname === i.href || pathname.startsWith(i.href + "/"));
   const isActive = (i: Item) => (i.exact ? pathname === i.href : pathname.startsWith(i.href));
   const routeIndex = items.findIndex(isActive);
@@ -224,7 +224,7 @@ export function MobileNav({ isPlatformAdmin = false }: { isPlatformAdmin?: boole
                     onClick={() => setOpen(false)}
                     aria-current={active ? "page" : undefined}
                     className={clsx(
-                      "flex h-16 flex-col items-center justify-center gap-1 rounded-md text-[12px]",
+                      "flex h-16 flex-col items-center justify-center gap-1 rounded-md px-1 text-center text-[12px] leading-tight",
                       active ? "bg-sidebar-primary text-sidebar-primary-foreground" : "text-foreground hover:bg-foreground/[0.06]",
                     )}
                   >

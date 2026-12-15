@@ -8,7 +8,7 @@ import {
   FlaskIcon,
   LightningIcon,
   MagnifyingGlassIcon,
-  NotebookIcon,
+  ScalesIcon,
   PlugsIcon,
 } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
@@ -40,7 +40,7 @@ const QUICK_NAV: QuickLink[] = [
   { href: "/app/signals", label: "Signals", sub: "When a rule fired, and why", icon: LightningIcon },
   { href: "/app/dry-run", label: "Dry Run", sub: "Try a plan on past prices", icon: FlaskIcon },
   { href: "/app/portfolio", label: "Portfolio", sub: "Your holdings and P&L", icon: BriefcaseIcon },
-  { href: "/app/research", label: "Research", sub: "A short note on every stock", icon: NotebookIcon },
+  { href: "/app/research", label: "QuantsPulse Value", sub: "Research notes and the value check on every stock", icon: ScalesIcon },
   { href: "/app/integrations", label: "Integrations", sub: "Chrome extension & TradingView", icon: PlugsIcon },
 ];
 

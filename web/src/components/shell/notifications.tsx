@@ -1,10 +1,12 @@
 "use client";
 
 import clsx from "clsx";
-import { BellIcon } from "@phosphor-icons/react";
+import { BellIcon, CaretRightIcon } from "@phosphor-icons/react";
+import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { markNotificationsRead } from "@/app/app/shell-actions";
 import { relative } from "@/lib/format";
+import { notificationUrl } from "@/lib/push-payload";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { NotificationRow } from "@/lib/types";
 
@@ -84,17 +86,34 @@ export function Notifications({ userId, initial }: { userId: string; initial: No
           </div>
           {items.length === 0 ? (
             <p className="px-4 py-8 text-center text-[13px] text-muted-foreground">
-              Nothing yet. Triggered alerts and exit signals land here.
+              Nothing yet. Signals on your stocks and research changes land here.
             </p>
           ) : (
             <ul className="max-h-[360px] overflow-y-auto">
+              {/* Each one opens the page it is about (lib/push-payload.ts, the same place a browser notification opens). */}
               {items.map((n) => (
-                <li key={n.id} className={clsx("border-b border-border/70 px-4 py-3 last:border-0", !n.read_at && "bg-coral/[0.06]")}>
-                  <div className="flex items-baseline justify-between gap-3">
-                    <p className="text-[13px] font-medium">{n.title}</p>
-                    <span className="num shrink-0 text-[11px] text-muted-foreground">{relative(n.created_at)}</span>
-                  </div>
-                  {n.body ? <p className="mt-0.5 text-[12.5px] leading-5 text-muted-foreground">{n.body}</p> : null}
+                <li key={n.id} className="border-b border-border/70 last:border-0">
+                  <Link
+                    href={notificationUrl(n.type, n.data)}
+                    onClick={() => setOpen(false)}
+                    className={clsx(
+                      "group flex items-start gap-2 px-4 py-3 transition-colors duration-150 hover:bg-foreground/[0.05] focus-visible:bg-foreground/[0.05]",
+                      !n.read_at && "bg-coral/[0.06]",
+                    )}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-3">
+                        <span className="text-[13px] font-medium">{n.title}</span>
+                        <span className="num shrink-0 text-[11px] text-muted-foreground">{relative(n.created_at)}</span>
+                      </span>
+                      {n.body ? <span className="mt-0.5 block text-[12.5px] leading-5 text-muted-foreground">{n.body}</span> : null}
+                    </span>
+                    <CaretRightIcon
+                      size={13}
+                      aria-hidden
+                      className="mt-1 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none"
+                    />
+                  </Link>
                 </li>
               ))}
             </ul>

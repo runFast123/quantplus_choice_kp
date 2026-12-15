@@ -112,7 +112,7 @@ export function ProductVideo() {
           </summary>
           <ol id="product-video-parts" className="mt-2 flex list-decimal flex-col gap-1 pl-5 text-[13px] leading-6">
             <li>&ldquo;Tested first.&rdquo; Seven rules check every NSE stock after the close.</li>
-            <li>The Signals Chart with each rule&apos;s buys and exits, then the stock page&apos;s five plain answers.</li>
+            <li>The Signals Chart with each rule&apos;s bullish and bearish signals, then the stock page&apos;s five plain answers.</li>
             <li>12,871 tested trades on NSE stocks, 2019&ndash;26.</li>
             <li>QuantsPulse at quantplus-ten.vercel.app: start free.</li>
           </ol>

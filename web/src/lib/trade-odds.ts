@@ -237,7 +237,7 @@ export function wholeCounts(shares: number[], total = 100): number[] {
  * The same verdict as oddsVerdict, in words for someone new to trading: a short headline, one
  * sentence, and the numbers as counts out of 100 instead of percentages and R.
  */
-export function plainOdds(sim: SimOdds): PlainOdds {
+export function plainOdds(sim: SimOdds, goal = "the target"): PlainOdds {
   const [target, neither, stop] = wholeCounts([sim.pTarget, sim.pNeither, sim.pStop]);
   const decided = sim.pTarget + sim.pStop;
   const needed = Math.round(100 / (1 + sim.rAtTarget));
@@ -247,7 +247,7 @@ export function plainOdds(sim: SimOdds): PlainOdds {
       ...base,
       tone: "open",
       headline: "Too early to tell",
-      sentence: `In ${sim.horizon} days the price almost never reached the target or the stop.`,
+      sentence: `In ${sim.horizon} days the price almost never reached ${goal} or the stop.`,
       won: null,
     };
   }
@@ -263,8 +263,8 @@ export function plainOdds(sim: SimOdds): PlainOdds {
         ...base,
         won,
         tone: "target",
-        headline: strong ? "Clearly toward the target" : "Leans toward the target",
-        sentence: `The target came first ${strong ? "well" : "a little"} more often than it needs to.`,
+        headline: strong ? `Clearly toward ${goal}` : `Leans toward ${goal}`,
+        sentence: `${goal.charAt(0).toUpperCase()}${goal.slice(1)} came first ${strong ? "well" : "a little"} more often than it needs to.`,
       }
     : {
         ...base,

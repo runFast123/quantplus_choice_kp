@@ -5,11 +5,12 @@ import { expect, test } from "./helpers/fixtures";
  * browser notifications can be managed from Settings, and the app is installable.
  */
 test.describe("onboarding and alert delivery", () => {
-  test("the header says prices are end-of-day and when the next update lands", async ({ proPage }) => {
+  test("the header keeps NSE's session and drops the EOD date chip (ADR-082)", async ({ proPage }) => {
     await proPage.goto("/app");
-    const chip = proPage.getByText(/^EOD \d{1,2} \w{3} · next /);
-    await expect(chip).toBeVisible();
-    await expect(chip).toHaveAttribute("title", /end-of-day closes .* not live/);
+    await expect(proPage.getByText(/^EOD \d{1,2} \w{3} · next /)).toHaveCount(0);
+    if (proPage.viewportSize()!.width >= 1024) await expect(proPage.locator("header").getByText(/\d{2}:\d{2} IST/)).toBeVisible();
+    // The page itself still says which close its prices are from.
+    await expect(proPage.locator("main").getByText(/prices are from the .* close/)).toBeVisible();
   });
 
   test("the setup checklist shows progress and can be hidden", async ({ proPage }) => {

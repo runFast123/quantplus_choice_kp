@@ -30,7 +30,6 @@ const RULE_CARDS: [string, string, string, [string, string] | null][] = [
 const AFTER_CLOSE: [string, string][] = [
   ["About 5 pm IST, each weekday", "The day's end-of-day prices for about 3,600 NSE listings are loaded once the session has settled."],
   ["Right after", "The seven rules run on every stock. New buys get a plan for when to sell, and six of the rules a safety stop."],
-  ["Then your alerts", "Price alerts check the day's high and low, so a level touched during the day still counts."],
 ];
 
 export default function HowItWorksPage() {

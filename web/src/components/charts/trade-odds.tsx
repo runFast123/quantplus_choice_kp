@@ -5,6 +5,7 @@ import clsx from "clsx";
 import { useMemo, useState } from "react";
 import { price as fmtPrice } from "@/lib/format";
 import { signalAction, type TradeView } from "@/lib/signal-trade";
+import { MILESTONE_STEPS, milestoneNames, PULSE_LEVELS } from "@/lib/signal-words";
 import { barIndex, defaultHorizon, historicalOdds, plainOdds, simulateOdds, type OddsTone } from "@/lib/trade-odds";
 import type { RawChartMarker } from "@/lib/trade-plan";
 import type { Candle } from "@/lib/types";
@@ -101,15 +102,15 @@ export function TradeOdds({
   markers: RawChartMarker[];
 }) {
   const [days, setDays] = useState<number>(defaultHorizon(trade.entry.strategy));
-  // Targets to test: the signal's own, or 1:1 / 1:2 reward to risk when it carries none.
+  // Levels to test (ADR-082: milestones, never "targets"): an old rule's own levels, or the rule's three milestones
+  // (+5%, +10%, +20% from the entry) when it carries none.
   const targets = useMemo(() => {
-    if (trade.targets.length) return trade.targets.map((t) => ({ label: t.label.split(" ")[0], price: t.price }));
-    if (!trade.risk) return [];
-    const at = (r: number) => (trade.direction === "long" ? trade.entryPrice + r * trade.risk! : trade.entryPrice - r * trade.risk!);
-    return [
-      { label: "1:1", price: at(1) },
-      { label: "1:2", price: at(2) },
-    ];
+    if (trade.targets.length) return trade.targets.map((t, i) => ({ label: PULSE_LEVELS[i] ?? t.label, price: t.price }));
+    const names = milestoneNames(trade.entry.strategy);
+    return MILESTONE_STEPS.map((step, i) => ({
+      label: names[i],
+      price: trade.direction === "long" ? trade.entryPrice * (1 + step / 100) : trade.entryPrice * (1 - step / 100),
+    }));
   }, [trade]);
   const [targetIdx, setTargetIdx] = useState(0);
   const target = targets[Math.min(targetIdx, targets.length - 1)];
@@ -128,7 +129,8 @@ export function TradeOdds({
     );
     return historicalOdds(candles, entries, trade.direction, sim.rAtTarget, days);
   }, [plan, sim, markers, trade, candles, days]);
-  const odds = sim ? plainOdds(sim) : null;
+  const goal = target?.label ?? "the milestone";
+  const odds = sim ? plainOdds(sim, goal) : null;
   const entryDay = new Date(trade.entry.ts).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   const tone = odds ? TONE[odds.tone] : null;
   const Icon = tone?.icon ?? Scales;
@@ -138,14 +140,14 @@ export function TradeOdds({
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div>
           <h3 id="odds-title" className="text-[14px] font-semibold">What usually happens next?</h3>
-          <p className="text-[12px] text-muted-foreground">If this trade were taken 100 times, from {symbol}&apos;s own past days</p>
+          <p className="text-[12px] text-muted-foreground">If this signal played out 100 times, from {symbol}&apos;s own past days</p>
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Segmented label="Look ahead" options={DAYS.map((d) => ({ value: d, text: `${d} days` }))} value={days} onChange={setDays} />
           {targets.length > 1 ? (
             <Segmented
-              label="Target"
-              options={targets.map((t, i) => ({ value: i, text: `₹${fmtPrice(t.price)}` }))}
+              label="Milestone"
+              options={targets.map((t, i) => ({ value: i, text: t.label }))}
               value={Math.min(targetIdx, targets.length - 1)}
               onChange={setTargetIdx}
             />
@@ -179,9 +181,9 @@ export function TradeOdds({
                     <span aria-hidden className="absolute -top-1 h-3.5 w-0.5 -translate-x-1/2 rounded-full bg-foreground" style={{ left: `${odds.needed}%` }} />
                   </div>
                   <p className="mt-1.5 text-[11.5px] text-muted-foreground">
-                    When one side was hit, the target won <span className="num font-medium text-foreground">{odds.won} of 100</span> times. It needs{" "}
+                    When one side was hit, {goal} won <span className="num font-medium text-foreground">{odds.won} of 100</span> times. It needs{" "}
                     <span className="num font-medium text-foreground">{odds.needed}</span> to break even
-                    {odds.needed > 52 ? " (the target is closer than the stop)" : odds.needed < 48 ? " (the target is further away than the stop)" : ""}.
+                    {odds.needed > 52 ? ` (${goal} is closer than the stop)` : odds.needed < 48 ? ` (${goal} is further away than the stop)` : ""}.
                   </p>
                 </div>
               ) : null}
@@ -195,10 +197,10 @@ export function TradeOdds({
               target={odds.of100.target}
               neither={odds.of100.neither}
               stop={odds.of100.stop}
-              label={`Out of 100 replays: ${odds.of100.target} reached the target, ${odds.of100.neither} neither, ${odds.of100.stop} hit the stop`}
+              label={`Out of 100 replays: ${odds.of100.target} reached ${goal}, ${odds.of100.neither} neither, ${odds.of100.stop} hit the stop`}
             />
             <ul className="flex flex-col gap-2.5">
-              <LegendRow glyph="▲" count={odds.of100.target} ink="text-gain" text={<>reached the target <span className="num">₹{fmtPrice(plan.target)}</span> first</>} />
+              <LegendRow glyph="▲" count={odds.of100.target} ink="text-gain" text={<>reached {goal} <span className="num">₹{fmtPrice(plan.target)}</span> first</>} />
               <LegendRow glyph="▼" count={odds.of100.stop} ink="text-loss" text={<>hit the stop <span className="num">₹{fmtPrice(plan.stop)}</span> first</>} />
               <LegendRow glyph="•" count={odds.of100.neither} ink="text-muted-foreground" text={`hit neither, still open after ${days} days`} />
             </ul>
@@ -217,7 +219,7 @@ export function TradeOdds({
                   ))}
                 </span>
                 <span className="text-muted-foreground">
-                  {history.target} of {history.fired} reached the target first
+                  {history.target} of {history.fired} reached {goal} first
                   {history.fired < 10 ? " · too few to rely on" : ""}
                 </span>
               </>
@@ -237,17 +239,17 @@ export function TradeOdds({
                 {sim.poolDays} trading days before {entryDay}, so nothing after the signal is used.
               </li>
               <li>
-                Entry <span className="num">₹{fmtPrice(plan.entry)}</span>, stop <span className="num">₹{fmtPrice(plan.stop)}</span>, target{" "}
-                <span className="num">₹{fmtPrice(plan.target)}</span>: the target is {+sim.rAtTarget.toFixed(2)}× as far from the entry as the stop.
+                Entry <span className="num">₹{fmtPrice(plan.entry)}</span>, stop <span className="num">₹{fmtPrice(plan.stop)}</span>, {goal}{" "}
+                <span className="num">₹{fmtPrice(plan.target)}</span>: {goal} is {+sim.rAtTarget.toFixed(2)}× as far from the entry as the stop.
               </li>
-              <li>A day that touches both the stop and the target counts as the stop, to stay on the safe side.</li>
+              <li>A day that touches both the stop and {goal} counts as the stop, to stay on the safe side.</li>
               <li>
                 Average result per trade: <span className="num">{sim.avgR >= 0 ? "+" : "−"}{Math.abs(sim.avgR).toFixed(2)}×</span> the amount risked.
               </li>
               {odds.of100.neither >= 40 ? (
                 <li>Many replays hit neither side in {days} days. For those, the result is wherever the price ended up, which is why the average can differ from the dots.</li>
               ) : null}
-              <li>Past signals: each earlier time this rule fired on {symbol}, checked on the real days that followed, with its own stop and a target the same distance away.</li>
+              <li>Past signals: each earlier time this rule fired on {symbol}, checked on the real days that followed, with its own stop and a level as many stop-lengths away as {goal}.</li>
               <li>The same inputs always give the same numbers (random seed {SEED}).</li>
             </ul>
           </details>

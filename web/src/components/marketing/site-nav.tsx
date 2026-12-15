@@ -37,6 +37,13 @@ export function SiteFooter() {
             and nothing here is investment advice. Investments in securities are subject to market risks; read all related documents carefully before investing.
             Past performance of a rule does not indicate future returns.
           </p>
+          {/* The chart library's licence asks for its notice and a link on a page members can see (ADR-082). */}
+          <p className="mt-3 text-[12px] leading-5 text-muted-foreground">
+            The QuantsPulse chart is drawn with TradingView Lightweight Charts™, Copyright © 2025 TradingView, Inc.{" "}
+            <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-foreground">
+              tradingview.com
+            </a>
+          </p>
         </div>
         <nav aria-label="Pages" className="flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-muted-foreground md:flex-col md:gap-2">
           {SITE_PAGES.map(([label, href]) => (

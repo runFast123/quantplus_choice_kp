@@ -74,7 +74,7 @@ const STRATEGIES: { key: string; title: string; short: string; rule: string; rea
     title: "Apex",
     short: "Strength breaking out to new ground, in a healthy market.",
     rule: "Follows strong stocks as they break out, only while the market is healthy.",
-    reads: "Safety stop below the price; review after 60 trading sessions. No fixed target.",
+    reads: "Safety stop below the price; review after 60 trading sessions. No fixed price level.",
     tested: `Tested on past prices (${TESTED.period}, ${TESTED.trades.toLocaleString("en-IN")} trades): ${TESTED.madeMoneyPct} in 100 made money after costs, the average trade ${TESTED.avgTradePct > 0 ? "+" : ""}${TESTED.avgTradePct}% (winners about +${TESTED.avgWinPct}%, losers about ${TESTED.avgLossPct}%). ${TESTED.recent.period}: ${TESTED.recent.madeMoneyPct} in 100, +${TESTED.recent.avgTradePct}%.`,
   },
   {
@@ -91,7 +91,7 @@ const STRATEGIES: { key: string; title: string; short: string; rule: string; rea
     short: "A long, steady uptrend that has just been confirmed.",
     rule: "Follows a stock whose long-term trend has turned up and is climbing steadily.",
     reads: "Safety stop below the price; review after 60 trading sessions.",
-    tested: `Tested on past prices (${MA200.period}, ${MA200.trades.toLocaleString("en-IN")} trades): ${MA200.madeMoneyPct} in 100 made money after costs, the average trade +${MA200.avgTradePct}% (winners about +${MA200.avgWinPct}%, losers about ${MA200.avgLossPct}%). ${MA200.recent.period}: ${MA200.recent.madeMoneyPct} in 100, +${MA200.recent.avgTradePct}%; a random buy in the same kind of trend: ${MA200.random.recentMadeMoneyPct} in 100, +${MA200.random.recentAvgTradePct}%.`,
+    tested: `Tested on past prices (${MA200.period}, ${MA200.trades.toLocaleString("en-IN")} trades): ${MA200.madeMoneyPct} in 100 made money after costs, the average trade +${MA200.avgTradePct}% (winners about +${MA200.avgWinPct}%, losers about ${MA200.avgLossPct}%). ${MA200.recent.period}: ${MA200.recent.madeMoneyPct} in 100, +${MA200.recent.avgTradePct}%; a random entry in the same kind of trend: ${MA200.random.recentMadeMoneyPct} in 100, +${MA200.random.recentAvgTradePct}%.`,
   },
   {
     key: "secular_trend",
@@ -99,29 +99,29 @@ const STRATEGIES: { key: string; title: string; short: string; rule: string; rea
     short: "A deep, long slump starting to turn up.",
     rule: "Waits for a stock that has fallen for a long time to start turning up. Few signals.",
     reads: "Safety stop below the price; review after 60 trading sessions.",
-    tested: `Tested on past prices (${SEC.period}, ${SEC.trades} trades, most of them in the 2020 rebound): ${SEC.madeMoneyPct} in 100 made money after costs, the average trade +${SEC.avgTradePct}% (winners about +${SEC.avgWinPct}%, losers about ${SEC.avgLossPct}%). ${SEC.recent.period}: ${SEC.recent.trades} trades, ${SEC.recent.madeMoneyPct} in 100, +${SEC.recent.avgTradePct}%; a random buy in the same kind of slump: ${SEC.random.recentMadeMoneyPct} in 100, ${SEC.random.recentAvgTradePct}%.`,
+    tested: `Tested on past prices (${SEC.period}, ${SEC.trades} trades, most of them in the 2020 rebound): ${SEC.madeMoneyPct} in 100 made money after costs, the average trade +${SEC.avgTradePct}% (winners about +${SEC.avgWinPct}%, losers about ${SEC.avgLossPct}%). ${SEC.recent.period}: ${SEC.recent.trades} trades, ${SEC.recent.madeMoneyPct} in 100, +${SEC.recent.avgTradePct}%; a random entry in the same kind of slump: ${SEC.random.recentMadeMoneyPct} in 100, ${SEC.random.recentAvgTradePct}%.`,
   },
   {
     key: "supertrend_breakout",
     title: "Voyager",
     short: "A fresh trend in a rising market, ridden until it turns.",
-    rule: "Buys a fresh trend while the long-term market for the stock is rising.",
-    reads: "Rides the trend until it turns down, then sells at the next open. No safety stop and no time limit, so a trade can fall a long way before it sells.",
-    tested: `Tested on past prices (${STB.period}, ${STB.trades.toLocaleString("en-IN")} trades): ${STB.madeMoneyPct} in 100 made money after costs, the average trade +${STB.avgTradePct}% (winners about +${STB.avgWinPct}%, losers about ${STB.avgLossPct}%): a few big winners pay for many small losses. ${STB.recent.period}: ${STB.recent.trades.toLocaleString("en-IN")} trades, ${STB.recent.madeMoneyPct} in 100, +${STB.recent.avgTradePct}%; a random buy in the same kind of trend: ${STB.random.recentMadeMoneyPct} in 100, +${STB.random.recentAvgTradePct}%.`,
+    rule: "Enters a fresh trend while the long-term market for the stock is rising.",
+    reads: "Rides the trend until it turns down, then closes at the next open. No safety stop and no time limit, so a trade can fall a long way before it closes.",
+    tested: `Tested on past prices (${STB.period}, ${STB.trades.toLocaleString("en-IN")} trades): ${STB.madeMoneyPct} in 100 made money after costs, the average trade +${STB.avgTradePct}% (winners about +${STB.avgWinPct}%, losers about ${STB.avgLossPct}%): a few big winners pay for many small losses. ${STB.recent.period}: ${STB.recent.trades.toLocaleString("en-IN")} trades, ${STB.recent.madeMoneyPct} in 100, +${STB.recent.avgTradePct}%; a random entry in the same kind of trend: ${STB.random.recentMadeMoneyPct} in 100, +${STB.random.recentAvgTradePct}%.`,
   },
   {
     key: "rsi_dip",
     title: "Recoil",
     short: "A sharp, short pullback in a rising stock.",
-    rule: "Buys a sharp pullback in a rising stock, only if it dips a little further the next day.",
-    reads: `${DIP_EXIT}. Safety stop under the buy price.`,
+    rule: "Enters a sharp pullback in a rising stock, only if it dips a little further the next day.",
+    reads: `${DIP_EXIT}. Safety stop under the entry price.`,
     tested: dipTestedSentence("rsi_dip"),
   },
   {
     key: "kk_dip",
     title: "Springboard",
     short: "A deeper pullback in a rising stock.",
-    rule: "Buys a deeper pullback in a rising stock, only if it dips a little further the next day.",
+    rule: "Enters a deeper pullback in a rising stock, only if it dips a little further the next day.",
     reads: `${DIP_EXIT}. Often fires with Recoil on the same stock.`,
     tested: dipTestedSentence("kk_dip"),
   },
@@ -142,7 +142,8 @@ const ruleSpan = (i: number, n: number) => {
 const OLD_RULES = ["sma_20_50_cross", "rsi_reversal", "kk_breakout"];
 const ORDER = [...STRATEGIES.map((x) => x.key), ...OLD_RULES];
 
-const ACTION_LABEL: Record<SignalAction, string> = { buy: "BUY", exit: "EXIT", sell: "SHORT", cover: "COVER" };
+// ADR-082: bullish or bearish, never buy, sell or exit (an old rule's short opened bearish and closed bullish).
+const ACTION_LABEL: Record<SignalAction, string> = { buy: "▲ Bullish", exit: "▼ Bearish", sell: "▼ Bearish", cover: "▲ Bullish" };
 
 // The two signal checks (ADR-038), in the order the panel shows them.
 const CHECKS: { rule: CheckRule; title: string; what: string }[] = [
@@ -154,7 +155,7 @@ const CHECKS: { rule: CheckRule; title: string; what: string }[] = [
   {
     rule: "strong_trend",
     title: "Apex check",
-    what: "Tags an Apex buy when the rule's last 30 finished trades in the same market weather lost money over their first 20 sessions.",
+    what: "Tags an Apex bullish signal when the rule's last 30 finished trades in the same market weather lost money over their first 20 sessions.",
   },
 ];
 
@@ -297,11 +298,11 @@ export default async function SignalsPage({
         evaluation: null,
         own: {
           stop: null,
-          stopTitle: "No safety stop: the rule sells only when its trend turns down",
+          stopTitle: "No safety stop: the rule closes only when its trend turns down",
           status: { label: "Open", tone: "neutral" as const },
-          next: "Sells when its trend turns down",
+          next: "Closes when its trend turns down",
           nextSub: "at the next open",
-          nextTitle: "No target and no time limit: sold at the next open after its trend turns down",
+          nextTitle: "No fixed level and no time limit: closed at the next open after its trend turns down",
         },
       };
     }
@@ -318,7 +319,7 @@ export default async function SignalsPage({
           status: strongTrendStatus(stop, last),
           next: `Review ~${date(reviewDate(sg.generated_at).toISOString())}`,
           nextSub: "after 60 sessions",
-          nextTitle: "No fixed target: review after 60 trading sessions (the exact day depends on holidays)",
+          nextTitle: "No fixed level: review after 60 trading sessions (the exact day depends on holidays)",
         },
       };
     }
@@ -329,9 +330,9 @@ export default async function SignalsPage({
         evaluation: null,
         own: {
           stop,
-          stopTitle: "Safety stop under the buy price",
+          stopTitle: "Safety stop under the entry price",
           status: dipStatus(stop, last),
-          next: "Sell on the bounce",
+          next: "Closes on the bounce",
           nextSub: "within 10 sessions",
           nextTitle: DIP_EXIT,
         },
@@ -385,9 +386,9 @@ export default async function SignalsPage({
 
   const todayTab = (
     <div className="flex flex-col gap-5">
-      <Panel title="Fresh buys" meta="Last 7 days" info={`Open buys from the ${COUNT} rules in the last 7 days.`}>
+      <Panel title="Fresh bullish signals" meta="Last 7 days" info={`Open bullish signals from the ${COUNT} rules in the last 7 days.`}>
         {fresh.length === 0 ? (
-          <Empty title={scope === "mine" ? "No fresh buys on your stocks." : "No fresh buys this week."}>
+          <Empty title={scope === "mine" ? "No fresh bullish signals on your stocks." : "No fresh bullish signals this week."}>
             {scope === "mine" ? (
               <Link prefetch={false} href={link({ scope: "all" }, "today")} className="text-foreground underline underline-offset-4">
                 See every stock
@@ -447,11 +448,11 @@ export default async function SignalsPage({
         )}
       </Panel>
 
-      {/* Tomorrow's dip-buy levels: an RSI dip / KK dip signal is a price to buy at, valid for one session */}
+      {/* Tomorrow's dip entry levels: a Recoil / Springboard signal is a price to enter at, valid for one session */}
       <Panel
-        title="Dip-buy levels"
+        title="Dip entry levels"
         meta={watches.length ? `Next session · from ${date(watches[0].signal_day)}` : "Next session"}
-        info={`When RSI dip or KK dip fires, the rule buys only if the price trades down to the level in the next session; if not, the level expires. ${DIP_EXIT}.`}
+        info={`When Recoil or Springboard fires, the rule enters only if the price trades down to the level in the next session; if not, the level expires. ${DIP_EXIT}.`}
       >
         {watches.length === 0 ? (
           <Empty title={scope === "mine" ? "No dip-buy levels on your stocks." : "No dip-buy levels for the next session."} />
@@ -463,7 +464,7 @@ export default async function SignalsPage({
                   <tr>
                     <th className={th}>Stock</th>
                     <th className={th}>Rule</th>
-                    <th className={thNum}>Buy only at or under</th>
+                    <th className={thNum}>Enters only at or under</th>
                     <th className={thNum}>Safety stop</th>
                     <th className={th}>Check</th>
                   </tr>
@@ -524,7 +525,7 @@ export default async function SignalsPage({
         <div className="flex max-w-full flex-wrap items-center gap-2">
           {filterGroup("Show", "status", statusFilter, [
             { key: "", label: "All" },
-            { key: "open", label: "Open buys" },
+            { key: "open", label: "Open" },
             { key: "closed", label: "Closed" },
           ])}
           {strategy ? (
@@ -604,7 +605,7 @@ export default async function SignalsPage({
                     <th className={th}>Rule</th>
                     <th className={thNum}>Price then</th>
                     <th className={thNum}>Stop</th>
-                    <th className={thNum}>Next target or review</th>
+                    <th className={thNum}>Next level or review</th>
                     <th className={thNum}>Last close</th>
                     <th className={thNum}>Change since</th>
                   </tr>
@@ -668,19 +669,19 @@ export default async function SignalsPage({
                               <span className="font-sans text-[10px] text-muted-foreground">{own.nextSub}</span>
                             </div>
                           ) : targets.length ? (
-                            <div className="flex flex-col items-end" title={`Targets: ${targets.map((t, i) => `${i + 1}) ₹${price(t)}`).join("  ")}`}>
+                            <div className="flex flex-col items-end" title={`Pulse levels: ${targets.map((t, i) => `${i + 1}) ₹${price(t)}`).join("  ")}`}>
                               {next === -1 ? (
                                 <span className="font-sans text-[12px] font-medium text-gain">All 3 reached</span>
                               ) : (
                                 <>
                                   <span className="num">₹{price(targets[next])}</span>
-                                  <span className="font-sans text-[10px] text-muted-foreground">target {next + 1} of 3</span>
+                                  <span className="font-sans text-[10px] text-muted-foreground">Pulse {next + 1} of 3</span>
                                 </>
                               )}
                             </div>
                           ) : (
                             <span className="font-sans text-[12px] text-muted-foreground">
-                              {action === "exit" ? "Closed the buy" : action === "cover" ? "Closed the short" : closed ? "Trade closed" : action === "sell" ? "Short trade" : "—"}
+                              {action === "exit" ? "Trade closed" : action === "cover" ? "Bearish trade closed" : closed ? "Trade closed" : action === "sell" ? "Bearish trade" : "—"}
                             </span>
                           )}
                         </td>
@@ -760,7 +761,7 @@ export default async function SignalsPage({
       <Panel
         title="Track record"
         meta="Every signal counted"
-        info="“Made money” counts every closed trade the way the rule closed it (its safety stop, its review or the bounce). “Higher after 20 sessions” grades every buy the same way, and the next column compares it with the Nifty 500. Before costs (about 0.5% a round trip)."
+        info="“Made money” counts every closed trade the way the rule closed it (its safety stop, its review or the bounce). “Higher after 20 sessions” grades every bullish signal the same way, and the next column compares it with the Nifty 500. Before costs (about 0.5% a round trip)."
       >
         {scores.length === 0 ? (
           <Empty title="No graded signals yet." />
@@ -915,14 +916,14 @@ export default async function SignalsPage({
           </div>
         </div>
         <a href="#today" className="flex flex-col gap-1 border-r border-border p-4 hover:bg-foreground/[0.02]">
-          <span className="eyebrow">Fresh buys</span>
+          <span className="eyebrow">Fresh bullish</span>
           <span className="num text-[22px] leading-7">{fresh.length}</span>
           <span className="text-[11.5px] text-muted-foreground">last 7 days</span>
         </a>
         <a href="#today" className="flex flex-col gap-1 p-4 hover:bg-foreground/[0.02] lg:border-r lg:border-border">
           <span className="eyebrow">To watch next session</span>
           <span className="num text-[22px] leading-7">{watches.length}</span>
-          <span className="text-[11.5px] text-muted-foreground">dip-buy levels</span>
+          <span className="text-[11.5px] text-muted-foreground">dip entry levels</span>
         </a>
         <a href="#rules" className="col-span-2 flex flex-col gap-1 border-t border-border p-4 hover:bg-foreground/[0.02] lg:col-span-1 lg:border-t-0">
           <span className="eyebrow">Rules lately</span>

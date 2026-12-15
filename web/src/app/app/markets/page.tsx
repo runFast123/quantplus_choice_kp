@@ -103,8 +103,8 @@ export default async function MarketsPage({ searchParams }: PageProps<"/app/mark
             label: "Last signal",
             options: [
               { value: "", label: "Any" },
-              { value: "buy", label: "Buy" },
-              { value: "exit", label: "Exit" },
+              { value: "buy", label: "Bullish" },
+              { value: "exit", label: "Bearish" },
             ],
           },
           {
