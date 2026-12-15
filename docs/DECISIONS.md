@@ -376,7 +376,9 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
     (they describe a different company, and the growth and profit-every-year checks would compare the two). Also
     rejected: starting at the listing date (TMPV is the old listed company renamed, so its listing says nothing).
   - On a real run, a company the checks leave out loses its stored years, as INR companies already did. A failed fetch
-    or a missing exchange rate leaves them alone.
+    or a missing exchange rate leaves them alone. So does a missing reporting currency: it means Yahoo's company info
+    didn't load (it turns requests away when busy), and reading the statements as rupees would store a USD reporter
+    ~90× too small with nothing to check it against.
 - **Consequences:** one-off gains are real figures and stay. A year carried by one quarter (a debt write-back, a stake
   sale: GAYAPROJ, KIRIINDUS, ASHOKA) still gives a Pulse Value far above the price, and a company with negative net
   worth still shows a P/E under 3. So a list sorted by margin still needs a guard against them (decided with ADR-082).

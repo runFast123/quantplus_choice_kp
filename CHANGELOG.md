@@ -27,7 +27,7 @@ The QuantsPulse Value list (ADR-082) sorts by widest margin first and opened wit
   demerger there).
 - A company left out for a reason the data gives also loses its stored years: a currency nothing can tell, a
   demerger, the second opinion. A failed fetch or a missing exchange rate still leaves them alone. Deletes now quote
-  the symbol (M&M). A dry run lists every skipped company. Tests: `test_fundamentals.py` 7 → 19.
+  the symbol (M&M). A dry run lists every skipped company. Tests: `test_fundamentals.py` 7 → 20.
 - **Dry run on the 44 companies with a P/E under 5** (live DB read, Yahoo fetched 15 Dec 2026, nothing written). P/E
   before → after:
 
@@ -43,8 +43,17 @@ The QuantsPulse Value list (ADR-082) sorts by widest margin first and opened wit
 
   So 19 companies with a P/E under 3 become 15, none from a data error. They are real figures, so the value list keeps
   its P/E-under-3 guard (ADR-082).
-- Not done: the production re-fetch and its deletes wait for the owner's go-ahead. Once merged, Sunday's scheduled
-  `fundamentals.yml` run applies these rules to every company.
+- **A missing currency no longer means rupees.** The full-universe dry run (15 Dec, 3,282 companies) was throttled by
+  Yahoo: 399 requests were turned away, and 2,142 companies were checked. When Yahoo turns the company-info request
+  away but still sends the statements, there is no reporting currency (and no book value or EPS to check against).
+  The code read that as INR, which would store a USD reporter like Infosys ~90× too small. HCLTECH and MBECL came
+  through that way in that run, and MBECL was kept with EPS 1,034. Now a missing currency counts as a failed fetch:
+  the company is skipped and its stored years are kept (`company_rows`; one more test). Dry run after the fix on
+  HCLTECH, INFY and TCS: rupees as labelled, USD converted (EPS 77.24), rupees.
+- The production figures change with Sunday's scheduled `fundamentals.yml` run (20 Dec, 07:47 IST), which applies these
+  rules to every company. In the throttled dry run that would delete the stored years of 20 companies: 18 by the
+  trailing-loss check (ADL, APOLLOPIPE, AXISCADES, DELTACORP, DREAMFOLKS, ELIN and others), TMPV for its demerger,
+  one by the EPS check. Companies Yahoo turns away keep their stored years until a later run.
 
 ### Changed — a cleaner app: bullish and bearish signals, a clean chart, Trade logs, QuantsPulse Value (ADR-082, 15 Dec 2026)
 The owner asked for a calmer, more minimal app that never says buy, sell or target.

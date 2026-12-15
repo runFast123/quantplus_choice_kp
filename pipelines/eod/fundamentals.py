@@ -172,11 +172,16 @@ def reads_as_rupees(raw: list[dict], converted: list[dict], book_now: float | No
 def company_rows(symbol: str, got: dict, fx: dict[int, float] | None) -> tuple[list[dict], str | None, date | None]:
     """One company's yearly rows in rupees, or why it is left out. Returns (rows, why, forget): stored years ending
     before `forget` are no longer trusted (ALL_YEARS: every one); None leaves stored rows alone (a failed fetch)."""
+    # No currency means Yahoo's company info didn't load (it turns requests away when busy) while the statements did.
+    # Reading them as rupees would store a USD reporter like Infosys ~90x too small, and the second opinion (Yahoo's
+    # book value and EPS) is missing too: treat it as a failed fetch and keep the stored years.
+    cur = (got.get("currency") or "").strip().upper()
+    if not cur:
+        return [], "Yahoo's company info didn't load (no reporting currency); stored years kept", None
     demerged_on = DEMERGED.get(symbol)
     first_end = first_own_year_end(demerged_on) if demerged_on else None
     frames, shares_now = got["frames"], got.get("shares_now")
     rows, why = year_rows(symbol, frames, None, shares_now, first_end)
-    cur = (got.get("currency") or "INR").upper()
     if cur != "INR" and rows:
         converted, why_converted = year_rows(symbol, frames, fx or {}, shares_now, first_end)
         if not converted:
@@ -267,9 +272,9 @@ def main(argv: list[str] | None = None) -> int:
             if err or not got:
                 skipped_stocks.append(f"{sym}: {err or 'no data'}")
                 continue
-            cur = (got["currency"] or "INR").upper()
+            cur = (got["currency"] or "").strip().upper()  # empty: company_rows skips it as a failed fetch
             fx = None
-            if cur != "INR":
+            if cur and cur != "INR":
                 fx = fx_cache.get(cur) or fx_cache.setdefault(cur, fx_by_year(cur))
             rows, why, forget = company_rows(sym, got, fx)
             if forget and not a.dry_run:

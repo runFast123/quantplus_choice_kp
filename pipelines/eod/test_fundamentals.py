@@ -28,7 +28,7 @@ def later(f: dict, years: int = 1) -> dict:
     return {k: df.rename(columns={c: c + pd.DateOffset(years=years) for c in df.columns}) for k, df in f.items()}
 
 
-def got(f: dict | None = None, currency: str = "INR", book_now=None, eps_now=None, price=None, shares_now=None) -> dict:
+def got(f: dict | None = None, currency: str | None = "INR", book_now=None, eps_now=None, price=None, shares_now=None) -> dict:
     """What fetch_one returns for a stock (latest year of frames(): EPS 2.4, book value/share 24)."""
     return {"frames": f or frames(), "currency": currency, "book_now": book_now, "eps_now": eps_now, "price": price,
             "shares_now": shares_now}
@@ -131,6 +131,15 @@ class Currency(unittest.TestCase):
         self.assertEqual(rows, [])
         self.assertIn("USD", why)
         self.assertEqual(forget, ALL_YEARS)
+
+    def test_no_currency_from_yahoo_is_a_failed_fetch_and_keeps_the_stored_years(self):
+        # Yahoo turned the company-info request away but sent the statements: no currency, no book value, no EPS.
+        # Reading them as rupees would store a USD reporter (Infosys) ~90x too small, so nothing is stored or deleted.
+        for currency in (None, "", "  "):
+            rows, why, forget = company_rows("INFY", got(currency=currency), FX)
+            self.assertEqual(rows, [])
+            self.assertIn("didn't load", why)
+            self.assertIsNone(forget)
 
     def test_no_exchange_rate_keeps_the_stored_years(self):
         rows, why, forget = company_rows("X", got(currency="USD", book_now=24.0), {})  # a failed rate fetch
