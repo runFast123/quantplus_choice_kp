@@ -354,53 +354,6 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
-### ADR-082 · Bullish and bearish, never buy or sell; a clean chart; Trade logs; one QuantsPulse Value page; Alerts hidden
-**Date** 2026-12-15 · **Status** accepted (supersedes ADR-071 part 1; changes ADR-072's default and ADR-073's glance)
-- **Context:** the owner asked for a calmer, more minimal app that doesn't sound like advice: no "buy", "sell" or
-  "target" anywhere a member reads, no links to another charting site, a chart that starts empty, one place for a
-  rule's past trades on a stock, and fewer pages (Alerts serves little; Research and the Value tab overlap).
-- **Decision:**
-  1. Signals are **Bullish** (a rule's entry) and **Bearish** (its exit), with ▲/▼ and colour (`lib/signal-words.ts`).
-     Levels are **milestones** named for each rule (three names at +5/+10/+20 % from the entry); the old classic rules'
-     R-based levels are **Pulse 1–3**. Stored data keeps its keys (`buy`/`exit`, `TARGET_1_HIT`): only words change.
-  2. The stock page's chart is the **QuantsPulse chart**: our own lightweight-charts view only. The TradingView embed
-     and the Charting Library view are removed (ADR-071 part 1). TradingView Lightweight Charts™ is credited in the
-     public footer, as its licence asks.
-  3. The chart opens with **no signals and no indicators**; a rule chosen on the chart or in the Trade logs shows on
-     both (an in-memory store per symbol, so each visit opens clean).
-  4. **Trade logs** replace the Signals Timeline, the Signal history tab and the Value tab: per rule, each trade's
-     bullish and bearish days, result, highest and lowest after the entry, sessions, milestone and why it closed,
-     worked out on the server from stored signals and candles (`lib/trade-log.ts`). "What usually happens next?" opens
-     from a trade.
-  5. **QuantsPulse Value** (`/app/research`) holds the research notes and the value check (ADR-070) together.
-  6. **Alerts is hidden**, not deleted: the route redirects, menus drop it, the stock page has no alert buttons, and
-     copy no longer promises it. Members' alerts stay stored; an armed one still fires once and its notification opens
-     the stock.
-- **Alternatives rejected:** deleting alerts and their data (the owner may bring them back); renaming stored signal
-  types (every query, the extension API and the SQL notifier read them); a "None" default stored per browser (a stored
-  choice would bring signals back on the next visit, against "clean by default").
-- **Consequences:** SQL-written notification and rule text still says "sold"/"exit" in places until a migration
-  rewrites it; the public method and blog pages still describe buys and sells; the Backtest Lab (owner tool) keeps its
-  BUY column. All three are in the ROADMAP.
-
-### ADR-081 · A company that changes its NSE symbol keeps one record, under the new symbol
-**Date** 2026-12-14 · **Status** accepted
-- **Context:** Maharashtra Scooters became BAJAJNIV (Bajaj Nivesh) on 8 Dec 2026 (NSE's bhavcopy: MAHSCOOTER up to 7 Dec;
-  BAJAJNIV's 8 Dec previous close is MAHSCOOTER's 7 Dec close). Yahoo serves the whole history under both tickers, so
-  the universe sync kept MAHSCOOTER (3.5 years, 40 stored signals) and added BAJAJNIV as a new listing with the nine
-  days Yahoo had when it first appeared. From 9 Dec the audit failed every run on the November days BAJAJNIV lacked.
-  Re-fetching BAJAJNIV's history would have fixed the audit, but every rule would have replayed the company's past (a
-  stock with no stored signal starts at session 0, ADR-043) and counted its 11 closed trades twice.
-- **Decision:** migration 73 adds `private.move_symbol(old, new, exchange, note)`. The company's market data moves to the
-  new symbol (where both have a row for the same key, the new ticker's is kept), so the rules continue after their last
-  stored signal. The old symbol retires as TATAMOTORS did (inactive, a note, its successor), which the universe sync
-  leaves alone and the watchlist, portfolio and stock pages already explain. Members' own rows are not moved: no member
-  had either symbol. Applied once, MAHSCOOTER → BAJAJNIV; a rolled-back run on the live data moved 856 prices,
-  40 signals and 742 leader rows, and kept the two Choice-repaired days.
-- **Consequences:** a symbol change is noticed only when the audit fails on the new symbol (or a company shows twice);
-  nothing reads NSE's list of symbol changes yet (ROADMAP). A change where members hold the old symbol also needs their
-  holdings, trades, watchlists and alerts moved, which this function does not do.
-
 ### ADR-083 · Pulse Value figures: the currency that agrees with Yahoo, every company checked, demergers counted from their own first year
 **Date** 2026-12-15 · **Status** accepted · amends ADR-070
 - **Context:** the QuantsPulse Value list (ADR-082) sorts by widest margin first, which put broken figures on top.
@@ -429,6 +382,56 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   worth still shows a P/E under 3. So a list sorted by margin still needs a guard against them (decided with ADR-082).
   Demergers are added by hand. Others are caught only when Yahoo's own figures disagree (VEDL and TMCV are left out
   on 15 Dec 2026).
+
+### ADR-082 · Bullish and bearish, never buy or sell; a clean chart; Trade logs; one QuantsPulse Value page; Alerts hidden
+**Date** 2026-12-15 · **Status** accepted (supersedes ADR-071 part 1; changes ADR-072's default and ADR-073's glance)
+- **Context:** the owner asked for a calmer, more minimal app that doesn't sound like advice: no "buy", "sell" or
+  "target" anywhere a member reads, no links to another charting site, a chart that starts empty, one place for a
+  rule's past trades on a stock, and fewer pages (Alerts serves little; Research and the Value tab overlap).
+- **Decision:**
+  1. Signals are **Bullish** (a rule's entry) and **Bearish** (its exit), with ▲/▼ and colour (`lib/signal-words.ts`).
+     Levels are **milestones** named for each rule (three names at +5/+10/+20 % from the entry); the old classic rules'
+     R-based levels are **Pulse 1–3**. Stored data keeps its keys (`buy`/`exit`, `TARGET_1_HIT`): only words change.
+  2. The stock page's chart is the **QuantsPulse chart**: our own lightweight-charts view only. The TradingView embed
+     and the Charting Library view are removed (ADR-071 part 1). TradingView Lightweight Charts™ is credited in the
+     public footer, as its licence asks.
+  3. The chart opens with **no signals and no indicators**; a rule chosen on the chart or in the Trade logs shows on
+     both (an in-memory store per symbol, so each visit opens clean).
+  4. **Trade logs** replace the Signals Timeline, the Signal history tab and the Value tab: per rule, each trade's
+     bullish and bearish days, result, highest and lowest after the entry, sessions, milestone and why it closed,
+     worked out on the server from stored signals and candles (`lib/trade-log.ts`). "What usually happens next?" opens
+     from a trade.
+  5. **QuantsPulse Value** (`/app/research`) holds the research notes and the value check (ADR-070) together. Its
+     list sorts by widest margin, so a P/E above 0 and under 3 (`LOW_PE`) stays out of it, with a footnote, and the
+     company view says Pulse Value doesn't fit: such a year is a one-off gain, a company in trouble or bad figures,
+     and Pulse Value assumes steady profits (ADR-083 fixed the bad figures it found).
+  6. **Alerts is hidden**, not deleted: the route redirects, menus drop it, the stock page has no alert buttons, and
+     copy no longer promises it. Members' alerts stay stored; an armed one still fires once and its notification opens
+     the stock.
+- **Alternatives rejected:** deleting alerts and their data (the owner may bring them back); renaming stored signal
+  types (every query, the extension API and the SQL notifier read them); a "None" default stored per browser (a stored
+  choice would bring signals back on the next visit, against "clean by default").
+- **Consequences:** SQL-written notification and rule text still says "sold"/"exit" in places until a migration
+  rewrites it; the public method and blog pages still describe buys and sells; the Backtest Lab (owner tool) keeps its
+  BUY column. All three are in the ROADMAP.
+
+### ADR-081 · A company that changes its NSE symbol keeps one record, under the new symbol
+**Date** 2026-12-14 · **Status** accepted
+- **Context:** Maharashtra Scooters became BAJAJNIV (Bajaj Nivesh) on 8 Dec 2026 (NSE's bhavcopy: MAHSCOOTER up to 7 Dec;
+  BAJAJNIV's 8 Dec previous close is MAHSCOOTER's 7 Dec close). Yahoo serves the whole history under both tickers, so
+  the universe sync kept MAHSCOOTER (3.5 years, 40 stored signals) and added BAJAJNIV as a new listing with the nine
+  days Yahoo had when it first appeared. From 9 Dec the audit failed every run on the November days BAJAJNIV lacked.
+  Re-fetching BAJAJNIV's history would have fixed the audit, but every rule would have replayed the company's past (a
+  stock with no stored signal starts at session 0, ADR-043) and counted its 11 closed trades twice.
+- **Decision:** migration 73 adds `private.move_symbol(old, new, exchange, note)`. The company's market data moves to the
+  new symbol (where both have a row for the same key, the new ticker's is kept), so the rules continue after their last
+  stored signal. The old symbol retires as TATAMOTORS did (inactive, a note, its successor), which the universe sync
+  leaves alone and the watchlist, portfolio and stock pages already explain. Members' own rows are not moved: no member
+  had either symbol. Applied once, MAHSCOOTER → BAJAJNIV; a rolled-back run on the live data moved 856 prices,
+  40 signals and 742 leader rows, and kept the two Choice-repaired days.
+- **Consequences:** a symbol change is noticed only when the audit fails on the new symbol (or a company shows twice);
+  nothing reads NSE's list of symbol changes yet (ROADMAP). A change where members hold the old symbol also needs their
+  holdings, trades, watchlists and alerts moved, which this function does not do.
 
 ### ADR-080 · The landing page's 3D piece shows the record: every closed trade, one tray per rule
 **Date** 2026-12-11 · **Status** accepted

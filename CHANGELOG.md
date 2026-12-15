@@ -12,6 +12,40 @@ large stocks, dated after each stock's last split or bonus so the ledger doesn't
 5 holdings and 3 realized sales (₹3,123.80 realized); at the 14 Dec close ₹1,21,095.50 invested, ₹1,01,242.00 value.
 Remove them with Portfolio → Import → Undo. No other account was touched; no code changed.
 
+### Fixed — Pulse Value's yearly figures: HCLTECH's currency, TMPV's demerger, every company checked (ADR-083, 15 Dec 2026)
+The QuantsPulse Value list (ADR-082) sorts by widest margin first and opened with figures that could not be right.
+- **HCLTECH was stored about 90× too big.** Its FY2026 profit was stored as ₹15.7 lakh cr (real ₹16,642 cr), giving EPS
+  5,803, P/E 0.3 and a Pulse Value of ₹58,503 on a ₹1,521 share. Yahoo labels its statements USD but they are in
+  rupees, and `fundamentals.py` converted them. Statements labelled in another currency are now read as they are or
+  converted, whichever agrees with Yahoo's own rupee book value per share (else trailing EPS, else the price):
+  `reads_as_rupees`. Infosys, which really reports in USD, still converts (EPS 77.24 against Yahoo's 75.10).
+- **Converted companies skipped the second opinion** (Yahoo's book value and trailing EPS). Every company gets it now.
+  A profitable latest year is also not trusted when Yahoo's trailing twelve months are a loss.
+- **TMPV carried the old Tata Motors**: FY2023–25 with the commercial vehicles business, FY2026 with the ₹76,170 cr
+  quarter from the split itself. `DEMERGED` in `fundamentals.py`: a demerged company's years count only from the first
+  fiscal year that began after its ex-date, so TMPV has no Pulse Value until its FY2027 results (PLAYBOOK: add each new
+  demerger there).
+- A company left out for a reason the data gives also loses its stored years: a currency nothing can tell, a
+  demerger, the second opinion. A failed fetch or a missing exchange rate still leaves them alone. Deletes now quote
+  the symbol (M&M). A dry run lists every skipped company. Tests: `test_fundamentals.py` 7 → 19.
+- **Dry run on the 44 companies with a P/E under 5** (live DB read, Yahoo fetched 15 Dec 2026, nothing written). P/E
+  before → after:
+
+  | Cause | Companies | After |
+  |---|---|---|
+  | Currency label | HCLTECH 0.3 | P/E 24.7, Pulse Value ₹620 (EPS 61.51, book value/share 277.80) |
+  | Demerger | TMPV 1.2 | left out until a full year of its own |
+  | One-off gain, Yahoo's figures have moved on | MBECL 0.3 | left out (book value/share 171 vs Yahoo's 371) |
+  | One-off gain (one quarter carries the year); figures match Yahoo | GAYAPROJ 0.2, KIRIINDUS 0.5, MOTOGENFIN 0.7, JPOLYINVST 1.1, ASHOKA 1.2, BGLOBAL 1.6 | unchanged |
+  | Negative net worth, debt write-backs (no Pulse Value) | GTL 0.2, VISACHROME 0.4, STCINDIA 1.0, KOHINOOR 1.3, GTLINFRA 1.7, NOIDATOLL 2.4 | unchanged |
+  | The market doubts the books, or the year is stale | OSIAHYPER 1.2 (latest FY2025), BCG 1.7, ASHOKAMET 2.9 | unchanged |
+  | Yahoo's trailing EPS has moved since the 13 Dec load | SKIL 2.2; PRISMX 3.3, SADBHAV 4.4, SONAL 4.5, RVHL 4.9 | left out |
+
+  So 19 companies with a P/E under 3 become 15, none from a data error. They are real figures, so the value list keeps
+  its P/E-under-3 guard (ADR-082).
+- Not done: the production re-fetch and its deletes wait for the owner's go-ahead. Once merged, Sunday's scheduled
+  `fundamentals.yml` run applies these rules to every company.
+
 ### Changed — a cleaner app: bullish and bearish signals, a clean chart, Trade logs, QuantsPulse Value (ADR-082, 15 Dec 2026)
 The owner asked for a calmer, more minimal app that never says buy, sell or target.
 - **Words:** every signal is **Bullish** or **Bearish** (▲/▼ and colour too), on the chart, badges, Overview, Signals,
@@ -69,40 +103,6 @@ under both tickers, so we held the company twice: MAHSCOOTER with 3.5 years and 
   still the copies worked out from its nine days until its analytics run again (the evening load does).
 - Files: `supabase/migrations/20261001000073_symbol_change.sql`, `supabase/tests/40_symbol_change.sql` (13 checks);
   PLAYBOOK recipe "A company changes its NSE symbol".
-
-### Fixed — Pulse Value's yearly figures: HCLTECH's currency, TMPV's demerger, every company checked (ADR-083, 15 Dec 2026)
-The QuantsPulse Value list (ADR-082) sorts by widest margin first and opened with figures that could not be right.
-- **HCLTECH was stored about 90× too big.** Its FY2026 profit was stored as ₹15.7 lakh cr (real ₹16,642 cr), giving EPS
-  5,803, P/E 0.3 and a Pulse Value of ₹58,503 on a ₹1,521 share. Yahoo labels its statements USD but they are in
-  rupees, and `fundamentals.py` converted them. Statements labelled in another currency are now read as they are or
-  converted, whichever agrees with Yahoo's own rupee book value per share (else trailing EPS, else the price):
-  `reads_as_rupees`. Infosys, which really reports in USD, still converts (EPS 77.24 against Yahoo's 75.10).
-- **Converted companies skipped the second opinion** (Yahoo's book value and trailing EPS). Every company gets it now.
-  A profitable latest year is also not trusted when Yahoo's trailing twelve months are a loss.
-- **TMPV carried the old Tata Motors**: FY2023–25 with the commercial vehicles business, FY2026 with the ₹76,170 cr
-  quarter from the split itself. `DEMERGED` in `fundamentals.py`: a demerged company's years count only from the first
-  fiscal year that began after its ex-date, so TMPV has no Pulse Value until its FY2027 results (PLAYBOOK: add each new
-  demerger there).
-- A company left out for a reason the data gives also loses its stored years: a currency nothing can tell, a
-  demerger, the second opinion. A failed fetch or a missing exchange rate still leaves them alone. Deletes now quote
-  the symbol (M&M). A dry run lists every skipped company. Tests: `test_fundamentals.py` 7 → 19.
-- **Dry run on the 44 companies with a P/E under 5** (live DB read, Yahoo fetched 15 Dec 2026, nothing written). P/E
-  before → after:
-
-  | Cause | Companies | After |
-  |---|---|---|
-  | Currency label | HCLTECH 0.3 | P/E 24.7, Pulse Value ₹620 (EPS 61.51, book value/share 277.80) |
-  | Demerger | TMPV 1.2 | left out until a full year of its own |
-  | One-off gain, Yahoo's figures have moved on | MBECL 0.3 | left out (book value/share 171 vs Yahoo's 371) |
-  | One-off gain (one quarter carries the year); figures match Yahoo | GAYAPROJ 0.2, KIRIINDUS 0.5, MOTOGENFIN 0.7, JPOLYINVST 1.1, ASHOKA 1.2, BGLOBAL 1.6 | unchanged |
-  | Negative net worth, debt write-backs (no Pulse Value) | GTL 0.2, VISACHROME 0.4, STCINDIA 1.0, KOHINOOR 1.3, GTLINFRA 1.7, NOIDATOLL 2.4 | unchanged |
-  | The market doubts the books, or the year is stale | OSIAHYPER 1.2 (latest FY2025), BCG 1.7, ASHOKAMET 2.9 | unchanged |
-  | Yahoo's trailing EPS has moved since the 13 Dec load | SKIL 2.2; PRISMX 3.3, SADBHAV 4.4, SONAL 4.5, RVHL 4.9 | left out |
-
-  So 19 companies with a P/E under 3 become 15, none from a data error. They are real figures, so a list sorted by
-  margin still needs a guard against them (decided with ADR-082).
-- Not done: the production re-fetch and its deletes wait for the owner's go-ahead. Once merged, Sunday's scheduled
-  `fundamentals.yml` run applies these rules to every company.
 
 ### Fixed — the daily price load stops failing on Yahoo's screener and on SME stocks in market hours (14 Dec 2026)
 The Market EOD job failed 28 of 31 runs from 27 Nov to 12 Dec 2026. Sorted by cause:

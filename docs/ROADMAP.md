@@ -78,10 +78,8 @@ Requirement IDs refer to `docs/BRD.md`.
       stance) still says "sold"/"exit" in places; rewrite in a new migration so it reads bullish/bearish.
 - [ ] Public method and blog pages still describe "buys" and "sells"; reword to bullish/bearish (ADR-082).
 - [ ] Alerts is hidden (ADR-082): decide to bring it back (with intraday prices) or retire its tables.
-- [ ] Value figures (ADR-070/082): `fundamentals.py` converts statements Yahoo labels USD even when they are in rupees
-      (HCLTECH stored ~90× too big) and skips its consistency check for converted companies; TMPV holds pre-demerger
-      Tata Motors figures. Fix, re-fetch, then drop the P/E-under-3 guard if nothing is left under it. Markets' "Most
-      below Pulse Value" sort has no guard yet.
+- [ ] Markets' "Most below Pulse Value" sort has no P/E-under-3 guard (ADR-082): `market_snapshot` carries no P/E, so it
+      needs a migration on migration 71's margin column. The value list has the guard.
 - [ ] The landing page's product tour video (ADR-074) still shows the older stock page (Signals Chart, five answers, buy/exit marks); record it again.
 
 ## Known limitations (by design for now)
