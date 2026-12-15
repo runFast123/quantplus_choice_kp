@@ -1,11 +1,14 @@
 """python -m unittest test_fundamentals   (no network, no database): Yahoo statements -> yearly rows, and the guards."""
 
+import sys
+import types
 import unittest
 from datetime import date
+from unittest import mock
 
 import pandas as pd
 
-from fundamentals import ALL_YEARS, DEMERGED, company_rows, first_own_year_end, inconsistent, year_rows
+from fundamentals import ALL_YEARS, DEMERGED, company_rows, fetch_one, first_own_year_end, inconsistent, year_rows
 
 Y = [pd.Timestamp("2025-03-31"), pd.Timestamp("2026-03-31")]
 FX = {2025: 85.0, 2026: 94.0}  # USD -> INR at each year end
@@ -140,6 +143,21 @@ class Currency(unittest.TestCase):
             self.assertEqual(rows, [])
             self.assertIn("didn't load", why)
             self.assertIsNone(forget)
+
+    def test_partial_info_with_only_the_quote_currency_is_a_failed_fetch_too(self):
+        # Yahoo sent part of the company info: the quote currency (INR for every NSE stock) but no reporting currency.
+        # The quote currency must not stand in for it, or Infosys's USD statements would be read as rupees.
+        class Ticker:
+            def __init__(self, _ticker):
+                self.info = {"currency": "INR", "regularMarketPrice": 1500.0}
+                self.income_stmt = self.balance_sheet = self.cashflow = None
+        with mock.patch.dict(sys.modules, {"yfinance": types.SimpleNamespace(Ticker=Ticker)}):
+            fetched = fetch_one("INFY", None)
+        self.assertIsNone(fetched["currency"])
+        rows, why, forget = company_rows("INFY", {**fetched, "frames": frames()}, FX)
+        self.assertEqual(rows, [])
+        self.assertIn("didn't load", why)
+        self.assertIsNone(forget)
 
     def test_no_exchange_rate_keeps_the_stored_years(self):
         rows, why, forget = company_rows("X", got(currency="USD", book_now=24.0), {})  # a failed rate fetch

@@ -378,7 +378,8 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   - On a real run, a company the checks leave out loses its stored years, as INR companies already did. A failed fetch
     or a missing exchange rate leaves them alone. So does a missing reporting currency: it means Yahoo's company info
     didn't load (it turns requests away when busy), and reading the statements as rupees would store a USD reporter
-    ~90× too small with nothing to check it against.
+    ~90× too small with nothing to check it against. The quote currency never stands in for it (INR for every NSE
+    stock).
 - **Consequences:** one-off gains are real figures and stay. A year carried by one quarter (a debt write-back, a stake
   sale: GAYAPROJ, KIRIINDUS, ASHOKA) still gives a Pulse Value far above the price, and a company with negative net
   worth still shows a P/E under 3. So a list sorted by margin still needs a guard against them (decided with ADR-082).

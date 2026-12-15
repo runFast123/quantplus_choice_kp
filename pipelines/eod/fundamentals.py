@@ -226,7 +226,9 @@ def fetch_one(symbol: str, vendor_ticker: str | None) -> dict:
     info = t.info or {}
     frames = {"income_stmt": t.income_stmt, "balance_sheet": t.balance_sheet, "cashflow": t.cashflow}
     price = next((p for p in (_num(info.get(k)) for k in ("regularMarketPrice", "currentPrice", "previousClose")) if p), None)
-    return {"currency": info.get("financialCurrency") or info.get("currency"), "shares_now": _num(info.get("sharesOutstanding")),
+    # The reporting currency only: `currency` is the quote's (INR for every NSE stock), so falling back to it would read a
+    # USD reporter's statements as rupees when Yahoo sends only part of the info. Missing -> company_rows skips it.
+    return {"currency": info.get("financialCurrency"), "shares_now": _num(info.get("sharesOutstanding")),
             "book_now": _num(info.get("bookValue")), "eps_now": _num(info.get("trailingEps")), "price": price, "frames": frames}
 
 

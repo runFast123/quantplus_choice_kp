@@ -27,7 +27,7 @@ The QuantsPulse Value list (ADR-082) sorts by widest margin first and opened wit
   demerger there).
 - A company left out for a reason the data gives also loses its stored years: a currency nothing can tell, a
   demerger, the second opinion. A failed fetch or a missing exchange rate still leaves them alone. Deletes now quote
-  the symbol (M&M). A dry run lists every skipped company. Tests: `test_fundamentals.py` 7 → 20.
+  the symbol (M&M). A dry run lists every skipped company. Tests: `test_fundamentals.py` 7 → 21.
 - **Dry run on the 44 companies with a P/E under 5** (live DB read, Yahoo fetched 15 Dec 2026, nothing written). P/E
   before → after:
 
@@ -48,7 +48,9 @@ The QuantsPulse Value list (ADR-082) sorts by widest margin first and opened wit
   away but still sends the statements, there is no reporting currency (and no book value or EPS to check against).
   The code read that as INR, which would store a USD reporter like Infosys ~90× too small. HCLTECH and MBECL came
   through that way in that run, and MBECL was kept with EPS 1,034. Now a missing currency counts as a failed fetch:
-  the company is skipped and its stored years are kept (`company_rows`; one more test). Dry run after the fix on
+  the company is skipped and its stored years are kept (`company_rows`). The fallback to the quote currency (INR for
+  every NSE stock) is gone too, so partial info counts the same (`fetch_one`); full info carried the reporting
+  currency for all 40 companies sampled on 15 Dec, small ones included. Two more tests. Dry run after the fix on
   HCLTECH, INFY and TCS: rupees as labelled, USD converted (EPS 77.24), rupees.
 - The production figures change with Sunday's scheduled `fundamentals.yml` run (20 Dec, 07:47 IST), which applies these
   rules to every company. In the throttled dry run that would delete the stored years of 20 companies: 18 by the
