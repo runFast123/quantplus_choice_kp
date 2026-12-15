@@ -5,6 +5,23 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Fixed — Maharashtra Scooters is one stock again, under its new symbol BAJAJNIV (ADR-081, 14 Dec 2026)
+The price audit failed every run from 9 Dec on BAJAJNIV's missing November days. BAJAJNIV is not a new listing:
+Maharashtra Scooters changed its NSE symbol to BAJAJNIV (Bajaj Nivesh) on 8 Dec 2026, and Yahoo serves the whole history
+under both tickers, so we held the company twice: MAHSCOOTER with 3.5 years and 40 signals, BAJAJNIV with nine days.
+- Migration 73 adds `private.move_symbol`, which moves a company's market data (prices, repaired bars, signals and
+  their grades, leaders, research, news links) to its new symbol and retires the old one with a note and its successor,
+  as TATAMOTORS was. Run once for MAHSCOOTER → BAJAJNIV.
+- Why not just re-fetch BAJAJNIV's history: every rule would have replayed the company's past from the start and
+  counted its 11 closed trades twice. After the move the rules continue after their last stored signal.
+- No member's holdings, watchlists or alerts named either symbol, so none were touched.
+- Checked: a rolled-back run on the live data moved 856 prices, 40 signals and 742 leader rows, filled all 12 sessions
+  of 11–27 Nov, kept the two Choice-repaired days, and left no market rows under MAHSCOOTER. Applied live 14 Dec; the
+  live tests pass and the audit's 13 BAJAJNIV price failures are gone. Its quote, 52-week range, RSI and backtest are
+  still the copies worked out from its nine days until its analytics run again (the evening load does).
+- Files: `supabase/migrations/20261001000073_symbol_change.sql`, `supabase/tests/40_symbol_change.sql` (13 checks);
+  PLAYBOOK recipe "A company changes its NSE symbol".
+
 ### Fixed — Pulse Value's yearly figures: HCLTECH's currency, TMPV's demerger, every company checked (ADR-083, 15 Dec 2026)
 The QuantsPulse Value list (ADR-082) sorts by widest margin first and opened with figures that could not be right.
 - **HCLTECH was stored about 90× too big.** Its FY2026 profit was stored as ₹15.7 lakh cr (real ₹16,642 cr), giving EPS
@@ -34,27 +51,10 @@ The QuantsPulse Value list (ADR-082) sorts by widest margin first and opened wit
   | The market doubts the books, or the year is stale | OSIAHYPER 1.2 (latest FY2025), BCG 1.7, ASHOKAMET 2.9 | unchanged |
   | Yahoo's trailing EPS has moved since the 13 Dec load | SKIL 2.2; PRISMX 3.3, SADBHAV 4.4, SONAL 4.5, RVHL 4.9 | left out |
 
-  So 19 companies with a P/E under 3 become 15, none from a data error. The value list's P/E-under-3 guard (ADR-082)
-  stays as a safety net, and Markets' "Most below Pulse Value" sort still has none (ROADMAP).
+  So 19 companies with a P/E under 3 become 15, none from a data error. They are real figures, so a list sorted by
+  margin still needs a guard against them (decided with ADR-082).
 - Not done: the production re-fetch and its deletes wait for the owner's go-ahead. Once merged, Sunday's scheduled
   `fundamentals.yml` run applies these rules to every company.
-
-### Fixed — Maharashtra Scooters is one stock again, under its new symbol BAJAJNIV (ADR-081, 14 Dec 2026)
-The price audit failed every run from 9 Dec on BAJAJNIV's missing November days. BAJAJNIV is not a new listing:
-Maharashtra Scooters changed its NSE symbol to BAJAJNIV (Bajaj Nivesh) on 8 Dec 2026, and Yahoo serves the whole history
-under both tickers, so we held the company twice: MAHSCOOTER with 3.5 years and 40 signals, BAJAJNIV with nine days.
-- Migration 73 adds `private.move_symbol`, which moves a company's market data (prices, repaired bars, signals and
-  their grades, leaders, research, news links) to its new symbol and retires the old one with a note and its successor,
-  as TATAMOTORS was. Run once for MAHSCOOTER → BAJAJNIV.
-- Why not just re-fetch BAJAJNIV's history: every rule would have replayed the company's past from the start and
-  counted its 11 closed trades twice. After the move the rules continue after their last stored signal.
-- No member's holdings, watchlists or alerts named either symbol, so none were touched.
-- Checked: a rolled-back run on the live data moved 856 prices, 40 signals and 742 leader rows, filled all 12 sessions
-  of 11–27 Nov, kept the two Choice-repaired days, and left no market rows under MAHSCOOTER. Applied live 14 Dec; the
-  live tests pass and the audit's 13 BAJAJNIV price failures are gone. Its quote, 52-week range, RSI and backtest are
-  still the copies worked out from its nine days until its analytics run again (the evening load does).
-- Files: `supabase/migrations/20261001000073_symbol_change.sql`, `supabase/tests/40_symbol_change.sql` (13 checks);
-  PLAYBOOK recipe "A company changes its NSE symbol".
 
 ### Fixed — the daily price load stops failing on Yahoo's screener and on SME stocks in market hours (14 Dec 2026)
 The Market EOD job failed 28 of 31 runs from 27 Nov to 12 Dec 2026. Sorted by cause:

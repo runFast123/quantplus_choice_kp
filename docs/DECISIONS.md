@@ -354,6 +354,24 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-081 · A company that changes its NSE symbol keeps one record, under the new symbol
+**Date** 2026-12-14 · **Status** accepted
+- **Context:** Maharashtra Scooters became BAJAJNIV (Bajaj Nivesh) on 8 Dec 2026 (NSE's bhavcopy: MAHSCOOTER up to 7 Dec;
+  BAJAJNIV's 8 Dec previous close is MAHSCOOTER's 7 Dec close). Yahoo serves the whole history under both tickers, so
+  the universe sync kept MAHSCOOTER (3.5 years, 40 stored signals) and added BAJAJNIV as a new listing with the nine
+  days Yahoo had when it first appeared. From 9 Dec the audit failed every run on the November days BAJAJNIV lacked.
+  Re-fetching BAJAJNIV's history would have fixed the audit, but every rule would have replayed the company's past (a
+  stock with no stored signal starts at session 0, ADR-043) and counted its 11 closed trades twice.
+- **Decision:** migration 73 adds `private.move_symbol(old, new, exchange, note)`. The company's market data moves to the
+  new symbol (where both have a row for the same key, the new ticker's is kept), so the rules continue after their last
+  stored signal. The old symbol retires as TATAMOTORS did (inactive, a note, its successor), which the universe sync
+  leaves alone and the watchlist, portfolio and stock pages already explain. Members' own rows are not moved: no member
+  had either symbol. Applied once, MAHSCOOTER → BAJAJNIV; a rolled-back run on the live data moved 856 prices,
+  40 signals and 742 leader rows, and kept the two Choice-repaired days.
+- **Consequences:** a symbol change is noticed only when the audit fails on the new symbol (or a company shows twice);
+  nothing reads NSE's list of symbol changes yet (ROADMAP). A change where members hold the old symbol also needs their
+  holdings, trades, watchlists and alerts moved, which this function does not do.
+
 ### ADR-083 · Pulse Value figures: the currency that agrees with Yahoo, every company checked, demergers counted from their own first year
 **Date** 2026-12-15 · **Status** accepted · amends ADR-070
 - **Context:** the QuantsPulse Value list (ADR-082) sorts by widest margin first, which put broken figures on top.
@@ -379,26 +397,9 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
     or a missing exchange rate leaves them alone.
 - **Consequences:** one-off gains are real figures and stay. A year carried by one quarter (a debt write-back, a stake
   sale: GAYAPROJ, KIRIINDUS, ASHOKA) still gives a Pulse Value far above the price, and a company with negative net
-  worth still shows a P/E under 3. So the value list's P/E-under-3 guard stays as a safety net (ROADMAP). Demergers are
-  added by hand. Others are caught only when Yahoo's own figures disagree (VEDL and TMCV are left out on 15 Dec 2026).
-
-### ADR-081 · A company that changes its NSE symbol keeps one record, under the new symbol
-**Date** 2026-12-14 · **Status** accepted
-- **Context:** Maharashtra Scooters became BAJAJNIV (Bajaj Nivesh) on 8 Dec 2026 (NSE's bhavcopy: MAHSCOOTER up to 7 Dec;
-  BAJAJNIV's 8 Dec previous close is MAHSCOOTER's 7 Dec close). Yahoo serves the whole history under both tickers, so
-  the universe sync kept MAHSCOOTER (3.5 years, 40 stored signals) and added BAJAJNIV as a new listing with the nine
-  days Yahoo had when it first appeared. From 9 Dec the audit failed every run on the November days BAJAJNIV lacked.
-  Re-fetching BAJAJNIV's history would have fixed the audit, but every rule would have replayed the company's past (a
-  stock with no stored signal starts at session 0, ADR-043) and counted its 11 closed trades twice.
-- **Decision:** migration 73 adds `private.move_symbol(old, new, exchange, note)`. The company's market data moves to the
-  new symbol (where both have a row for the same key, the new ticker's is kept), so the rules continue after their last
-  stored signal. The old symbol retires as TATAMOTORS did (inactive, a note, its successor), which the universe sync
-  leaves alone and the watchlist, portfolio and stock pages already explain. Members' own rows are not moved: no member
-  had either symbol. Applied once, MAHSCOOTER → BAJAJNIV; a rolled-back run on the live data moved 856 prices,
-  40 signals and 742 leader rows, and kept the two Choice-repaired days.
-- **Consequences:** a symbol change is noticed only when the audit fails on the new symbol (or a company shows twice);
-  nothing reads NSE's list of symbol changes yet (ROADMAP). A change where members hold the old symbol also needs their
-  holdings, trades, watchlists and alerts moved, which this function does not do.
+  worth still shows a P/E under 3. So a list sorted by margin still needs a guard against them (decided with ADR-082).
+  Demergers are added by hand. Others are caught only when Yahoo's own figures disagree (VEDL and TMCV are left out
+  on 15 Dec 2026).
 
 ### ADR-080 · The landing page's 3D piece shows the record: every closed trade, one tray per rule
 **Date** 2026-12-11 · **Status** accepted
