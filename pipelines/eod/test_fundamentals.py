@@ -1,12 +1,14 @@
 """python -m unittest test_fundamentals   (no network, no database): Yahoo statements -> yearly rows, and the guards."""
 
 import unittest
+from datetime import date
 
 import pandas as pd
 
-from fundamentals import inconsistent, year_rows
+from fundamentals import ALL_YEARS, DEMERGED, company_rows, first_own_year_end, inconsistent, year_rows
 
 Y = [pd.Timestamp("2025-03-31"), pd.Timestamp("2026-03-31")]
+FX = {2025: 85.0, 2026: 94.0}  # USD -> INR at each year end
 
 
 def frames(**over):
@@ -19,6 +21,17 @@ def frames(**over):
     f = {"income_stmt": inc, "balance_sheet": bal, "cashflow": cf}
     f.update(over)
     return f
+
+
+def later(f: dict, years: int = 1) -> dict:
+    """The same statements, each column moved `years` fiscal years on."""
+    return {k: df.rename(columns={c: c + pd.DateOffset(years=years) for c in df.columns}) for k, df in f.items()}
+
+
+def got(f: dict | None = None, currency: str = "INR", book_now=None, eps_now=None, price=None, shares_now=None) -> dict:
+    """What fetch_one returns for a stock (latest year of frames(): EPS 2.4, book value/share 24)."""
+    return {"frames": f or frames(), "currency": currency, "book_now": book_now, "eps_now": eps_now, "price": price,
+            "shares_now": shares_now}
 
 
 class YearRows(unittest.TestCase):
@@ -67,6 +80,93 @@ class SecondOpinion(unittest.TestCase):
         self.assertIn("book value", inconsistent(rows, 18.0, 2.4))  # HDFC Bank's case: a third too high
         self.assertIn("EPS", inconsistent(rows, 24.0, 6.0))
         self.assertIsNone(inconsistent(rows, None, None))      # no second opinion: keep
+
+    def test_a_profitable_latest_year_while_the_last_twelve_months_lost_money_is_not_trusted(self):
+        rows, _ = year_rows("TEST", frames())  # EPS 2.4; Yahoo's trailing EPS is a loss (MBECL, TMPV in Dec 2026)
+        self.assertIn("lost", inconsistent(rows, None, -0.5))
+        self.assertIsNone(inconsistent(rows, None, 2.3))
+
+    def test_a_company_that_fails_the_check_is_left_out_and_its_stored_years_forgotten(self):
+        rows, why, forget = company_rows("TEST", got(book_now=24.0, eps_now=-0.5), None)
+        self.assertEqual(rows, [])
+        self.assertIn("lost", why)
+        self.assertEqual(forget, ALL_YEARS)
+
+
+class Currency(unittest.TestCase):
+    """Yahoo's per-share book value and trailing EPS are in rupees for an NSE quote; the statements' label may lie."""
+
+    def test_statements_labelled_usd_that_are_already_in_rupees_are_not_converted(self):
+        # HCLTECH, Dec 2026: labelled USD, statements in rupees. Converting made EPS 5,803 on a Rs 1,521 share.
+        rows, why, _ = company_rows("HCLTECH", got(currency="USD", book_now=25.0, eps_now=2.6), FX)
+        self.assertIsNone(why)
+        self.assertEqual(rows[-1]["eps"], 2.4)
+        self.assertEqual(rows[-1]["book_value_per_share"], 24.0)
+        self.assertEqual(rows[-1]["net_income"], 240.0)
+        self.assertEqual(rows[-1]["source"], "yahoo (labelled USD, already in INR)")
+
+    def test_a_company_that_really_reports_in_usd_is_converted(self):
+        # Infosys: statements in USD; Yahoo's rupee book value and EPS match them once converted
+        rows, why, _ = company_rows("INFY", got(currency="USD", book_now=24.0 * 94 * 1.05, eps_now=2.4 * 94 * 0.97), FX)
+        self.assertIsNone(why)
+        self.assertEqual(rows[-1]["eps"], round(2.4 * 94, 4))
+        self.assertEqual(rows[-1]["net_income"], 240.0 * 94)
+        self.assertIn("converted", rows[-1]["source"])
+
+    def test_converted_figures_get_the_same_second_opinion(self):
+        # before, a converted company skipped the check entirely
+        rows, why, forget = company_rows("INFY", got(currency="USD", book_now=24.0 * 94 * 1.6), FX)
+        self.assertEqual(rows, [])
+        self.assertIn("book value", why)
+        self.assertEqual(forget, ALL_YEARS)
+
+    def test_with_no_book_value_or_eps_from_yahoo_the_price_decides(self):
+        rows, _, _ = company_rows("HCLTECH", got(currency="USD", price=60.0), FX)  # P/B 2.5 as is, 0.03 converted
+        self.assertNotIn("converted", rows[-1]["source"])
+        rows, _, _ = company_rows("INFY", got(currency="USD", price=24.0 * 94 * 2.5), FX)  # P/B 235 as is, 2.5 converted
+        self.assertIn("converted", rows[-1]["source"])
+
+    def test_nothing_to_tell_the_currency_by_leaves_the_company_out(self):
+        rows, why, forget = company_rows("X", got(currency="USD"), FX)
+        self.assertEqual(rows, [])
+        self.assertIn("USD", why)
+        self.assertEqual(forget, ALL_YEARS)
+
+    def test_no_exchange_rate_keeps_the_stored_years(self):
+        rows, why, forget = company_rows("X", got(currency="USD", book_now=24.0), {})  # a failed rate fetch
+        self.assertEqual(rows, [])
+        self.assertIn("exchange rate", why)
+        self.assertIsNone(forget)
+
+
+class Demerger(unittest.TestCase):
+    def test_the_first_year_of_its_own_ends_a_year_after_the_demerger(self):
+        self.assertEqual(first_own_year_end(date(2025, 10, 14)), date(2026, 10, 13))
+        self.assertEqual(first_own_year_end(date(2024, 2, 29)), date(2025, 2, 28))
+        self.assertEqual(DEMERGED["TMPV"], date(2025, 10, 14))  # Tata Motors' CV business left on this ex-date
+
+    def test_years_that_began_before_the_demerger_are_left_out(self):
+        rows, skipped = year_rows("TEST", frames(), first_end=first_own_year_end(date(2024, 10, 14)))
+        self.assertEqual([r["fiscal_year_end"] for r in rows], ["2026-03-31"])  # FY2026 began 1 Apr 2025
+        self.assertIn("before the demerger", skipped[0])
+
+    def test_a_demerged_company_has_no_figures_until_a_full_year_of_its_own(self):
+        # TMPV in Dec 2026: FY2023-26 are the combined Tata Motors (FY2026 also holds the gain on the split)
+        rows, why, forget = company_rows("TMPV", got(), None)
+        self.assertEqual(rows, [])
+        self.assertIn("demerged on 2025-10-14", why)
+        self.assertEqual(forget, ALL_YEARS)
+
+    def test_once_it_has_one_its_older_stored_years_are_forgotten(self):
+        rows, why, forget = company_rows("TMPV", got(later(frames())), None)  # FY2026 and FY2027
+        self.assertIsNone(why)
+        self.assertEqual([r["fiscal_year_end"] for r in rows], ["2027-03-31"])
+        self.assertEqual(forget, date(2026, 10, 13))
+
+    def test_other_companies_keep_every_year(self):
+        rows, why, forget = company_rows("TCS", got(), None)
+        self.assertEqual(len(rows), 2)
+        self.assertIsNone(forget)
 
 
 if __name__ == "__main__":

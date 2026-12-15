@@ -151,6 +151,10 @@ delete from private.platform_admins where user_id = '<id>';
 - **Corporate actions Yahoo doesn't adjust** (demergers): add `HISTORY_FROM[symbol] = first clean date`; the next run
   prunes older candles/RSI/signals. Delete that symbol's signals + RSI and run `select private.refresh_market_analytics(100000)`
   once to rebuild from clean history. Spot-check with a >18% one-day move query.
+- **Any demerger** (prices adjusted by Yahoo or not): add the company that stays listed to `DEMERGED` in
+  `pipelines/eod/fundamentals.py` with the ex-date, then run `fundamentals.py --symbols X --dry-run` and, with the
+  owner's go-ahead, without `--dry-run`. Its yearly figures restart from the first full fiscal year after the split;
+  until then it has no Pulse Value (ADR-083).
 - **Change an indicator or signal rule:** new migration replacing `private.refresh_market_analytics`, extend
   `supabase/tests/05_market_analytics.sql`, update the Signals page copy. Signals are append-only: never delete rows
   the notifier may have referenced, except in a deliberate rebuild.
