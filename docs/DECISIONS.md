@@ -354,6 +354,34 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-083 · Pulse Value figures: the currency that agrees with Yahoo, every company checked, demergers counted from their own first year
+**Date** 2026-12-15 · **Status** accepted · amends ADR-070
+- **Context:** the QuantsPulse Value list (ADR-082) sorts by widest margin first, which put broken figures on top.
+  HCLTECH: Yahoo labels its statements USD (`financialCurrency`) but they are in rupees, so converting them stored EPS
+  5,803 and book value/share 26,211 on a ₹1,521 share (P/E 0.3, Pulse Value ₹58,503). Converted companies also skipped
+  ADR-070's check against Yahoo's own book value and trailing EPS, so nothing caught it. TMPV (Tata Motors Passenger
+  Vehicles) keeps the old Tata Motors statements: FY2023–25 include the commercial vehicles business that left on
+  14 Oct 2025, and FY2026 holds the Sep 2025 quarter's ₹76,170 cr profit from the split itself (EPS 223.7 on a ₹258 share,
+  while Yahoo's last twelve months are a loss).
+- **Decision:**
+  - Statements labelled in another currency are read as they are or converted, whichever latest year is nearer
+    Yahoo's own book value per share, else its trailing EPS (both in rupees for an NSE quote); with neither, whichever
+    price-to-book is nearer 3. The two readings differ by the exchange rate (about 90× for USD), so the nearer one is
+    clear. With nothing to judge by, the company is left out.
+  - Every company's latest year gets that second opinion, converted or not. A profitable latest year is also not
+    trusted when Yahoo's trailing twelve months are a loss: the far end of the existing 50 % EPS test.
+  - A demerger (`DEMERGED` in `fundamentals.py`; TMPV from 14 Oct 2025) restarts the company's figures. A fiscal year
+    counts only if it began on or after the ex-date (it ends at least a year later). Until there is one, the company
+    has no Pulse Value. After, the stored years before it are deleted. Rejected: keeping the pre-demerger years
+    (they describe a different company, and the growth and profit-every-year checks would compare the two). Also
+    rejected: starting at the listing date (TMPV is the old listed company renamed, so its listing says nothing).
+  - On a real run, a company the checks leave out loses its stored years, as INR companies already did. A failed fetch
+    or a missing exchange rate leaves them alone.
+- **Consequences:** one-off gains are real figures and stay. A year carried by one quarter (a debt write-back, a stake
+  sale: GAYAPROJ, KIRIINDUS, ASHOKA) still gives a Pulse Value far above the price, and a company with negative net
+  worth still shows a P/E under 3. So the value list's P/E-under-3 guard stays as a safety net (ROADMAP). Demergers are
+  added by hand. Others are caught only when Yahoo's own figures disagree (VEDL and TMCV are left out on 15 Dec 2026).
+
 ### ADR-081 · A company that changes its NSE symbol keeps one record, under the new symbol
 **Date** 2026-12-14 · **Status** accepted
 - **Context:** Maharashtra Scooters became BAJAJNIV (Bajaj Nivesh) on 8 Dec 2026 (NSE's bhavcopy: MAHSCOOTER up to 7 Dec;

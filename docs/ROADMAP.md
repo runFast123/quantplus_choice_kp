@@ -91,6 +91,12 @@ Requirement IDs refer to `docs/BRD.md`.
 - A stock's rule history is not rebuilt by itself after a split or bonus: its stored signals keep the old price scale
   until `supabase/scripts/rebuild-rules.mjs --symbols X` runs (TECHM, 7 Dec 2026, ADR-077). To do: run it from the EOD
   pipeline for each new `corporate_actions` row of a stock in the 500 largest.
+- Pulse Value (ADR-070, ADR-083) uses the latest fiscal year's profit as reported. A year carried by a one-off gain (a
+  debt write-back, a stake sale) or a company with negative net worth gives a P/E under 3. On 15 Dec 2026, 15
+  companies had one, and every one matched Yahoo's own figures. The value list leaves them out (ADR-082). Not built:
+  a version on recurring or average earnings, and the same guard on Markets' "Most below Pulse Value" sort.
+  Demergers are listed by hand (`DEMERGED`: TMPV). Another demerged company keeps a year that straddles its split
+  until its next full year, unless Yahoo's own figures disagree.
 - Holdings follow splits and bonus issues that Yahoo reports (ADR-045), within 30 days of the ex-date. Demergers, rights
   issues, dividends and the cash paid for fractional bonus shares are not recorded.
 - The portfolio ledger (ADR-046) has buys, sells, realized gains and tradebook import (ADR-047); the comparison with

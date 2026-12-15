@@ -5,6 +5,40 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Fixed — Pulse Value's yearly figures: HCLTECH's currency, TMPV's demerger, every company checked (ADR-083, 15 Dec 2026)
+The QuantsPulse Value list (ADR-082) sorts by widest margin first and opened with figures that could not be right.
+- **HCLTECH was stored about 90× too big.** Its FY2026 profit was stored as ₹15.7 lakh cr (real ₹16,642 cr), giving EPS
+  5,803, P/E 0.3 and a Pulse Value of ₹58,503 on a ₹1,521 share. Yahoo labels its statements USD but they are in
+  rupees, and `fundamentals.py` converted them. Statements labelled in another currency are now read as they are or
+  converted, whichever agrees with Yahoo's own rupee book value per share (else trailing EPS, else the price):
+  `reads_as_rupees`. Infosys, which really reports in USD, still converts (EPS 77.24 against Yahoo's 75.10).
+- **Converted companies skipped the second opinion** (Yahoo's book value and trailing EPS). Every company gets it now.
+  A profitable latest year is also not trusted when Yahoo's trailing twelve months are a loss.
+- **TMPV carried the old Tata Motors**: FY2023–25 with the commercial vehicles business, FY2026 with the ₹76,170 cr
+  quarter from the split itself. `DEMERGED` in `fundamentals.py`: a demerged company's years count only from the first
+  fiscal year that began after its ex-date, so TMPV has no Pulse Value until its FY2027 results (PLAYBOOK: add each new
+  demerger there).
+- A company left out for a reason the data gives also loses its stored years: a currency nothing can tell, a
+  demerger, the second opinion. A failed fetch or a missing exchange rate still leaves them alone. Deletes now quote
+  the symbol (M&M). A dry run lists every skipped company. Tests: `test_fundamentals.py` 7 → 19.
+- **Dry run on the 44 companies with a P/E under 5** (live DB read, Yahoo fetched 15 Dec 2026, nothing written). P/E
+  before → after:
+
+  | Cause | Companies | After |
+  |---|---|---|
+  | Currency label | HCLTECH 0.3 | P/E 24.7, Pulse Value ₹620 (EPS 61.51, book value/share 277.80) |
+  | Demerger | TMPV 1.2 | left out until a full year of its own |
+  | One-off gain, Yahoo's figures have moved on | MBECL 0.3 | left out (book value/share 171 vs Yahoo's 371) |
+  | One-off gain (one quarter carries the year); figures match Yahoo | GAYAPROJ 0.2, KIRIINDUS 0.5, MOTOGENFIN 0.7, JPOLYINVST 1.1, ASHOKA 1.2, BGLOBAL 1.6 | unchanged |
+  | Negative net worth, debt write-backs (no Pulse Value) | GTL 0.2, VISACHROME 0.4, STCINDIA 1.0, KOHINOOR 1.3, GTLINFRA 1.7, NOIDATOLL 2.4 | unchanged |
+  | The market doubts the books, or the year is stale | OSIAHYPER 1.2 (latest FY2025), BCG 1.7, ASHOKAMET 2.9 | unchanged |
+  | Yahoo's trailing EPS has moved since the 13 Dec load | SKIL 2.2; PRISMX 3.3, SADBHAV 4.4, SONAL 4.5, RVHL 4.9 | left out |
+
+  So 19 companies with a P/E under 3 become 15, none from a data error. The value list's P/E-under-3 guard (ADR-082)
+  stays as a safety net, and Markets' "Most below Pulse Value" sort still has none (ROADMAP).
+- Not done: the production re-fetch and its deletes wait for the owner's go-ahead. Once merged, Sunday's scheduled
+  `fundamentals.yml` run applies these rules to every company.
+
 ### Fixed — Maharashtra Scooters is one stock again, under its new symbol BAJAJNIV (ADR-081, 14 Dec 2026)
 The price audit failed every run from 9 Dec on BAJAJNIV's missing November days. BAJAJNIV is not a new listing:
 Maharashtra Scooters changed its NSE symbol to BAJAJNIV (Bajaj Nivesh) on 8 Dec 2026, and Yahoo serves the whole history
