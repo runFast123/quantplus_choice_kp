@@ -36,7 +36,8 @@ a simpler UI, and frontend and backend kept apart. Built by two sub-agents (back
 - **Checks:** typecheck, ESLint, unit tests 295/295, `next build`, DB harness 604/604 (new `41_wording_low_pe.sql`),
   e2e 182 passed / 10 skipped / 1 flaky (`holdings-trust` settings test, passes alone, as before this change); new e2e
   test for the journey card (`chart-trade-view.spec.ts`).
-  Migrations 74 and 75 are NOT applied to the live database yet.
+  Migrations 74 and 75 applied to the live database on 16 Dec 2026 (remote tests 604/604): Markets' "Most below Pulse
+  Value" no longer lists the 21 companies with a P/E under 3 (HCLTECH, at P/E 0.30, led it before).
 
 
 ### Data — demo trades in the platform admin's own portfolio, to check the portfolio pages (15 Dec 2026)
