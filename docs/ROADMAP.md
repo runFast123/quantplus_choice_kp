@@ -74,12 +74,19 @@ Requirement IDs refer to `docs/BRD.md`.
 - [ ] Generated Supabase types (`supabase gen types`) to replace hand-written `lib/types.ts`.
 - [x] CI: secret scan, `tsc`, ESLint, unit tests, `next build` (+ bundle secret check), DB harness (`.github/workflows/ci.yml`).
 - [ ] Run the Playwright e2e suite in CI against a staging Supabase project (needs staging secrets).
-- [ ] Signal words in SQL (ADR-082): notification and rule text written by the database (EOD notifier, research
+- [x] Signal words in SQL (ADR-082; migration 74, ADR-084). Left: dip-rule signal payloads store the label "sold on the bounce" (members never see it).
+      Was: notification and rule text written by the database (EOD notifier, research
       stance) still says "sold"/"exit" in places; rewrite in a new migration so it reads bullish/bearish.
-- [ ] Public method and blog pages still describe "buys" and "sells"; reword to bullish/bearish (ADR-082).
+- [x] Public method and blog pages reworded to bullish/bearish (ADR-084). Left: they still name techniques (SuperTrend, RSI dip, KK dip, Strong trend) instead of the rule names; owner's call.
 - [ ] Alerts is hidden (ADR-082): decide to bring it back (with intraday prices) or retire its tables.
-- [ ] Markets' "Most below Pulse Value" sort has no P/E-under-3 guard (ADR-082): `market_snapshot` carries no P/E, so it
+- [x] Markets' "Most below Pulse Value" sort has the P/E-under-3 guard (migration 75, ADR-084). Was: no guard (ADR-082): `market_snapshot` carries no P/E, so it
       needs a migration on migration 71's margin column. The value list has the guard.
+- [ ] Signal Explorer and strategy dashboard (owner's UI reference PDF): tabs Fresh / Short-term active / Short-term closed /
+      Long-term history / My watchlist, sort by peak upside or current return, and per rule 1M/3M/6M/1Y forward returns vs
+      NIFTY 500. Needs per-signal highs and lows across the market in SQL (a view or nightly table). Journey per trade exists (ADR-084).
+- [ ] The PDFs' Structural Momentum (monthly RSI crossing 50) matches no current rule; Phoenix has an exit where the PDF's
+      Momentum Revival has none. Rule changes are the owner's call and need a test first.
+- [ ] Pages not yet on `server/data/` loaders (ADR-084): Portfolio, a holding's page, Dry Run, Watchlist, News, Settings.
 - [ ] The landing page's product tour video (ADR-074) still shows the older stock page (Signals Chart, five answers, buy/exit marks); record it again.
 
 ## Known limitations (by design for now)

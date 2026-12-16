@@ -41,6 +41,11 @@ select qp_t16.check((select f->>'detail' like '%(Bedrock)%'
                        from public.research_notes n, jsonb_array_elements(n.factors) f
                       where n.symbol = 'QPRN1' and f->>'key' = 'signal' order by n.as_of desc limit 1),
                     'research note: the Signals line names the rule');
+-- ADR-082 (migration 74): the line says bullish or bearish, never BUY or EXIT.
+select qp_t16.check((select f->>'detail' ~ '^(Bullish|Bearish) on '
+                       from public.research_notes n, jsonb_array_elements(n.factors) f
+                      where n.symbol = 'QPRN1' and f->>'key' = 'signal' order by n.as_of desc limit 1),
+                    'research note: the Signals line says bullish or bearish');
 
 select qp_t16.check((select public.svc_refresh_market_analytics(400, array['QPRN1']) ? 'last_signal'),
                     'svc: the pipeline wrapper re-reads the last signal after the rules');

@@ -187,8 +187,32 @@ export async function getCandles(db: SupabaseClient, symbol: string, exchange = 
   }));
 }
 
-export interface Position {
-  holding: Holding;
+/**
+ * Daily closes only (an index to measure a stock against), as candles with open = high = low = close and no volume, so
+ * they pair with `buildTradeLog`'s benchmark. Same window and cap as `getCandles`; an unreadable index gives [].
+ */
+export async function getCloses(db: SupabaseClient, symbol: string, exchange = "NSE", days = 1300): Promise<Candle[]> {
+  const since = new Date(Date.now() - days * 86400000).toISOString();
+  const { data } = await db
+    .from("market_candles")
+    .select("ts, close")
+    .eq("symbol", symbol)
+    .eq("exchange", exchange)
+    .eq("interval", "1d")
+    .gte("ts", since)
+    .order("ts", { ascending: true })
+    .limit(1000);
+  return (data ?? []).map((c) => {
+    const close = Number(c.close);
+    return { ts: c.ts, open: close, high: close, low: close, close, volume: 0 };
+  });
+}
+
+/** The part of a holding the money maths reads (pages that only total a portfolio select just these). */
+export type HoldingCore = Pick<Holding, "symbol" | "quantity" | "avg_price">;
+
+export interface Position<H extends HoldingCore = Holding> {
+  holding: H;
   quote: Quote | undefined;
   invested: number;
   value: number;
@@ -197,7 +221,7 @@ export interface Position {
   totalPct: number;
 }
 
-export function positions(holdings: Holding[], quotes: Map<string, Quote>): Position[] {
+export function positions<H extends HoldingCore = Holding>(holdings: H[], quotes: Map<string, Quote>): Position<H>[] {
   return holdings.map((h) => {
     const quantity = Number(h.quantity);
     const avg = Number(h.avg_price);
@@ -217,7 +241,7 @@ export function positions(holdings: Holding[], quotes: Map<string, Quote>): Posi
   });
 }
 
-export function summarize(ps: Position[]) {
+export function summarize(ps: Position<HoldingCore>[]) {
   const invested = ps.reduce((s, p) => s + p.invested, 0);
   const value = ps.reduce((s, p) => s + p.value, 0);
   const dayPnl = ps.reduce((s, p) => s + p.dayPnl, 0);

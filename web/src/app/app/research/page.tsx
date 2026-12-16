@@ -7,29 +7,16 @@ import { ValueCheck } from "@/components/market/value-check";
 import { Badge, ScoreBar, StanceBadge } from "@/components/ui/data";
 import { Empty, PageHeader, Panel, TableWrap, td, tdNum, th, thNum, tr } from "@/components/ui/layout";
 import { date, price, signedInt } from "@/lib/format";
-import { LOW_PE, peTooLow, STRENGTH, VALUATION_COLUMNS, type FinancialYear, type Strength, type Valuation } from "@/lib/valuation";
+import { LOW_PE, peTooLow, STRENGTH, type Valuation } from "@/lib/valuation";
 import { Pager, pageParam } from "@/components/ui/pager";
-import { getResearch, normalizeNote, type ResearchNote } from "@/server/news-data";
+import { loadMine, loadNotesList, loadStockFocus, loadValueList, PAGE_SIZE } from "@/server/data/research-page";
+import type { ResearchNote } from "@/server/news-data";
 import { requireSession } from "@/server/session";
 
 export const metadata: Metadata = { title: "QuantsPulse Value" };
 
 type Db = Awaited<ReturnType<typeof requireSession>>["supabase"];
 const SYMBOL = /^[A-Z0-9&\-.]{1,20}$/;
-// The value list's choices (URL values → what they keep and how they sort).
-const VALUE_SORT: Record<string, { col: string; asc: boolean }> = {
-  margin: { col: "margin_pct", asc: false },
-  checks: { col: "checks_met", asc: false },
-  pe: { col: "pe", asc: true },
-};
-
-const PAGE_SIZE = 50;
-const SORT: Record<string, { col: string; asc: boolean }> = {
-  score: { col: "score", asc: false },
-  low: { col: "score", asc: true },
-  change: { col: "score_change", asc: false },
-  news: { col: "news_count", asc: false },
-};
 // What each stance means, in a few words.
 const STANCE_MEANS: Record<string, string> = {
   constructive: "Most signs point up",
@@ -52,11 +39,9 @@ export default async function ValuePage({ searchParams }: PageProps<"/app/resear
   const focus = str("symbol").toUpperCase();
   const symbol = SYMBOL.test(focus) ? focus : "";
 
-  let mine: string[] | undefined;
-  if (scope === "mine") {
-    const [w, h] = await Promise.all([s.supabase.from("watchlist_items").select("symbol"), s.supabase.from("holdings").select("symbol")]);
-    mine = [...new Set([...(w.data ?? []), ...(h.data ?? [])].map((r) => r.symbol))];
-  }
+  // The user's own stocks, only for that scope. Left as a promise so the stock focus (which needs none of it) is not held
+  // up by it; the two lists wait for it where they need it.
+  const mine = scope === "mine" ? loadMine(s.supabase) : undefined;
   const params = Object.fromEntries(
     ["view", "symbol", "scope", "stance", "sort", "segment", "q", "show", "strength"].filter((k) => str(k)).map((k) => [k, str(k)]),
   );
@@ -70,7 +55,8 @@ export default async function ValuePage({ searchParams }: PageProps<"/app/resear
     <div className="flex flex-col gap-5">
       <PageHeader
         title="QuantsPulse Value"
-        description={
+        description="Two plain reads of every stock: a research note after each close, and a check of its price against what the business earns. Summaries, not recommendations."
+        more={
           <>
             Two reads of every stock. The research note scores its trend, momentum, place in the year, the latest rule signal and
             news tone after each close. The value check compares the price with what the business earns and owns, from its latest
@@ -117,7 +103,7 @@ type ListProps = {
   str: (k: string) => string;
   sp: Record<string, string | string[] | undefined>;
   q: string;
-  mine: string[] | undefined;
+  mine: Promise<string[]> | undefined;
   params: Record<string, string>;
   keep: (patch: Record<string, string>) => string;
 };
@@ -128,53 +114,9 @@ async function NotesList({ db, str, sp, q, scope, mine, params, keep }: ListProp
   const sort = str("sort") || "score";
   const segment = (["sme", "etf", "index", "all"] as const).find((x) => x === str("segment")) ?? "equity";
   const page = pageParam(sp.page);
-  const order = SORT[sort] ?? SORT.score;
-  const base = (head: boolean, select = "*") => {
-    // research_list (migration 56): the list's columns, one row per stock, kept in step with the notes; the
-    // research_latest view walks every stock's notes and took 3.2 s cold (the page asks six times at once).
-    let qb = db.from("research_list").select(head ? "symbol" : select, { count: "exact", head });
-    if (mine) qb = qb.in("symbol", mine);
-    if (segment !== "all") qb = qb.eq("segment", segment);
-    if (q) qb = qb.or(`symbol.ilike.%${q}%,name.ilike.%${q}%`);
-    return qb;
-  };
-  const countOf = (k: string) => base(true).eq("stance", k);
-  // Stocks whose stance changed at the latest note, biggest scores first.
-  const turned = (to: "constructive" | "cautious") =>
-    base(false, "symbol, name, score, prev_score, stance, prev_stance")
-      .eq("stance", to)
-      .not("prev_stance", "is", null)
-      .neq("prev_stance", to)
-      .order("score", { ascending: to === "cautious" })
-      .limit(6);
-  const empty = mine !== undefined && mine.length === 0;
-  // The list's own columns: `*` also read every note's factors (large JSON) for all 2,560 stocks before sorting, which
-  // took 0.7–3 s cold as a signed-in user and could pass the 8 s limit under load (the page then showed "0 notes").
-  let list = base(false, "symbol, exchange, name, sector, as_of, score, stance, prev_stance, prev_score, headline, news_count, filing_count, segment, mcap_rank, score_change");
-  if (stance) list = list.eq("stance", stance);
-  const [listRes, c1, c2, c3, upRes, downRes] = empty
-    ? [{ data: [], count: 0 }, { count: 0 }, { count: 0 }, { count: 0 }, { data: [] }, { data: [] }]
-    : await Promise.all([
-        list
-          .order(order.col, { ascending: order.asc, nullsFirst: false })
-          .order("symbol")
-          .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
-        countOf("constructive"),
-        countOf("neutral"),
-        countOf("cautious"),
-        turned("constructive"),
-        turned("cautious"),
-      ]);
-  const counts = { constructive: c1.count ?? 0, neutral: c2.count ?? 0, cautious: c3.count ?? 0 } as Record<string, number>;
-  // A failed read is said as one, never shown as "0 notes".
-  const loadFailed = "error" in listRes && !!listRes.error;
-  const notes = ((listRes.data ?? []) as unknown as Record<string, unknown>[]).map(normalizeNote);
-  const total = listRes.count ?? notes.length;
+  const { notes, total, counts, up, down, loadFailed } = await loadNotesList(db, { mine: await mine, q, stance, sort, segment, page });
   const delta = (n: ResearchNote) => (n.prev_score == null ? 0 : n.score - n.prev_score);
   const asOf = notes[0]?.as_of;
-  type Turn = { symbol: string; name: string; score: number; prev_score: number | null; prev_stance: string };
-  const up = (upRes.data ?? []) as unknown as Turn[];
-  const down = (downRes.data ?? []) as unknown as Turn[];
 
   return (
     <div className="flex flex-col gap-5">
@@ -394,17 +336,7 @@ async function NotesList({ db, str, sp, q, scope, mine, params, keep }: ListProp
 
 /** One company's value check and note, opened from the stock page or a row of the value list. */
 async function StockFocus({ db, symbol, close }: { db: Db; symbol: string; close: string }) {
-  const [valueRes, yearsRes, [note]] = await Promise.all([
-    db.from("market_valuation").select(VALUATION_COLUMNS).eq("symbol", symbol).eq("exchange", "NSE").maybeSingle(),
-    db
-      .from("company_financials")
-      .select("fiscal_year_end, revenue, net_income, eps, book_value_per_share, operating_cf, capex, total_debt")
-      .eq("symbol", symbol)
-      .eq("exchange", "NSE")
-      .order("fiscal_year_end", { ascending: false })
-      .limit(6),
-    getResearch(db, [symbol]),
-  ]);
+  const { valuation, years, note } = await loadStockFocus(db, symbol);
   const href = `/app/markets/${encodeURIComponent(symbol)}`;
   return (
     <section aria-label={`${symbol}: value check`} className="flex flex-col gap-3" data-testid="value-focus">
@@ -439,18 +371,18 @@ async function StockFocus({ db, symbol, close }: { db: Db; symbol: string; close
           <span className="min-w-0 basis-full text-[13px] text-muted-foreground sm:basis-0 sm:flex-1">{note.headline}</span>
         </Link>
       ) : null}
-      {peTooLow((valueRes.data as Valuation | null)?.pe) ? (
+      {peTooLow(valuation?.pe) ? (
         <p role="note" className="flex items-start gap-2 rounded-lg border border-border bg-card p-3 text-[13px] leading-5" data-testid="value-suspect">
           <WarningCircleIcon size={17} aria-hidden className="mt-0.5 shrink-0 text-loss" />
           <span>
             <span className="font-medium">Pulse Value doesn&apos;t fit {symbol} right now.</span> A P/E of{" "}
-            {Number((valueRes.data as Valuation).pe).toFixed(1)} means the price is under three years of last year&apos;s profit. That usually
+            {Number((valuation as Valuation).pe).toFixed(1)} means the price is under three years of last year&apos;s profit. That usually
             means a one-off gain (a debt write-back, an asset or stake sale) carried the year, the company is in trouble, or the yearly
             figures are off. Pulse Value assumes steady profits, so don&apos;t lean on this value check here.
           </span>
         </p>
       ) : null}
-      <ValueCheck v={(valueRes.data as Valuation | null) ?? null} years={(yearsRes.data ?? []) as FinancialYear[]} />
+      <ValueCheck v={valuation} years={years} />
     </section>
   );
 }
@@ -459,48 +391,10 @@ async function StockFocus({ db, symbol, close }: { db: Db; symbol: string; close
 async function ValueList({ db, str, sp, q, mine, params, keep }: ListProps) {
   const show = str("show");
   const strength = (["strong", "fair", "weak"] as const).find((x) => x === str("strength"));
-  const sort = VALUE_SORT[str("sort")] ? str("sort") : "margin";
-  const order = VALUE_SORT[sort];
+  const sort = str("sort");
   const page = pageParam(sp.page);
-
-  // A search by name goes through the notes list (one row per stock, with names); the value view has symbols only.
-  let found: string[] | undefined;
-  if (q) {
-    const r = await db.from("research_list").select("symbol").or(`symbol.ilike.%${q}%,name.ilike.%${q}%`).limit(200);
-    found = (r.data ?? []).map((x) => x.symbol as string);
-  }
-  const none = (mine !== undefined && mine.length === 0) || (found !== undefined && found.length === 0);
-
-  let list = db
-    .from("market_valuation")
-    .select("symbol, last_price, pulse_value, margin_pct, pe, checks_met, checks_total, strength", { count: "exact" })
-    .eq("exchange", "NSE");
-  if (mine) list = list.in("symbol", mine);
-  if (found) list = list.in("symbol", found);
-  if (show === "below") list = list.gt("margin_pct", 0);
-  if (show === "checks5") list = list.gte("checks_met", 5);
-  if (strength) list = list.eq("strength", strength);
-  if (sort === "pe") list = list.gt("pe", 0);
-  // A P/E under 3 (a one-off year, a company in trouble or bad figures) would lead the list; Pulse Value doesn't fit them.
-  list = list.or(`pe.is.null,pe.lte.0,pe.gte.${LOW_PE}`);
-  list = list.order(order.col, { ascending: order.asc, nullsFirst: false });
-  if (sort === "checks") list = list.order("margin_pct", { ascending: false, nullsFirst: false });
-
-  type Row = Pick<Valuation, "symbol" | "last_price" | "pulse_value" | "margin_pct" | "pe" | "checks_met" | "checks_total"> & { strength: Strength };
-  const [res, outRes] = none
-    ? [{ data: [] as Row[], count: 0, error: null }, { count: 0 }]
-    : await Promise.all([
-        list.order("symbol").range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
-        db.from("market_valuation").select("symbol", { count: "exact", head: true }).eq("exchange", "NSE").gt("pe", 0).lt("pe", LOW_PE),
-      ]);
-  const leftOut = outRes.count ?? 0;
-  const rows = (res.data ?? []) as Row[];
-  const total = res.count ?? rows.length;
-  const names = new Map<string, string>();
-  if (rows.length) {
-    const n = await db.from("research_list").select("symbol, name").in("symbol", rows.map((r) => r.symbol));
-    for (const x of n.data ?? []) names.set(x.symbol as string, x.name as string);
-  }
+  const { rows, total, failed, leftOut, names } = await loadValueList(db, { mine, q, show, strength, sort, page });
+  const res = { error: failed ? true : null }; // the shape the markup below reads
   const open = (symbol: string) => keep({ symbol });
   const margin = (m: number | null) =>
     m == null ? (

@@ -354,6 +354,30 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-084 · Page data comes from server loaders; each trade shows its journey since the signal
+**Date** 2026-12-16 · **Status** accepted (extends ADR-082)
+- **Context:** the owner asked for frontend and backend kept apart and an efficient app, with the two reference PDFs
+  (signal framework, UI developer reference) as the guide. Member pages queried Supabase inside `page.tsx` (133 reads
+  across 42 app files), some one after another; the PDFs ask for each signal's "complete journey": signal price S, highest
+  high H and lowest low L after it, current or exit price, distance below peak, days, benchmark (NIFTY 500) and the
+  difference, frozen at exit for short-term trades.
+- **Decision:** (1) a page's reads live in one server-only loader in `web/src/server/data/<page>.ts` that uses the caller's
+  RLS client, runs independent reads in one `Promise.all` and selects only the columns used; `page.tsx` checks the session,
+  calls the loader and renders. Done for the stock page, Signals, QuantsPulse Value, Overview and Markets; the rest move
+  when next touched (ROADMAP). (2) `lib/trade-log.ts` adds `journey` to every trade row per the PDF's formulas, from the
+  close on the bullish day, using only sessions after it, with NIFTY 500 closes as the benchmark; the rule's entry-based
+  record (result, summary) is unchanged, so the journey is a reference view, not the trade result. The card shows it
+  under the chart with "Peak upside is not realised profit." (3) `PageHeader` shows its one-sentence description; long
+  text goes behind the "i" (`more`).
+- **Alternatives rejected:** moving page reads into route handlers or a separate API service (an extra network hop for
+  every page; server components already run on the server); computing the journey from the entry price (the PDF defines
+  it from the signal close); caching market data across users (the cookie-bound client can't be cached, and a shared
+  client would need the service role outside `privileged/`).
+- **Consequences:** five pages keep one-line aliases where the markup read old variable names. Migrations 74 (SQL
+  bullish/bearish wording) and 75 (Markets' P/E-under-3 guard) close two ADR-082 leftovers. The Signal Explorer and
+  strategy dashboard from the PDFs need market-wide highs and lows in SQL and are in the ROADMAP.
+
+
 ### ADR-083 · Pulse Value figures: the currency that agrees with Yahoo, every company checked, demergers counted from their own first year
 **Date** 2026-12-15 · **Status** accepted · amends ADR-070
 - **Context:** the QuantsPulse Value list (ADR-082) sorts by widest margin first, which put broken figures on top.

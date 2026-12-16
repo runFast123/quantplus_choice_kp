@@ -11,8 +11,7 @@ import { SignalBadge } from "@/components/market/signal-badge";
 import { PRICE_SOURCE } from "@/lib/market";
 import { isSetupKey, SETUPS } from "@/lib/setups";
 import { Pager, pageParam } from "@/components/ui/pager";
-import type { Quote } from "@/lib/types";
-import { normalizeQuote } from "@/server/market-data";
+import { loadMarkets, MARKETS_PAGE_SIZE } from "@/server/data/markets";
 import { requireSession } from "@/server/session";
 import { InfoTip } from "@/components/ui/info-tip";
 
@@ -28,7 +27,7 @@ const COLUMNS = [
 
 export const metadata: Metadata = { title: "Markets" };
 
-const PAGE_SIZE = 100;
+const PAGE_SIZE = MARKETS_PAGE_SIZE;
 
 const SORTS: Record<string, { col: string; asc: boolean; label: string }> = {
   size: { col: "mcap_rank", asc: true, label: "Largest first" },
@@ -54,25 +53,8 @@ export default async function MarketsPage({ searchParams }: PageProps<"/app/mark
   const segment = (["sme", "etf", "index", "all"] as const).find((x) => x === str("segment")) ?? "equity";
   const page = pageParam(sp.page);
 
-  let q = s.supabase.from("market_snapshot").select("*", { count: "exact" });
-  if (segment !== "all") q = q.eq("segment", segment);
-  if (sector) q = q.eq("sector", sector);
-  if (signal === "buy" || signal === "exit") q = q.eq("last_signal", signal);
-  if (rsi === "oversold") q = q.lte("rsi", 30);
-  if (rsi === "overbought") q = q.gte("rsi", 70);
-  if (setup) q = q.contains("setups", [setup]);
-  if (value === "below") q = q.gt("value_margin_pct", 0);
-  if (value === "checks5") q = q.gte("value_checks", 5);
-  q = q
-    .order(SORTS[sort].col, { ascending: SORTS[sort].asc, nullsFirst: false })
-    .order("symbol")
-    .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1);
-
-  const [{ data, count }, radarRes] = await Promise.all([q, s.supabase.from("watchlist_items").select("symbol")]);
-  const rows = ((data ?? []) as Quote[]).map(normalizeQuote);
-  const total = count ?? rows.length;
+  const { rows, total, onRadar } = await loadMarkets(s, { segment, sector, signal, rsi, setup, value, order: SORTS[sort], page });
   const params = Object.fromEntries(["sector", "signal", "rsi", "setup", "value", "sort", "segment"].filter((k) => str(k)).map((k) => [k, str(k)]));
-  const onRadar = new Set((radarRes.data ?? []).map((r) => r.symbol));
   const asOf = rows.find((r) => r.as_of)?.as_of;
 
   return (
@@ -86,6 +68,7 @@ export default async function MarketsPage({ searchParams }: PageProps<"/app/mark
       <SectorPulse />
 
       <FilterBar
+        primary={["segment", "sort", "signal"]}
         filters={[
           {
             name: "segment",
@@ -98,6 +81,7 @@ export default async function MarketsPage({ searchParams }: PageProps<"/app/mark
               { value: "all", label: "Everything" },
             ],
           },
+          { name: "sort", label: "Sort", options: Object.entries(SORTS).map(([value, v]) => ({ value: value === "size" ? "" : value, label: v.label })) },
           {
             name: "signal",
             label: "Last signal",
@@ -130,7 +114,6 @@ export default async function MarketsPage({ searchParams }: PageProps<"/app/mark
               { value: "overbought", label: "Overbought (≥ 70)" },
             ],
           },
-          { name: "sort", label: "Sort", options: Object.entries(SORTS).map(([value, v]) => ({ value: value === "size" ? "" : value, label: v.label })) },
         ]}
       />
 
@@ -162,19 +145,19 @@ export default async function MarketsPage({ searchParams }: PageProps<"/app/mark
         ) : (
           <>
           <TableWrap>
-            <table className="w-full min-w-[1040px]">
+            <table className="w-full min-w-[440px] md:min-w-[1040px]">
               <thead>
                 <tr>
                   {/* Price and move next to the name: on a phone they are what shows before the table scrolls. */}
                   <th className={th}>Symbol</th>
                   <th className={thNum}>Last</th>
                   <th className={thNum}>Chg</th>
-                  <th className={th}>Sector</th>
-                  <th className={thNum}>Volume</th>
-                  <th className={th + " w-[150px]"}>52-week range</th>
-                  <th className={thNum}>RSI</th>
+                  <th className={th + " hidden md:table-cell"}>Sector</th>
+                  <th className={thNum + " hidden md:table-cell"}>Volume</th>
+                  <th className={th + " w-[150px] hidden md:table-cell"}>52-week range</th>
+                  <th className={thNum + " hidden md:table-cell"}>RSI</th>
                   <th className={th}>Signal</th>
-                  <th className={th}>Setups</th>
+                  <th className={th + " hidden md:table-cell"}>Setups</th>
                   <th className={th + " w-10"}>
                     <span className="sr-only">Radar</span>
                   </th>
@@ -193,16 +176,16 @@ export default async function MarketsPage({ searchParams }: PageProps<"/app/mark
                     <td className={tdNum}>
                       <Delta value={r.change_pct} />
                     </td>
-                    <td className={td + " max-w-[150px] truncate text-muted-foreground"} title={r.sector ?? undefined}>{r.sector ?? "—"}</td>
-                    <td className={tdNum + " text-muted-foreground"}>{r.segment === "index" ? "—" : volume(r.volume)}</td>
-                    <td className={td}>
+                    <td className={td + " hidden md:table-cell max-w-[150px] truncate text-muted-foreground"} title={r.sector ?? undefined}>{r.sector ?? "—"}</td>
+                    <td className={tdNum + " hidden md:table-cell text-muted-foreground"}>{r.segment === "index" ? "—" : volume(r.volume)}</td>
+                    <td className={td + " hidden md:table-cell"}>
                       <RangeBar low={r.low_52w} high={r.high_52w} value={r.last_price} />
                       <span className="num mt-1 flex justify-between text-[10.5px] text-muted-foreground">
                         <span>{price(r.low_52w)}</span>
                         <span>{price(r.high_52w)}</span>
                       </span>
                     </td>
-                    <td className={tdNum}>{r.rsi != null ? r.rsi.toFixed(1) : "—"}</td>
+                    <td className={tdNum + " hidden md:table-cell"}>{r.rsi != null ? r.rsi.toFixed(1) : "—"}</td>
                     <td className={td}>
                       {r.last_signal ? (
                         <SignalBadge signal={r.last_signal} strategy={r.last_signal_strategy} />
@@ -210,7 +193,7 @@ export default async function MarketsPage({ searchParams }: PageProps<"/app/mark
                         <span className="text-muted-foreground">—</span>
                       )}
                     </td>
-                    <td className={td}>
+                    <td className={td + " hidden md:table-cell"}>
                       {r.setups?.length ? <SetupBadges tags={r.setups} /> : <span className="text-muted-foreground">—</span>}
                     </td>
                     <td className={td + " text-right"}>

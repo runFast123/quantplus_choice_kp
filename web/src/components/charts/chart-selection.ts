@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { JourneyView } from "@/components/market/signal-journey";
 
 /**
  * The rule the stock page is looking at, shared by the chart and the Trade logs (ADR-082): choosing a rule in either
@@ -12,7 +13,7 @@ export interface ChartSelection {
   /** A rule key from lib/rules.ts, or null for no signals. */
   rule: string | null;
   /** A trade to open on the chart: its rule and the bullish signal's timestamp; `nonce` makes a repeat click count. */
-  focus: { strategy: string; ts: string; nonce: number } | null;
+  focus: { strategy: string; ts: string; nonce: number; journey: JourneyView | null } | null;
 }
 
 const EMPTY: ChartSelection = { symbol: null, rule: null, focus: null };
@@ -34,9 +35,9 @@ export function selectRule(symbol: string, rule: string | null) {
   emit();
 }
 
-/** Open one trade on the chart (and its rule with it). */
-export function focusTrade(symbol: string, strategy: string, ts: string) {
-  state = { symbol, rule: strategy, focus: { strategy, ts, nonce: (state.focus?.nonce ?? 0) + 1 } };
+/** Open one trade on the chart (and its rule with it); its journey, when the log has one, shows under the chart. */
+export function focusTrade(symbol: string, strategy: string, ts: string, journey: JourneyView | null = null) {
+  state = { symbol, rule: strategy, focus: { strategy, ts, nonce: (state.focus?.nonce ?? 0) + 1, journey } };
   emit();
 }
 

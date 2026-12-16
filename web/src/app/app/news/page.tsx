@@ -73,7 +73,8 @@ export default async function NewsPage({ searchParams }: PageProps<"/app/news">)
     <div className="flex flex-col gap-5">
       <PageHeader
         title="News"
-        description="Headlines from public feeds, matched to the stocks they name and marked positive, negative or neutral. Stories open on the publisher's site."
+        description="Headlines matched to the stocks they name, marked positive, negative or neutral."
+        more="Headlines come from public feeds, and each story opens on the publisher's site."
         actions={
           <div role="tablist" aria-label="Stocks" className="flex rounded-md border border-border p-0.5 text-[12.5px]">
             {(["mine", "all"] as const).map((k) => (

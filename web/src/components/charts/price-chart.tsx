@@ -33,6 +33,7 @@ import { LineSegmentIcon, PlayCircleIcon, TableIcon, XIcon } from "@phosphor-ico
 import { ChartMenu, MenuGroup, Swatch, type SwatchKind } from "./chart-controls";
 import { ChartReplay } from "./chart-replay";
 import { selectRule, useChartSelection } from "./chart-selection";
+import { SignalJourneyCard } from "@/components/market/signal-journey";
 import { TradeOdds } from "./trade-odds";
 
 export type ChartMarker = RawChartMarker;
@@ -455,6 +456,12 @@ export function PriceChart({
     () => (selectedSignal ? tradeFor(selectedSignal, allPlanMarkers) : null),
     [selectedSignal, allPlanMarkers],
   );
+
+  // The journey of the trade opened from the Trade logs, while that trade is the one showing.
+  const journeyView =
+    trade && selection.focus?.journey && selection.focus.strategy === trade.entry.strategy && istDay(selection.focus.ts) === istDay(trade.entry.ts)
+      ? selection.focus.journey
+      : null;
 
   // Signals newer than the last time this symbol's chart was opened in this browser.
   const [newKeys, setNewKeys] = useState<Set<string>>(() => new Set());
@@ -1276,6 +1283,7 @@ export function PriceChart({
           {trade.exit ? `, closed ${new Date(trade.exit.ts).toLocaleDateString("en-IN")}` : ", still open"}.
         </p>
       ) : null}
+      {trade && journeyView ? <SignalJourneyCard key={`journey-${markerKey(trade.entry)}`} symbol={symbol} view={journeyView} candles={candles} /> : null}
       {trade ? <TradeOdds key={markerKey(trade.entry)} symbol={symbol} candles={candles} trade={trade} markers={allPlanMarkers} /> : null}
 
       {/* Accessible Daily OHLCV Table View (MASTER.md §Charts & WCAG 2.1 AA) */}

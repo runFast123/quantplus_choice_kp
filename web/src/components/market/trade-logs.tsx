@@ -23,7 +23,7 @@ const SHOW = 12;
 /**
  * The stock page's Trade logs (ADR-082): one rule at a time, every trade it took on this stock with its result, how
  * high the price rose after the signal and how low it went. The rule follows the chart's choice both ways
- * (chart-selection.ts); "See on chart" opens a trade on the chart, with "What usually happens next?" under it.
+ * (chart-selection.ts); "See on chart" opens a trade on the chart, with its journey and "What usually happens next?" under it.
  */
 export function TradeLogs({ symbol, logs, initialRule }: { symbol: string; logs: RuleLog[]; initialRule: string }) {
   const selection = useChartSelection(symbol);
@@ -40,7 +40,8 @@ export function TradeLogs({ symbol, logs, initialRule }: { symbol: string; logs:
     setAll(false);
     selectRule(symbol, rule);
   };
-  const seeOnChart = (r: TradeLogRow) => focusTrade(symbol, r.strategy, r.signalTs);
+  const seeOnChart = (r: TradeLogRow) =>
+    focusTrade(symbol, r.strategy, r.signalTs, r.journey ? { journey: r.journey, ruleName: active.name, why: active.why, open: r.open, signalDay: r.signalDay } : null);
 
   return (
     <div className="flex flex-col gap-4" data-testid="trade-logs">

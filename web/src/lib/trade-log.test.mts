@@ -144,3 +144,117 @@ describe("summarizeTradeLog", () => {
     assert.equal(s.open, 1);
   });
 });
+
+describe("signal journey (from the signal day, apart from the rule's entry record)", () => {
+  // S 500 on the signal day; the sessions after it reach a high of 725 and a low of 475 and close at 650.
+  const jc = [
+    candle("2026-11-02", 498, 505, 495, 500),
+    candle("2026-11-03", 500, 560, 475, 520),
+    candle("2026-11-04", 520, 725, 600, 700),
+    candle("2026-11-05", 700, 700, 640, 650),
+  ];
+  // NIFTY 500 +8 % over the same days.
+  const bench = [
+    candle("2026-11-02", 1000, 1000, 1000, 1000),
+    candle("2026-11-03", 1000, 1000, 1000, 1030),
+    candle("2026-11-04", 1000, 1000, 1000, 1060),
+    candle("2026-11-05", 1000, 1000, 1000, 1080),
+  ];
+  const near = (a: number | null | undefined, b: number) => assert.ok(a != null && Math.abs(a - b) < 1e-9, `${a} vs ${b}`);
+
+  test("the spec example: +30 %, peak +45 %, low -5 %, 10.34 % under the peak, +22 points over the index", () => {
+    const [row] = buildTradeLog([sig("strong_trend", "buy", "2026-11-02", { close: 500 })], jc, "strong_trend", bench);
+    const j = row.journey!;
+    assert.equal(j.signalPrice, 500);
+    assert.equal(j.nowPrice, 650);
+    assert.equal(j.nowDay, "2026-11-05");
+    near(j.returnPct, 30);
+    assert.equal(j.highPrice, 725);
+    assert.equal(j.highDay, "2026-11-04");
+    near(j.peakPct, 45);
+    assert.equal(j.lowPrice, 475);
+    assert.equal(j.lowDay, "2026-11-03");
+    near(j.lowPct, -5);
+    assert.equal(Number(j.belowPeakPct.toFixed(2)), 10.34);
+    assert.equal(j.ageDays, 3);
+    near(j.benchmarkPct, 8);
+    near(j.relativePts, 22);
+  });
+
+  test("the signal day's own range does not count; H and L start at S", () => {
+    // The signal day's own high (900) and low (100) are ignored; the next session stays at 500, so H and L stay at S.
+    const flat = [candle("2026-11-02", 500, 900, 100, 500), candle("2026-11-03", 500, 500, 500, 500)];
+    const j = buildTradeLog([sig("strong_trend", "buy", "2026-11-02", { close: 500 })], flat, "strong_trend")[0].journey!;
+    assert.equal(j.highPrice, 500);
+    assert.equal(j.lowPrice, 500);
+    assert.equal(j.highDay, "2026-11-02");
+    assert.equal(j.belowPeakPct, 0);
+    assert.equal(j.peakPct, 0);
+    assert.equal(j.lowPct, 0);
+  });
+
+  test("at the peak the distance under it is 0", () => {
+    const up = [candle("2026-11-02", 100, 100, 100, 100), candle("2026-11-03", 100, 120, 100, 120)];
+    const j = buildTradeLog([sig("strong_trend", "buy", "2026-11-02", { close: 100 })], up, "strong_trend")[0].journey!;
+    near(j.belowPeakPct, 0);
+    near(j.returnPct, 20);
+  });
+
+  test("once closed it is frozen at the bearish signal day: E is that day's close, later sessions do not count", () => {
+    const signals = [
+      sig("strong_trend", "buy", "2026-11-02", { close: 500 }),
+      sig("strong_trend", "exit", "2026-11-04", { entry_fill: 500, exit_price: 690, pnl_pct: 38, result: "ST_RED" }),
+    ];
+    const [row] = buildTradeLog(signals, jc, "strong_trend", bench);
+    const j = row.journey!;
+    assert.equal(row.open, false);
+    assert.equal(j.nowDay, "2026-11-04");
+    assert.equal(j.nowPrice, 700); // the close on the bearish day, not the exit fill and not the later 650
+    near(j.returnPct, 40);
+    assert.equal(j.highPrice, 725);
+    assert.equal(j.lowPrice, 475);
+    assert.equal(j.ageDays, 2);
+    near(j.benchmarkPct, 6);
+    near(j.relativePts, 34);
+    // The rule's own record is untouched by it.
+    assert.equal(row.resultPct, 38);
+  });
+
+  test("no benchmark closes: the index figures are null", () => {
+    const j = buildTradeLog([sig("strong_trend", "buy", "2026-11-02", { close: 500 })], jc, "strong_trend")[0].journey!;
+    assert.equal(j.benchmarkPct, null);
+    assert.equal(j.relativePts, null);
+  });
+
+  test("a signal whose day is not in the candles, or a trade with no stored close, has no journey", () => {
+    const none = buildTradeLog([sig("strong_trend", "buy", "2026-10-01", { close: 500 })], jc, "strong_trend")[0];
+    assert.equal(none.journey, null);
+    const rows = buildTradeLog(
+      [sig("rsi_dip", "buy", "2026-11-02", { fill: 100, close: 100 }), sig("rsi_dip", "buy", "2026-11-04", { fill: 103, close: 103 })],
+      jc,
+      "rsi_dip",
+    );
+    assert.equal(rows[1].journey, null);
+  });
+
+  test("a dip trade's signal day is its setup day", () => {
+    const [row] = buildTradeLog([sig("kk_dip", "buy", "2026-11-03", { fill: 510, close: 510, signal_day: "2026-11-02" })], jc, "kk_dip");
+    assert.equal(row.journey!.signalPrice, 500);
+  });
+});
+
+describe("summarizeTradeLog median", () => {
+  test("the median of the closed results", () => {
+    const signals = [
+      sig("sma_trend", "buy", "2026-11-02", { close: 100 }),
+      sig("sma_trend", "exit", "2026-11-03", { entry_fill: 100, exit_price: 110, pnl_pct: 10, result: "REVIEW_60" }),
+      sig("sma_trend", "buy", "2026-11-04", { close: 100 }),
+      sig("sma_trend", "exit", "2026-11-05", { entry_fill: 100, exit_price: 101, pnl_pct: 1, result: "REVIEW_60" }),
+      sig("sma_trend", "buy", "2026-11-06", { close: 100 }),
+    ];
+    const s = summarizeTradeLog(buildTradeLog(signals, candles, "sma_trend"));
+    assert.equal(s.closed, 2);
+    assert.equal(s.medianPct, 5.5);
+    assert.equal(summarizeTradeLog([]).medianPct, null);
+  });
+});

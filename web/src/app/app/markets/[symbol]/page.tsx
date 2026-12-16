@@ -30,15 +30,15 @@ import { SectionTabs } from "@/components/ui/section-tabs";
 import { InfoTip } from "@/components/ui/info-tip";
 import { PRICE_SOURCE } from "@/lib/market";
 import { setAsideSentence, type CandleCheck } from "@/lib/price-checks";
-import type { Holding, Quote, RetiredSymbol, Signal } from "@/lib/types";
+import type { RetiredSymbol, Signal } from "@/lib/types";
 import { RetiredNote } from "@/components/market/retired-note";
 import { setupsOf } from "@/lib/setups";
 import { stayInState } from "@/lib/stay-in";
 import { markerFromSignal } from "@/lib/signal-trade";
 import { BULLISH, milestoneNames } from "@/lib/signal-words";
 import { buildTradeLog, summarizeTradeLog } from "@/lib/trade-log";
-import { getCandles, getLatestRuleHealth, getRetired, normalizeQuote } from "@/server/market-data";
-import { getNews, getResearch } from "@/server/news-data";
+import { loadStockPage } from "@/server/data/stock-page";
+import { normalizeQuote } from "@/server/market-data";
 import { refreshSymbolNews } from "@/server/privileged/news";
 import { can, requireSession } from "@/server/session";
 
@@ -62,46 +62,23 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
     redirect(`/app/markets/${ALIAS_MAP[symbol]}`);
   }
   const s = await requireSession();
-  const db = s.supabase;
 
-  // Everything the page needs in one round trip (none of these depend on each other).
-  const [quoteRes, candles, signalsRes, radarRes, holdingsRes, watchRes, [note], news, aiKeysRes, aiConsentRes, checkRes, health, priceChecksRes] = await Promise.all([
-    db.from("market_snapshot").select("*").eq("symbol", symbol).eq("exchange", "NSE").maybeSingle(),
-    getCandles(db, symbol),
-    db.from("trading_signals").select("*").eq("symbol", symbol).order("generated_at", { ascending: false }).limit(200),
-    db.from("watchlist_items").select("id").eq("symbol", symbol).limit(1),
-    can(s, "portfolio") ? db.from("holdings").select("*").eq("symbol", symbol) : Promise.resolve({ data: [] as Holding[] }),
-    db.from("signal_watch").select("strategy, signal_day, limit_price, stop").eq("symbol", symbol),
-    getResearch(db, [symbol]),
-    getNews(db, { symbols: [symbol], limit: 12 }),
-    can(s, "ai_byok") ? db.from("ai_provider_keys").select("id").eq("status", "active").neq("provider", "other").limit(1) : Promise.resolve({ data: [] }),
-    db.from("user_consents").select("id").eq("purpose", "ai_processing").is("withdrawn_at", null).limit(1),
-    db.from("signal_checks").select("strategy, signal_day").eq("symbol", symbol).eq("tagged", true).limit(200),
-    getLatestRuleHealth(db), // each rule's latest check only: the chips show no history (a year was 316 kB in two reads)
-    // Days whose price looked wrong and the rules set aside (ADR-053), newest first; the 500 largest only (the rules'
-    // stocks, which an admin can review).
-    db.from("candle_checks_review")
-      .select("symbol, exchange, day, prev_close, open, high, low, close, bad_open, bad_high, bad_low, status")
-      .eq("symbol", symbol)
-      .eq("exchange", "NSE")
-      .in("status", ["suspect", "bad"])
-      .order("day", { ascending: false })
-      .limit(3),
-  ]);
-  if (!quoteRes.data) {
-    const retired = (await getRetired(db, [symbol])).get(symbol);
-    if (!retired) notFound();
-    return <RetiredSymbolPage r={retired} />;
-  }
+  // Every read the page needs, in one parallel round (server/data/stock-page.ts).
+  const loaded = await loadStockPage(s, symbol);
+  if (loaded.kind === "missing") notFound();
+  if (loaded.kind === "retired") return <RetiredSymbolPage r={loaded.retired} />;
+  const { candles, benchmark, signals, held, avgCost, watches, note, news, aiReason, health } = loaded.data;
+  // Kept in the shape the markup below reads.
+  const radarRes = { data: loaded.data.radar };
+  const priceChecksRes = { data: loaded.data.priceChecks };
 
-  const q = normalizeQuote(quoteRes.data as Quote);
+  const q = normalizeQuote(loaded.data.quote);
   // No headline in 6 hours: look for this company's news after the page is sent (never delays it; at most one search
   // per stock per 6 hours however many people open it, ADR-062). The next visit shows what it found.
   if (q.segment === "equity" || q.segment === "sme") {
     const newest = news[0]?.published_at ?? null;
     after(() => refreshSymbolNews(symbol, newest).catch(() => 0));
   }
-  const signals = (signalsRes.data ?? []) as Signal[];
   const markers: ChartMarker[] = signals.map(markerFromSignal);
 
   // The targets calculator follows the last buy of a rule with targets. Strong trend (a safety stop and a 60-session
@@ -121,9 +98,8 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
       .filter((s): s is Signal => s?.signal_type === "buy");
   const openTrends = openOf("trend");
   const openDips = openOf("dip");
-  const watches = watchRes.data ?? [];
   // Signal checks (ADR-038): which of this stock's open signals and dip-buy levels carry a tag.
-  const tagged = new Set((checkRes.data ?? []).map((c) => checkKey(c.strategy, symbol, c.signal_day)));
+  const tagged = new Set(loaded.data.checks.map((c) => checkKey(c.strategy, symbol, c.signal_day)));
   const signalEntry = latestBuySignal ? Number(latestBuySignal.payload.close) : null;
   const signalStop = latestBuySignal?.payload.stop ? Number(latestBuySignal.payload.stop) : null;
 
@@ -133,24 +109,9 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
   const sma50 = sma(50);
   const sma200 = sma(200);
 
-  const holdings = (holdingsRes.data ?? []) as Holding[];
-  const held = holdings.reduce((a, h) => a + Number(h.quantity), 0);
-  const avgCost = held ? holdings.reduce((a, h) => a + Number(h.quantity) * Number(h.avg_price), 0) / held : 0;
-
   // The Stay-in Plan (lib/stay-in.ts) follows the latest trend-rule buy, also after the rule's own 60-session trade ended.
   const stayIn = q.segment !== "index" ? stayInState(candles, signals) : null;
-  const stayInMessages =
-    stayIn && held > 0 && can(s, "stay_in")
-      ? Boolean((await db.from("notification_prefs").select("stay_in").maybeSingle()).data?.stay_in)
-      : false;
-
-  const aiReason = !can(s, "ai_byok")
-    ? "AI reads with your own key are part of Pro."
-    : !aiConsentRes.data?.length
-      ? "Allow AI processing in Settings → Privacy, then add a key in"
-      : !aiKeysRes.data?.length
-        ? "Add an Anthropic, OpenAI or Gemini key in"
-        : undefined;
+  const stayInMessages = stayIn && held > 0 && can(s, "stay_in") ? loaded.data.stayInMessages : false;
 
   // At a glance: where the price sits against its long average, how hot it is, and what the rules say now.
   const vs200 = sma200 && q.last_price ? ((q.last_price - sma200) / sma200) * 100 : null;
@@ -415,7 +376,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
   // Trade logs (ADR-082): every trade each rule in use took on this stock, worked out from its signals and the candles
   // here on the server so the browser gets rows, not a second copy of the prices.
   const logs: RuleLog[] = RULES.map((r) => {
-    const rows = buildTradeLog(signals, candles, r.key);
+    const rows = buildTradeLog(signals, candles, r.key, benchmark);
     return { rule: r.key, name: r.name, why: r.why, rows, summary: summarizeTradeLog(rows) };
   });
   // The log opens on the rule with a trade open now, else the one that signalled last.

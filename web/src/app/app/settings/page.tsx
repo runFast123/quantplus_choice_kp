@@ -29,7 +29,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/app/set
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Settings" />
+      <PageHeader title="Settings" description="Your profile, sign-in, devices and what we keep for you." />
       <nav aria-label="Settings sections" className="-mt-2 flex gap-1 overflow-x-auto border-b border-border">
         {TABS.map((t) => (
           <Link

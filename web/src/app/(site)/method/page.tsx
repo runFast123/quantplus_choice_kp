@@ -6,7 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 
 const TITLE = "Method: how seven published rules check NSE stocks";
 const DESCRIPTION =
-  "The QuantsPulse method: after every NSE close, seven published rules (five trend rules, two dip rules) check the stocks on your radar. Every buy comes with a plan for when to sell (a safety stop for six of them), and every rule with its tested record.";
+  "The QuantsPulse method: after every NSE close, seven published rules (five trend rules, two dip rules) check the stocks on your radar. Every bullish signal comes with a plan for when it turns bearish (a safety stop for six of them), and every rule with its tested record.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -18,18 +18,18 @@ export const metadata: Metadata = {
 
 // [name, kind, what it reads, research note]: the names match lib/rules.ts; five of the seven have a note
 const RULE_CARDS: [string, string, string, [string, string] | null][] = [
-  ["Strong trend", "Trend", "Buys a new 52-week high made on heavy volume: the classic breakout, with a safety stop under it.", ["/blog/52-week-high-breakout-strong-trend-rule", "The 52-week high breakout, tested"]],
-  ["SMA 20/50 trend", "Trend", "Buys when the 20-day average turns above the 50-day in a stock that is leading the market.", ["/blog/sma-20-50-crossover-vs-sma-trend-rule", "The SMA 20/50 crossover, tested"]],
-  ["200-day trend", "Trend", "Buys a stock holding above a flat or rising 200-day average after a steady climb.", ["/blog/200-day-moving-average-vs-200-day-trend-rule", "The 200-day average, tested"]],
-  ["Secular trend", "Trend", "Buys when a deep, long slump starts to turn up, read from a long-term momentum line well below zero.", null],
-  ["SuperTrend breakout", "Trend", "Buys when SuperTrend turns up while the 195-day average is rising and a later close clears that day's high; sells at the next open after SuperTrend turns down, with no safety stop. It did not pass the check the other rules passed, and its record is shown as it is.", null],
-  ["RSI dip", "Dip", "Buys a sharp two-day drop in a stock that is still rising, only at a lower price the next day, and sells on the first close above the 5-day average (10 sessions at most).", ["/blog/rsi-oversold-vs-rsi-dip-rule", "RSI oversold, tested"]],
-  ["KK dip", "Dip", "Buys a push under the 20-day low in a rising stock, only at a lower price the next day, and sells the same way: the first close above the 5-day average, 10 sessions at most.", ["/blog/buy-the-dip-20-day-low-kk-dip-rule", "Buying the 20-day low, tested"]],
+  ["Strong trend", "Trend", "Turns bullish on a new 52-week high made on heavy volume: the classic breakout, with a safety stop under it.", ["/blog/52-week-high-breakout-strong-trend-rule", "The 52-week high breakout, tested"]],
+  ["SMA 20/50 trend", "Trend", "Turns bullish when the 20-day average turns above the 50-day in a stock that is leading the market.", ["/blog/sma-20-50-crossover-vs-sma-trend-rule", "The SMA 20/50 crossover, tested"]],
+  ["200-day trend", "Trend", "Turns bullish on a stock holding above a flat or rising 200-day average after a steady climb.", ["/blog/200-day-moving-average-vs-200-day-trend-rule", "The 200-day average, tested"]],
+  ["Secular trend", "Trend", "Turns bullish when a deep, long slump starts to turn up, read from a long-term momentum line well below zero.", null],
+  ["SuperTrend breakout", "Trend", "Turns bullish when SuperTrend turns up while the 195-day average is rising and a later close clears that day's high; turns bearish at the next open after SuperTrend turns down, with no safety stop. It did not pass the check the other rules passed, and its record is shown as it is.", null],
+  ["RSI dip", "Dip", "Turns bullish on a sharp two-day drop in a stock that is still rising, only at a lower price the next day, and turns bearish on the first close above the 5-day average (10 sessions at most).", ["/blog/rsi-oversold-vs-rsi-dip-rule", "RSI oversold, tested"]],
+  ["KK dip", "Dip", "Turns bullish on a push under the 20-day low in a rising stock, only at a lower price the next day, and turns bearish the same way: the first close above the 5-day average, 10 sessions at most.", ["/blog/buy-the-dip-20-day-low-kk-dip-rule", "Buying the 20-day low, tested"]],
 ];
 
 const AFTER_CLOSE: [string, string][] = [
   ["About 5 pm IST, each weekday", "The day's end-of-day prices for about 3,600 NSE listings are loaded once the session has settled."],
-  ["Right after", "The seven rules run on every stock. New buys get a plan for when to sell, and six of the rules a safety stop."],
+  ["Right after", "The seven rules run on every stock. Each new bullish signal gets a plan for when it turns bearish, and six of the rules a safety stop."],
 ];
 
 export default function HowItWorksPage() {
@@ -39,7 +39,7 @@ export default function HowItWorksPage() {
       <PageHead
         eyebrow="Method"
         title="Seven published rules, checked after every close."
-        lead="QuantsPulse is research for people who pick NSE stocks themselves. You choose the stocks; seven published rules check each one after every market close; every buy comes with a plan for when to sell; and you decide what to do."
+        lead="QuantsPulse is research for people who pick NSE stocks themselves. You choose the stocks; seven published rules check each one after every market close; every bullish signal comes with a plan for when it turns bearish; and you decide what to do."
       />
       <HowSteps />
 
@@ -50,7 +50,7 @@ export default function HowItWorksPage() {
             The seven rules, in plain words
           </h2>
           <p className="mt-4 max-w-2xl text-[14.5px] leading-7 text-muted-foreground">
-            Five rules follow a trend and two buy a sharp dip in a rising stock. Each is written out in full, applied to every stock the same way, and
+            Five rules follow a trend and two look for a sharp dip in a rising stock. Each is written out in full, applied to every stock the same way, and
             tested on NSE prices from 2019 to 2026 after costs, with the losing trades kept in the record.
           </p>
           <div className="mt-8 grid gap-4 md:grid-cols-2">
@@ -90,7 +90,7 @@ export default function HowItWorksPage() {
             ))}
           </ol>
           <p className="mt-6 max-w-2xl text-[13px] leading-6 text-muted-foreground">
-            There are no live intraday prices. A signal is the output of a fixed rule, not advice: what to buy, how much and when stays your decision.
+            There are no live intraday prices. A signal is the output of a fixed rule, not advice: what to trade, how much and when stays your decision.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <ButtonLink href="/signup">Start free for 3 months</ButtonLink>

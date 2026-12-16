@@ -36,7 +36,6 @@ import {
 import {
   CHECK_TESTED,
   checkKey,
-  daysAgoIST,
   isCheckRule,
   liveYears,
   periodsSentence,
@@ -45,27 +44,13 @@ import {
   standingLine,
   total,
   type CheckRule,
-  type RecordRow,
 } from "@/lib/signal-checks";
 import { evaluateSignalProgress, type RawChartMarker } from "@/lib/trade-plan";
 import type { Signal } from "@/lib/types";
-import { getQuotes, getRuleHealth } from "@/server/market-data";
+import { loadSignalsPage } from "@/server/data/signals-page";
 import { requireSession } from "@/server/session";
 
 export const metadata: Metadata = { title: "Signals" };
-
-type ScoreRow = {
-  strategy: string;
-  side: "long" | "short";
-  graded_20: number;
-  up_20_pct: number | null;
-  beat_index_20_pct: number | null;
-  vs_index_20_pts: number | null;
-  stop_hit_20_pct: number | null;
-  first_day: string | null;
-};
-
-type TradeRow = { strategy: string; side: "long" | "short"; trades: number; made_money_pct: number | null; avg_result_pct: number | null };
 
 // short: the one line a card shows; rule and reads sit behind its "i".
 const STRATEGIES: { key: string; title: string; short: string; rule: string; reads: string; tested?: string }[] = [
@@ -186,70 +171,21 @@ export default async function SignalsPage({
   const rules = typeof sp.rules === "string" && ["old", "all"].includes(sp.rules) ? sp.rules : "";
   const more = sp.more === "1";
 
-  const db = s.supabase;
-
-  // Two independent chains run together, so the summary tables never hold up the signal list:
-  // the stocks in scope → their newest signals → those stocks' quotes, alongside weather, track record and levels.
-  const mineP = Promise.all([db.from("watchlist_items").select("symbol"), db.from("holdings").select("symbol")]).then(
-    ([radarRes, holdRes]) => [...new Set([...(radarRes.data ?? []), ...(holdRes.data ?? [])].map((r) => r.symbol))],
-  );
-  const signalsP = (async () => {
-    let q = db.from("trading_signals").select("*").order("generated_at", { ascending: false }).limit(200);
-    if (scope === "mine") {
-      const mine = await mineP;
-      q = q.in("symbol", mine.length ? mine : ["__none__"]);
-    }
-    if (strategy) q = q.eq("strategy", strategy);
-    else if (rules === "old") q = q.in("strategy", OLD_RULES);
-    else if (rules !== "all") q = q.in("strategy", STRATEGIES.map((x) => x.key));
-    const { data } = await q;
-    const rows = (data ?? []) as Signal[];
-    // The signal checks' tags for these signals and for the next session's dip-buy levels (newer than any of them).
-    const days = rows.filter((x) => isCheckRule(x.strategy)).map(signalDayOf).sort();
-    const since = days[0] ?? daysAgoIST(14);
-    const [quotes, tagRes] = await Promise.all([
-      getQuotes(db, [...new Set(rows.map((x) => x.symbol))]),
-      db
-        .from("signal_checks")
-        .select("strategy, symbol, signal_day")
-        .eq("tagged", true)
-        .gte("signal_day", since)
-        .limit(1000),
-    ]);
-    const tags = new Set((tagRes.data ?? []).map((t) => checkKey(t.strategy, t.symbol, t.signal_day)));
-    return { rows, quotes, tags };
-  })();
-  const [mine, { rows: signals, quotes, tags }, health, weatherRes, scoreRes, watchRes, tradeRes, recordRes, modelRes] = await Promise.all([
-    mineP,
-    signalsP,
-    getRuleHealth(db),
-    db
-      .from("market_weather")
-      .select("day, state, vix, nifty, nifty_sma50, nifty_sma200")
-      .order("day", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-    db
-      .from("strategy_scorecard_summary")
-      .select("strategy, side, graded_20, up_20_pct, beat_index_20_pct, vs_index_20_pts, stop_hit_20_pct, first_day")
-      .eq("period", "all"),
-    db.from("signal_watch").select("symbol, strategy, signal_day, limit_price, stop, payload").order("symbol"),
-    db.from("strategy_trade_summary").select("strategy, side, trades, made_money_pct, avg_result_pct"),
-    db.from("signal_check_record").select("strategy, month, label, signals, trades, made_money"),
-    db
-      .from("signal_check_models")
-      .select("valid_from, n_train:model->>n_train, trained_through:model->>trained_through, shown:model->>shown")
-      .eq("strategy", "rsi_dip")
-      .order("valid_from", { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-  ]);
-  const record = (recordRes.data ?? []) as RecordRow[];
-  const model = modelRes.data as { valid_from: string; n_train: string | null; trained_through: string | null; shown: string | null } | null;
+  // Every read the page needs (server/data/signals-page.ts): the stocks in scope -> their newest signals -> those stocks'
+  // quotes and tags, alongside weather, rule health, track record and levels.
+  const strategies = strategy
+    ? [strategy]
+    : rules === "old"
+      ? OLD_RULES
+      : rules !== "all"
+        ? STRATEGIES.map((x) => x.key)
+        : null;
+  const { signals, quotes, health, weather: wx, scores: allScores, watches, trades, record, recordFailed, model, tagged } = await loadSignalsPage(s, { scope, strategies, strategy });
+  const recordRes = { error: recordFailed }; // the shape the markup below reads
+  const tags = new Set(tagged.map((t) => checkKey(t.strategy, t.symbol, t.signal_day)));
   const quarterStart = quarterStartIST();
-  const tradesBy = new Map(((tradeRes.data ?? []) as TradeRow[]).map((t) => [`${t.strategy}-${t.side}`, t]));
+  const tradesBy = new Map(trades.map((t) => [`${t.strategy}-${t.side}`, t]));
   const num = (x: unknown) => (x == null ? null : Number(x));
-  const wx = weatherRes.data;
   const weather = weatherView({
     state: wx?.state,
     nifty: num(wx?.nifty),
@@ -259,14 +195,9 @@ export default async function SignalsPage({
   });
   const WeatherIcon = weather.state === "sunny" ? SunIcon : weather.state === "stormy" ? CloudLightningIcon : CloudSunIcon;
   // The track record lists the rules in use; replaced rules' signals stay in the list below as history.
-  const scores = ((scoreRes.data ?? []) as ScoreRow[])
+  const scores = allScores
     .filter((r) => STRATEGIES.some((x) => x.key === r.strategy))
     .sort((a, b) => ORDER.indexOf(a.strategy) - ORDER.indexOf(b.strategy) || a.side.localeCompare(b.side));
-  // Tomorrow's dip-buy levels (RSI dip / KK dip), for the stocks in scope.
-  const watches = (watchRes.data ?? []).filter(
-    (w) => (scope === "all" || mine.includes(w.symbol)) && (!strategy || w.strategy === strategy),
-  );
-
   // Each signal's round trip: a buy is closed by the next exit of the same rule (a short sell by
   // its cover). Rows are newest first, so a closing signal is always on the same page as its entry.
   const markers = new Map(signals.map((sg) => [sg.id, markerFromSignal(sg)]));

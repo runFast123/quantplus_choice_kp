@@ -70,6 +70,23 @@ test.describe("price chart trade view @chart", () => {
     await expect(proPage.getByTestId("trade-zone-risk")).toHaveCount(0);
   });
 
+  test("a trade opened from the Trade logs shows its journey since the signal (ADR-084)", async ({ proPage }, info) => {
+    await proPage.goto("/app/markets/TCS");
+    await proPage.waitForLoadState("networkidle");
+    await openWinningTrade(proPage);
+
+    const card = proPage.getByTestId("signal-journey");
+    await expect(card).toBeVisible();
+    await expect(card).toContainText("Closed"); // a closed trade: its figures stop at the bearish close
+    for (const label of ["Signal price", "Bearish close", "Highest since", "Lowest since", "Days since signal", "Below peak", "vs Nifty 500"]) {
+      await expect(card).toContainText(label);
+    }
+    await expect(card.getByRole("img", { name: /signal at ₹[\d,.]+, closed at ₹[\d,.]+, highest ₹[\d,.]+ on .+, lowest ₹/ })).toBeVisible();
+    await expect(card).toContainText("Peak upside is not realised profit.");
+    await expect(card).not.toContainText(/\b(buy|sell|target)\b/i);
+    await card.screenshot({ path: info.outputPath("journey.png") });
+  });
+
   test("what usually happens next: a verdict, 100 dots and the signal's past, in milestones", async ({ proPage }, info) => {
     await proPage.goto("/app/markets/TCS");
     await proPage.waitForLoadState("networkidle");

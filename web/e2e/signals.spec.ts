@@ -8,12 +8,8 @@ test.describe("signals @mobile", () => {
   test("today first, then the seven rules and the track record in their own tabs", async ({ proPage }, info) => {
     await proPage.goto("/app/signals?scope=all");
     await expect(proPage.getByRole("region", { name: "Market weather" })).toContainText(/Market weather: (Sunny|Mixed|Stormy|Unknown)/);
-    // The page's explanation sits behind its "i": it opens on a tap and Escape closes it.
-    const bubble = proPage.locator("[data-info-bubble]");
-    await proPage.getByRole("button", { name: "About this page" }).click();
-    await expect(bubble).toContainText("Signals are research prompts, not advice.");
-    await proPage.keyboard.press("Escape");
-    await expect(bubble).toHaveCount(0);
+    // The page says what it is for in one plain sentence under its title.
+    await expect(proPage.getByText("Signals are research prompts, not advice.")).toBeVisible();
     const tabs = proPage.getByRole("tablist", { name: "Signals" });
     await expect(tabs.getByRole("tab", { name: "Today" })).toHaveAttribute("aria-selected", "true");
     await expect(proPage.getByRole("heading", { name: "Fresh bullish signals" })).toBeVisible();

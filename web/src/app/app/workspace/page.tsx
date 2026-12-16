@@ -42,7 +42,8 @@ export default async function WorkspacePage() {
       <div className="flex flex-col gap-6">
         <PageHeader
           title="Your personal workspace"
-          description="Everything you track lives here by default. Organisations let an advisory firm or desk manage plans and members together, without ever seeing each other's holdings."
+          description="Everything you track lives here by default."
+          more="Organisations let an advisory firm or desk manage plans and members together, without ever seeing each other's holdings."
         />
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
           <Panel title="Start an organisation" id="new">

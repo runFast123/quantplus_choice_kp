@@ -21,7 +21,7 @@ const method = (usualHow: string): Block[] => [
     text:
       `Both versions ran on exactly the same stocks and the same days: each year's 300 most traded NSE stocks, from July 2019 to ` +
       `October 2026. Each year uses the stocks that were most traded in that year, so the test cannot cheat by looking only at ` +
-      `today's winners. Every trade is bought at the next session's opening price (the dip rules at their set buy price), and ` +
+      `today's winners. Every trade starts at the next session's opening price (the dip rules at their set lower price), and ` +
       `every trade pays 0.5% for brokerage, taxes and slippage. A trade still open at the end is left out. Nothing was picked ` +
       `by hand and no losing trade was removed.`,
   },
@@ -46,10 +46,9 @@ const howToSee = (ruleName: string, chartButton: string): Block[] => [
   {
     type: "p",
     text:
-      `On QuantsPulse, open any of the 500 largest NSE stocks and pick **${chartButton}** above the chart. You see every past trade ` +
-      `of the ${ruleName} rule on that stock, with its buy, its safety stop and how it ended. To use the same rule on ` +
-      `TradingView, press **Copy Pine script** next to it. You get one script for this rule only, with the same entry, stop ` +
-      `and exit, which you paste into TradingView's Pine Editor. [Open a free account](/signup) to try it.`,
+      `On QuantsPulse, open any of the 500 largest NSE stocks and open **Trade logs**, then choose **${chartButton}**. You see every ` +
+      `past trade of the ${ruleName} rule on that stock, with its bullish signal, its safety stop and how it ended, and can open any ` +
+      `of them on the chart. [Open a free account](/signup) to try it.`,
   },
 ];
 
@@ -109,7 +108,7 @@ const sma = (): Post => {
         ordered: true,
         items: [
           `**Leaders only.** On the day of the cross, the stock's six month return must be in the top 30% of the 500 largest NSE companies. A cross in a stock that is already beating most of the market is more often the start of a real move.`,
-          `**A safety stop from day one.** The stop sits four times the stock's average daily range (called ATR 14) under the signal day's close. You know your worst case before you buy.`,
+          `**A safety stop from day one.** The stop sits four times the stock's average daily range (called ATR 14) under the signal day's close. You know your worst case before you act on it.`,
           `**A planned exit.** If the stop is not hit, the trade is closed after 60 sessions, about three months. There is no waiting for the averages to cross back, which often hands back a good part of the gain.`,
         ],
       },
@@ -182,7 +181,7 @@ const sma = (): Post => {
           "Picked by a fixed rule, not by its result: the most traded stock of 2025 with at least two trades of each kind from January 2025 to June 2026. Hover a mark to see the trade.",
       },
       ...limits("sma", [
-        `**Leaders need a ranking.** QuantsPulse ranks the 500 largest companies every evening. TradingView cannot do that, so our Pine script for this rule uses a stand in (the stock beat the Nifty 50 over six months by at least 15 points), which agreed with the real ranking on about 9 in 10 crossover days.`,
+        `**Leaders need a ranking.** QuantsPulse ranks the 500 largest companies every evening. Without that ranking, a simple stand in (the stock beat the Nifty 50 over six months by at least 15 points) agreed with the real ranking on about 9 in 10 crossover days.`,
       ]),
       ...howToSee("SMA 20/50 Trend", "SMA 20/50"),
     ],
@@ -193,15 +192,15 @@ const sma = (): Post => {
       },
       {
         q: "What is the SMA 20/50 Trend rule?",
-        a: "A buy signal when the 20 day simple moving average closes above the 50 day average while the stock is in the top 30% of the 500 largest NSE companies by six month return. The safety stop is four times the 14 day average range under the signal close, and the trade closes at the stop or after 60 sessions.",
+        a: "A bullish signal when the 20 day simple moving average closes above the 50 day average while the stock is in the top 30% of the 500 largest NSE companies by six month return. The safety stop is four times the 14 day average range under the signal close, and the trade closes at the stop or after 60 sessions.",
       },
       {
         q: "Why use a 60 session exit instead of waiting for the averages to cross back?",
         a: "Moving averages are slow, so by the time they cross back much of the gain has often gone. A fixed review after about three months takes the trend's main part and frees the money for the next signal. In our test it also made the results steadier from year to year.",
       },
       {
-        q: "Can I use this rule on TradingView?",
-        a: "Yes. On any stock's chart in QuantsPulse, pick SMA 20/50 and press Copy Pine script. The script holds only this rule, with the same stop and exit. It uses a simple stand in for the leader ranking, because TradingView cannot rank 500 stocks at once.",
+        q: "Can I see this rule's past trades on a stock?",
+        a: "Yes. Open any of the 500 largest NSE stocks, choose SMA 20/50 under Trade logs, and every past trade shows with its bullish signal, its safety stop, how it ended and how high and low the price went in between.",
       },
     ],
   };
@@ -227,13 +226,13 @@ const rsi = (): Post => {
     answer:
       `Buying when the 14 day RSI climbs back above 30, the way most people read "oversold", made money on only ` +
       `${in100(u.all.made_money_pct)} trades on NSE stocks from 2019 to 2026, and the average trade lost money after costs. ` +
-      `Our RSI Dip rule buys a sharp two day drop only in stocks above their 200 day average, at a set price below the close, ` +
-      `and sells on the first bounce. It made money on ${in100(o.all.made_money_pct)} and did better in ${w.won} of ${w.of} years.`,
+      `Our RSI Dip rule turns bullish on a sharp two day drop only in stocks above their 200 day average, at a set price below the close, ` +
+      `and turns bearish on the first bounce. It made money on ${in100(o.all.made_money_pct)} and did better in ${w.won} of ${w.of} years.`,
     takeaways: [
       `"Oversold" is not a reason to buy on its own: a stock under RSI 30 is often falling for a good reason.`,
       `The usual RSI 30 buy made money on ${pct(u.all.made_money_pct)} of trades; its average trade was ${result(u.all.avg_pct)}.`,
-      `Our RSI Dip rule only buys dips in stocks that are still in a long uptrend (above the 200 day average).`,
-      `It waits for a lower price the next day and sells on the first bounce, about ${Math.round(o.all.avg_days)} sessions later on average.`,
+      `Our RSI Dip rule only turns bullish on dips in stocks that are still in a long uptrend (above the 200 day average).`,
+      `It waits for a lower price the next day and turns bearish on the first bounce, about ${Math.round(o.all.avg_days)} sessions later on average.`,
       `It made money on ${pct(o.all.made_money_pct)} of trades. The gains are small per trade, so costs and discipline matter.`,
     ],
     blocks: [
@@ -263,11 +262,11 @@ const rsi = (): Post => {
         items: [
           `**Only in a long uptrend.** The stock must close above its 200 day average. A dip in a stock that is rising over the year is a pause far more often than the start of a collapse.`,
           `**A faster RSI.** It uses a 2 day RSI, which reacts to a sharp two day drop. The signal is a close with RSI 2 under 10.`,
-          `**A better price, or no trade.** The next day it buys only if the price dips one average daily range (ATR 14) under the signal close. If the dip does not come, there is no trade.`,
-          `**Out on the first bounce.** It sells on the first close above the 5 day average, or after 10 sessions, with a safety stop five ranges under the buy price.`,
+          `**A better price, or no trade.** The next day it enters only if the price dips one average daily range (ATR 14) under the signal close. If the dip does not come, there is no trade.`,
+          `**Out on the first bounce.** It turns bearish on the first close above the 5 day average, or after 10 sessions, with a safety stop five ranges under the entry price.`,
         ],
       },
-      { type: "diagram", caption: "How the RSI Dip rule reads a chart: a sharp drop above the 200 day average, a buy level for the next day, and the sale on the bounce." },
+      { type: "diagram", caption: "How the RSI Dip rule reads a chart: a sharp drop above the 200 day average, a lower entry level for the next day, and the bearish signal on the bounce." },
       ...method(
         `The usual RSI signal was tested as many traders use it: buy at the next open after the 14 day RSI closes back above 30, ` +
           `with a 5% stop and an 8% target, and sell when RSI falls back under 70 if neither is hit first. One trade per stock at a time for both.`,
@@ -315,7 +314,7 @@ const rsi = (): Post => {
         text:
           `The usual RSI buy has two piles: a loss of 5 to 10%, where its stop sits, and a gain of 5 to 10%, its target. More ` +
           `trades land in the first pile. Our rule's trades cluster at small gains instead: most ` +
-          `bounces are modest, a few percent, which is why it sells quickly. The safety stop is wide, so a losing trade can still ` +
+          `bounces are modest, a few percent, which is why it closes quickly. The safety stop is wide, so a losing trade can still ` +
           `hurt (the average loser was ${result(o.all.avg_loss_pct)}), but losers came about a third of the time.`,
       },
       { type: "h2", id: "example", text: `One real stock: ${ex("rsi")?.symbol ?? ""}` },
@@ -328,7 +327,7 @@ const rsi = (): Post => {
       },
       ...limits("rsi", [
         `**Small gains need low costs.** The average trade is under 1% after our 0.5% cost. If your costs per trade are much higher, the edge shrinks fast.`,
-        `**A buy level, not a market order.** The rule buys only if the price comes down to its level the next day. Chasing the open instead changes the results.`,
+        `**An entry level, not a market order.** The rule enters only if the price comes down to its level the next day. Chasing the open instead changes the results.`,
       ]),
       ...howToSee("RSI Dip", "RSI"),
     ],
@@ -339,7 +338,7 @@ const rsi = (): Post => {
       },
       {
         q: "What is the RSI Dip rule?",
-        a: "A signal when a stock above its 200 day average closes with a 2 day RSI under 10. The next session it buys only if the price dips one average daily range under that close. It sells on the first close above the 5 day average, after 10 sessions, or at a safety stop five ranges under the buy.",
+        a: "A signal when a stock above its 200 day average closes with a 2 day RSI under 10. The next session it enters only if the price dips one average daily range under that close. It turns bearish on the first close above the 5 day average, after 10 sessions, or at a safety stop five ranges under the entry.",
       },
       {
         q: "Why a 2 day RSI and not the usual 14 day?",
@@ -347,7 +346,7 @@ const rsi = (): Post => {
       },
       {
         q: "How long does an RSI Dip trade last?",
-        a: `About ${Math.round(o.all.avg_days)} sessions on average in our test, and never more than 10. It is a short trade by design: buy the dip, sell the bounce.`,
+        a: `About ${Math.round(o.all.avg_days)} sessions on average in our test, and never more than 10. It is a short trade by design: a dip, then the bounce.`,
       },
     ],
   };
@@ -372,14 +371,14 @@ const kk = (): Post => {
     updated: PUBLISHED,
     answer:
       `When a stock breaks under its 20 day low, the usual advice is to wait for proof of a bounce before buying. On NSE stocks ` +
-      `from 2019 to 2026 that made money on only ${in100(u.all.made_money_pct)} trades, and lost money on average after costs. ` +
-      `Our KK Dip rule buys the dip itself, but only in stocks above their 200 day average and only at a set lower price, and ` +
-      `sells on the first bounce. It made money on ${in100(o.all.made_money_pct)} and did better in ${w.won} of ${w.of} years.`,
+      `from 2019 to 2026 that made money on only ${in100(u.all.made_money_pct)} trades, and lost money after costs. ` +
+      `Our KK Dip rule turns bullish on the dip itself, only in stocks above their 200 day average and at a set lower price, ` +
+      `then turns bearish on the first bounce. It made money on ${in100(o.all.made_money_pct)} and did better in ${w.won} of ${w.of} years.`,
     takeaways: [
       `A break under the 20 day low is a common setup, and the usual way waits for the price to climb back before buying.`,
       `Waiting for that proof means buying late, after the cheap part of the bounce: ${pct(u.all.made_money_pct)} of those trades made money.`,
-      `Our KK Dip rule buys only in stocks above their 200 day average, and only if the price dips further to a set level the next day.`,
-      `It sells on the first close above the 5 day average: ${pct(o.all.made_money_pct)} of its trades made money.`,
+      `Our KK Dip rule turns bullish only in stocks above their 200 day average, and only if the price dips further to a set level the next day.`,
+      `It turns bearish on the first close above the 5 day average: ${pct(o.all.made_money_pct)} of its trades made money.`,
       `It trades far less: about ${count(o.all.per_year)} trades a year against ${count(u.all.per_year)}.`,
     ],
     blocks: [
@@ -401,18 +400,18 @@ const kk = (): Post => {
           `In our test the middle trade was ${result(u.all.median_pct)}.`,
       },
       { type: "h2", id: "what-we-change", text: "What our KK Dip rule changes" },
-      { type: "p", text: "Our rule turns the trade around: it buys weakness instead of strength, but only where weakness is usually brief." },
+      { type: "p", text: "Our rule turns the trade around: it looks at weakness instead of strength, but only where weakness is usually brief." },
       {
         type: "list",
         ordered: true,
         items: [
           `**Only in a long uptrend.** The stock must close above its 200 day average. A dip under the 20 day low in a rising stock is usually a shakeout, not the end.`,
-          `**Buy lower, not higher.** The next day it buys only if the price falls one average daily range (ATR 14) under the signal close. If the price runs away, there is no trade, and that is fine.`,
-          `**Sell the first bounce.** It sells on the first close above the 5 day average, or after 10 sessions.`,
-          `**A wide safety stop.** Five average ranges under the buy price, so normal noise does not knock the trade out.`,
+          `**Lower, not higher.** The next day it enters only if the price falls one average daily range (ATR 14) under the signal close. If the price runs away, there is no trade, and that is fine.`,
+          `**Out on the first bounce.** It turns bearish on the first close above the 5 day average, or after 10 sessions.`,
+          `**A wide safety stop.** Five average ranges under the entry price, so normal noise does not knock the trade out.`,
         ],
       },
-      { type: "diagram", caption: "How the KK Dip rule reads a chart: the push under the 20 day low, the lower buy level for the next day, and the sale on the bounce." },
+      { type: "diagram", caption: "How the KK Dip rule reads a chart: the push under the 20 day low, the lower entry level for the next day, and the bearish signal on the bounce." },
       ...method(
         `The usual version was tested as a confirmed reversal: after a low at least 1% under the 20 day low, buy when the price ` +
           `climbs back above that day's high within five sessions; stop at that day's low; half the trade sold at 0.75 times the ` +
@@ -472,7 +471,7 @@ const kk = (): Post => {
       },
       ...limits("kk", [
         `**Crashes hurt dip buying.** In a market wide fall, dips do not bounce quickly, and the wide stop gets hit. 2020 was a losing year for this rule.`,
-        `**Many signals never trade.** If the price does not come down to the buy level the next day, nothing happens. That is part of the rule, not a fault.`,
+        `**Many signals never trade.** If the price does not come down to the entry level the next day, nothing happens. That is part of the rule, not a fault.`,
       ]),
       ...howToSee("KK Dip", "KK"),
     ],
@@ -483,11 +482,11 @@ const kk = (): Post => {
       },
       {
         q: "What is the KK Dip rule?",
-        a: "A signal when a stock above its 200 day average makes a low at least 1% under the lowest low of the previous 20 sessions. The next session it buys only if the price falls one average daily range under the signal close. It sells on the first close above the 5 day average, after 10 sessions, or at a stop five ranges under the buy.",
+        a: "A signal when a stock above its 200 day average makes a low at least 1% under the lowest low of the previous 20 sessions. The next session it enters only if the price falls one average daily range under the signal close. It turns bearish on the first close above the 5 day average, after 10 sessions, or at a stop five ranges under the entry.",
       },
       {
-        q: "Why buy at a lower price instead of at the open?",
-        a: "A lower set price means the rule only buys when sellers push one more time, which is often the last push. It also gives a better entry price, which matters for a short trade with small gains.",
+        q: "Why enter at a lower price instead of at the open?",
+        a: "A lower set price means the rule only enters when sellers push one more time, which is often the last push. It also gives a better entry price, which matters for a short trade with small gains.",
       },
       {
         q: "How often does the KK Dip rule trade?",
@@ -605,7 +604,7 @@ const strong = (): Post => {
         type: "p",
         text:
           `Year by year the two are close, and each wins some years. That is the honest result: on breakouts, the filters are a ` +
-          `fine tuning. What turns a breakout from a coin toss into a trade with a plan is knowing your stop and your exit before you buy.`,
+          `fine tuning. What turns a breakout from a coin toss into a trade with a plan is knowing your stop and your exit before you start.`,
       },
       { type: "h2", id: "spread", text: "Where the results land" },
       {
@@ -631,7 +630,7 @@ const strong = (): Post => {
       },
       ...limits("strong", [
         `**The filters are not magic.** Over seven years our rule and every breakout with the same plan ended close together. We say so because it is true.`,
-        `**Losers are big.** The stop sits far below the buy, so a failed breakout costs about ${pct(Math.abs(o.all.avg_loss_pct), 0)}. Keep each trade small enough for that.`,
+        `**Losers are big.** The stop sits far below the entry, so a failed breakout costs about ${pct(Math.abs(o.all.avg_loss_pct), 0)}. Keep each trade small enough for that.`,
       ]),
       ...howToSee("Strong Trend", "Strong trend"),
     ],
@@ -650,7 +649,7 @@ const strong = (): Post => {
       },
       {
         q: "What is market weather?",
-        a: "A simple reading of the whole market. Sunny means the Nifty 50 is above its 200 day average, its 50 day average is above the 200 day, and India VIX is at 22 or less. Strong Trend only buys on sunny days.",
+        a: "A simple reading of the whole market. Sunny means the Nifty 50 is above its 200 day average, its 50 day average is above the 200 day, and India VIX is at 22 or less. Strong Trend only turns bullish on sunny days.",
       },
     ],
   };
@@ -676,7 +675,7 @@ const ma200 = (): Post => {
     answer:
       `The usual 200 day moving average trade (buy when the price crosses above the 200 day average, sell when it crosses back ` +
       `under) made money on only ${in100(u.all.made_money_pct)} trades on NSE stocks from 2019 to 2026. Our 200 Day Trend rule ` +
-      `buys only when the average itself is flat or rising and the price has climbed steadily, with a safety stop and a 60 ` +
+      `turns bullish only when the average itself is flat or rising and the price has climbed steadily, with a safety stop and a 60 ` +
       `session exit. It made money on ${in100(o.all.made_money_pct)} and did better in ${w.won} of ${w.of} years.`,
     takeaways: [
       `Price crosses the 200 day average back and forth many times; each false cross is a small loss.`,
@@ -703,7 +702,7 @@ const ma200 = (): Post => {
           `of the usual trades made money. Their average was lifted by a handful of huge rallies, most of them in 2020.`,
       },
       { type: "h2", id: "what-we-change", text: "What our 200 Day Trend rule changes" },
-      { type: "p", text: "Our rule buys on the first day the price is above the line, but only when the line and the climb agree." },
+      { type: "p", text: "Our rule turns bullish on the first day the price is above the line, but only when the line and the climb agree." },
       {
         type: "list",
         ordered: true,

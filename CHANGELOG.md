@@ -5,6 +5,40 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Changed — a server data layer, a simpler page header, and each trade's journey since its signal (ADR-084, 16 Dec 2026)
+The owner asked for a check of the ADR-082 changes against the two reference PDFs (signal framework, UI developer reference),
+a simpler UI, and frontend and backend kept apart. Built by two sub-agents (backend, UI), merged and checked here.
+- **Data layer:** the stock page, Signals, QuantsPulse Value, Overview and Markets no longer query Supabase in the page.
+  Each calls one server-only loader in `server/data/` (`stock-page.ts`, `signals-page.ts`, `research-page.ts`,
+  `overview.ts`, `markets.ts`) that runs its independent reads together (one `Promise.all`), selects only the columns
+  the page uses and skips reads a view doesn't need (radar and holdings on "Every stock", the AI consent read without
+  AI keys). RLS is unchanged (the caller's own client). The stock page's notification read no longer waits on the first batch.
+- **Signal journey (the PDFs' "complete signal journey"):** every Trade logs row now carries `journey`: the close on the
+  bullish day (S), the latest close or the bearish day's close once closed (frozen at exit), the highest high and lowest
+  low after the signal day with their dates, distance below the peak, days since the signal and the NIFTY 500 over the
+  same days with the difference in percentage points (`lib/trade-log.ts`, `buildTradeLog(…, benchmark)`; 8 tests incl.
+  the PDF's ₹500 → ₹650 example). The rule's own entry-based record is unchanged. `summary.medianPct` added.
+  "See on chart" shows it as a card under the chart (`components/market/signal-journey.tsx`): four prices, a small
+  line of closes marked Signal / Low / Peak / Now, days, below peak, NIFTY 500 and the difference; "Peak upside is not
+  realised profit."
+- **Page headers:** every page shows one plain sentence under its title (it hid behind an "i"); a longer explanation
+  goes in `PageHeader`'s new `more` prop. Research, News, Workspace, Settings and a holding's page got shorter sentences.
+- **Markets:** three filters show (Segment, Sort, Last signal); the rest sit under "More filters", which opens itself
+  when one is in use (`FilterBar`'s `primary`). On phones the table shows Symbol, Last, Change, Signal and Radar.
+- **SQL wording (ADR-082 leftover):** migration 74 rewrites the EOD notifier's messages ("<Rule> turned bearish on SYM",
+  "It closed on the bounce", the Stay-in Plan "turns bearish here") and the research note's signal line
+  ("Bullish/Bearish on …" instead of "BUY/EXIT on …"). Stored keys are unchanged. Notes pick it up at the next close.
+- **Markets' value sort (ADR-082 leftover):** migration 75 leaves a P/E above 0 and under 3 out of `market_snapshot`'s
+  value margin and checks, so Markets' "Most below Pulse Value" sort and both value filters match the value list.
+- **Public copy (ADR-082 leftover):** the method page, landing page, sign-in panel, `llms.txt` and the blog say bullish
+  and bearish signals; the sign-in panel no longer promises price levels (Alerts is hidden) and the blog no longer offers
+  a Pine Script copy button nobody can reach.
+- **Checks:** typecheck, ESLint, unit tests 295/295, `next build`, DB harness 604/604 (new `41_wording_low_pe.sql`),
+  e2e 182 passed / 10 skipped / 1 flaky (`holdings-trust` settings test, passes alone, as before this change); new e2e
+  test for the journey card (`chart-trade-view.spec.ts`).
+  Migrations 74 and 75 are NOT applied to the live database yet.
+
+
 ### Data — demo trades in the platform admin's own portfolio, to check the portfolio pages (15 Dec 2026)
 At the owner's request, 10 sample trades went into the admin's "My Portfolio" (Personal workspace) as one tradebook
 import (broker "other", each trade's note says "Demo trade (sample data)"): buys and sales from Mar 2025 to Jul 2026 in six

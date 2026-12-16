@@ -5,19 +5,22 @@ import { ButtonLink } from "./button";
 import { InfoTip } from "./info-tip";
 
 /**
- * A page's title. `description` is the explanation and sits behind an "i" next to the title, so the page opens on its
- * content; `subtitle` is a short visible line (a company name, a slug).
+ * A page's title and one plain sentence under it saying what the page is for (`description`), so every page opens the same
+ * way. `subtitle` is a short extra line (a company name, a slug); `more` is the longer explanation, kept behind an "i"
+ * next to the title for whoever wants it.
  */
 export function PageHeader({
   eyebrow,
   title,
   description,
+  more,
   subtitle,
   actions,
 }: {
   eyebrow?: ReactNode;
   title: ReactNode;
   description?: ReactNode;
+  more?: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
 }) {
@@ -27,13 +30,14 @@ export function PageHeader({
         {eyebrow ? <div className="eyebrow mb-2">{eyebrow}</div> : null}
         <div className="flex items-center gap-2">
           <h1 className="display min-w-0 text-[30px] leading-[1.1] text-foreground md:text-[36px]">{title}</h1>
-          {description ? (
+          {more ? (
             <InfoTip label="About this page" className="mt-1">
-              {description}
+              {more}
             </InfoTip>
           ) : null}
         </div>
-        {subtitle ? <p className="mt-2 max-w-2xl text-[14px] leading-6 text-muted-foreground">{subtitle}</p> : null}
+        {subtitle ? <p className="mt-1 max-w-2xl text-[14px] leading-6 text-foreground/80">{subtitle}</p> : null}
+        {description ? <p className="mt-2 max-w-2xl text-[14px] leading-6 text-muted-foreground">{description}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div> : null}
     </header>

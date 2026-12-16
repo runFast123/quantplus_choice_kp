@@ -24,7 +24,7 @@ import { ButtonLink } from "@/components/ui/button";
  */
 const TITLE = "QuantsPulse: rule-based signals for NSE stocks";
 const DESCRIPTION =
-  "Seven published rules check the NSE stocks you follow after every close. Each signal comes with a plan for when to sell (a safety stop for six of them) and the rule's tested record. Research, not advice; signals on your broker's chart with the Chrome extension.";
+  "Seven published rules check the NSE stocks you follow after every close. Each bullish signal comes with a plan for when it turns bearish (a safety stop for six of them) and the rule's tested record. Research, not advice; signals on your broker's chart with the Chrome extension.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -61,7 +61,7 @@ export default function Home() {
             </span>
           </h1>
           <p className="hero-in mx-auto mt-5 max-w-[34rem] text-[17px] leading-7 text-muted-foreground" style={{ "--d": "320ms" } as React.CSSProperties}>
-            Seven tested rules read every NSE stock each evening. When one fires, you see why, and the way out is set before you buy.
+            Seven tested rules read every NSE stock each evening. When one fires, you see why, and the way out is set before you act.
           </p>
           <div className="hero-in mt-8 flex flex-wrap items-center justify-center gap-3" style={{ "--d": "420ms" } as React.CSSProperties}>
             <SessionButtonLink href="/signup" signedInHref="/app" signedInLabel="Open the desk" size="lg">
@@ -85,7 +85,7 @@ export default function Home() {
             See it in 21 seconds.
           </h2>
           <p className="reveal mx-auto mt-3 max-w-[36rem] text-center text-[15.5px] text-muted-foreground">
-            A buy signal, its way out, and a plain answer for the stock, on real screens.
+            A bullish signal, its way out, and a plain answer for the stock, on real screens.
           </p>
           <div className="mt-10">
             <ProductVideo />

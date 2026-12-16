@@ -7,17 +7,14 @@ import { NewsList } from "@/components/news/news-list";
 import type { ReactNode } from "react";
 import { Badge, Delta } from "@/components/ui/data";
 import { Empty, Panel } from "@/components/ui/layout";
-import { daysUntil, date, isoDaysAgo, longDate, price, relative, rupeesCompact, strategyLabel } from "@/lib/format";
+import { daysUntil, date, longDate, price, relative, rupeesCompact, strategyLabel } from "@/lib/format";
 import { RadarList } from "@/components/market/radar-list";
 import { nseSession } from "@/lib/market";
-import type { Holding, Signal, WatchlistItem } from "@/lib/types";
-import { getBreadth, getQuotes, getSparks, positions, summarize } from "@/server/market-data";
-import { getNews, getResearch } from "@/server/news-data";
+import { loadOverview } from "@/server/data/overview";
+import { positions, summarize } from "@/server/market-data";
 import { can, displayName, requireSession } from "@/server/session";
 import { MarketBreadthCard } from "@/components/market/market-breadth-card";
 import { FirstRun, type FirstRunStep } from "@/components/onboarding/first-run";
-import { throwIfFailed } from "@/lib/errors";
-import { RULE_KEYS } from "@/lib/rules";
 import { BEARISH, BULLISH } from "@/lib/signal-words";
 
 export const metadata: Metadata = { title: "Overview" };
@@ -29,36 +26,14 @@ function greeting() {
 
 export default async function OverviewPage() {
   const s = await requireSession();
-  const db = s.supabase;
 
-  const since = isoDaysAgo(14);
-  // One round trip: the consent check runs with the first queries (it only decides a redirect).
-  const [consentsRes, itemsRes, holdingsRes, breadth, pushRes] = await Promise.all([
-    db.from("user_consents").select("purpose").eq("purpose", "terms").is("withdrawn_at", null).limit(1),
-    db.from("watchlist_items").select("id, watchlist_id, symbol, exchange, added_at").order("added_at"),
-    can(s, "portfolio") ? db.from("holdings").select("*") : Promise.resolve({ data: [] as Holding[] }),
-    getBreadth(db),
-    db.from("push_subscriptions").select("id", { count: "exact", head: true }),
-  ]);
-  throwIfFailed(consentsRes, itemsRes, holdingsRes, pushRes); // a failed read shows the error screen, never "none"
-  if (!consentsRes.data?.length) redirect("/app/welcome");
-
-  const items = (itemsRes.data ?? []) as WatchlistItem[];
-  const radarSymbols = [...new Set(items.map((i) => i.symbol))];
-  const holdings = (holdingsRes.data ?? []) as Holding[];
-  const tracked = [...new Set([...radarSymbols, ...holdings.map((h) => h.symbol)])];
-
-  const [allQuotes, sparks, signalsRes, notes, headlines] = await Promise.all([
-    getQuotes(db, tracked),
-    getSparks(db, radarSymbols, 45),
-    tracked.length
-      ? db.from("trading_signals").select("*").in("symbol", tracked).in("strategy", [...RULE_KEYS]).gte("generated_at", since).order("generated_at", { ascending: false }).limit(12)
-      : Promise.resolve({ data: [] as Signal[] }),
-    getResearch(db, radarSymbols),
-    getNews(db, { symbols: tracked, limit: 6, kind: "news" }),
-  ]);
+  // Every read the Overview needs, in two rounds (server/data/overview.ts).
+  const data = await loadOverview(s);
+  if (!data) redirect("/app/welcome");
+  const { radarSymbols, tracked, holdings, breadth, sparks, notes, signals, headlines } = data;
+  const allQuotes = data.quotes;
   const noteBySymbol = new Map(notes.map((n) => [n.symbol, n]));
-  const signals = (signalsRes.data ?? []) as Signal[];
+  const pushRes = { count: data.pushCount }; // the shape the checklist below reads
 
   const ps = positions(holdings, allQuotes);
   const port = summarize(ps);
