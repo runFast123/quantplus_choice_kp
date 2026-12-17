@@ -175,7 +175,7 @@ export default async function BlogPost({ params }: PageProps<"/blog/[slug]">) {
         <aside className="reveal mt-12 rounded-2xl border border-border bg-card px-5 py-6 md:px-7">
           <p className="display text-[24px] leading-snug text-foreground">See the {post.ruleName} rule on any NSE stock</p>
           <p className="mt-2 text-[15px] leading-[1.65] text-foreground/80">
-            Every past trade on the chart, the safety stop of every open signal, and a TradingView script for this rule only.
+            Every past trade on the chart, and the safety stop of every open signal.
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             <ButtonLink href="/signup">Start free for 3 months</ButtonLink>

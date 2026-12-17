@@ -5,6 +5,31 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Removed — Pine Script, everywhere: the rules' logic stays on the server (ADR-085, 17 Dec 2026)
+The owner asked that no one can take the signal rules' core logic: a Pine Script carries a rule's exact conditions
+(`lib/pine-script.ts` followed each live rule's SQL bar by bar), so anyone could rebuild our signals in TradingView.
+- **Web app:** deleted `lib/pine-script.ts` (+ tests), `components/market/copy-pine-button.tsx` and
+  `pine-script-generator-panel.tsx` (no longer rendered, but still in the source). The Backtest Lab's "TradingView
+  Pine v5" copy button and `generateBacktestPineScript` (+ test) are gone; CSV export stays.
+- **Chrome extension 1.2.4:** the on-chart overlay's two "Copy Pine Script" buttons, the side panel's "Pine Script"
+  button and both script generators are removed. `web/public/downloads/quantspulse-terminal.zip` is rebuilt from it
+  (same 15 files, no Pine code). Copies members installed earlier still hold the old generator until they update.
+- **Backtest Lab, rebuilt on the seven current rules:** it simulated four old strategies in the browser (MA crossover, RSI
+  mean reversion, a 20-day breakout, KK breakout), which were not our rules, shipped their logic to every member and showed
+  technique names. Now "Follow a rule" compounds the chosen rule's recorded trades on the stock (the Trade logs rows, from
+  signals computed in the database) with your amount and a round-trip cost, against buying and holding over the same days:
+  a headline, four figures, a two-line chart and each trade (`lib/rule-backtest.ts`, 6 tests). The monthly SIP stays. The old
+  simulators are deleted from `lib/backtest-engine.ts` (it keeps `simulateSip` and `computeSma`).
+- **No rule recipes in copy:** the method page, landing, about, `llms.txt`, Open Graph image, marketing sections and member
+  text name rules by their member names and plain "why" lines; techniques, settings, stops, review lengths and the market
+  weather definition are gone. Old rules read "Earlier rule 1/2/3 (retired)". The five research notes keep their tested
+  numbers for a common technique and the matching rule by name only; their addresses changed and the old ones redirect
+  (`next.config.ts`). The FAQ no longer claims a TradingView chart on stock pages (removed in ADR-082).
+- **e2e:** `chart-trade-view.spec.ts` checks that the stock page, its Backtest tab included, offers no Pine Script;
+  `backtest-lab.spec.ts` follows a rule on TCS and checks no technique words show; `strategy-plan.spec.ts` drops the KK
+  breakout simulator test.
+
+
 ### Changed — a server data layer, a simpler page header, and each trade's journey since its signal (ADR-084, 16 Dec 2026)
 The owner asked for a check of the ADR-082 changes against the two reference PDFs (signal framework, UI developer reference),
 a simpler UI, and frontend and backend kept apart. Built by two sub-agents (backend, UI), merged and checked here.

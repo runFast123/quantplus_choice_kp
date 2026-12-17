@@ -87,6 +87,11 @@ Requirement IDs refer to `docs/BRD.md`.
 - [ ] The PDFs' Structural Momentum (monthly RSI crossing 50) matches no current rule; Phoenix has an exit where the PDF's
       Momentum Revival has none. Rule changes are the owner's call and need a test first.
 - [ ] Pages not yet on `server/data/` loaders (ADR-084): Portfolio, a holding's page, Dry Run, Watchlist, News, Settings.
+- [ ] Rule confidentiality (ADR-085): the GitHub repository is public, so every rule's SQL, the research scripts, the
+      decision log and the old Pine generator (git history) can be read. Make it private (owner's call; scheduled Actions
+      then use paid minutes, ~2,900/month now). Older installed extensions (≤ 1.2.3) still carry the Pine generator.
+- [ ] Research notes (/blog) still pair a common technique with the member rule built for the same situation; retire
+      them if even that hint is too much. `lib/blog/data.ts` is generated: regenerating it brings back older wording.
 - [ ] The landing page's product tour video (ADR-074) still shows the older stock page (Signals Chart, five answers, buy/exit marks); record it again.
 
 ## Known limitations (by design for now)

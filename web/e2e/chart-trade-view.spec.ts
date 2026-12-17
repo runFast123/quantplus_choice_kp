@@ -42,6 +42,10 @@ test.describe("price chart trade view @chart", () => {
     await proPage.waitForLoadState("networkidle");
     await expect(proPage.getByTestId("chart-signals-menu")).toContainText("Signals: None");
     await expect(proPage.getByTestId("copy-pine")).toHaveCount(0);
+    // No Pine Script anywhere, the Backtest tab included: the rules' logic stays on the server (ADR-085).
+    await proPage.getByRole("tab", { name: "Backtest" }).click();
+    await expect(proPage.getByText("Backtest Lab")).toBeVisible();
+    await expect(proPage.getByText(/Pine/i)).toHaveCount(0);
     await expect(proPage.getByText(/TradingView Pro|TradingView Web|Signals Chart/)).toHaveCount(0);
   });
 

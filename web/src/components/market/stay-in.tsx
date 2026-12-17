@@ -37,7 +37,7 @@ export function StayInCard({ state, held, messages }: { state: StayIn; held: boo
                   Stop <span className="text-loss">₹{price(state.stop)}</span>
                 </span>
               ) : null}
-              <span>60-session plan ends ~{date(reviewDate(state.signal.generated_at).toISOString())}</span>
+              <span>Standard plan ends ~{date(reviewDate(state.signal.generated_at).toISOString())}</span>
             </p>
             {above != null && above < 0 ? (
               <p className="text-[13px] font-medium">Below the line: the plan closes at the next close unless the price closes back above.</p>
@@ -45,7 +45,7 @@ export function StayInCard({ state, held, messages }: { state: StayIn; held: boo
           </>
         ) : (
           <p className="text-[13px] text-muted-foreground">
-            Ended {date(state.endedOn!)}: {state.how === "stop" ? "hit the safety stop" : "closed below the 200-day average"}.
+            Ended {date(state.endedOn!)}: {state.how === "stop" ? "hit the safety stop" : "closed below its long-term line"}.
           </p>
         )}
       </div>
@@ -55,7 +55,7 @@ export function StayInCard({ state, held, messages }: { state: StayIn; held: boo
           <thead>
             <tr>
               <th className={th}>Period</th>
-              <th className={thNum}>60-session plan</th>
+              <th className={thNum}>Standard plan</th>
               <th className={thNum}>Stay-in Plan</th>
             </tr>
           </thead>

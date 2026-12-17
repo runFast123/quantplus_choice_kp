@@ -354,6 +354,22 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-085 · The rules' logic stays on the server: no Pine Script, no rule recipes in public copy
+**Date** 2026-12-17 · **Status** accepted (supersedes the Pine Script parts of earlier ADRs)
+- **Context:** the signal rules are the product. The app offered TradingView Pine Scripts that reproduced each live rule
+  bar by bar (stock page, Integrations, Backtest Lab, the Chrome extension), and the public method page and blog named
+  each rule's technique and settings. Either was enough to rebuild the signals elsewhere.
+- **Decision:** signals are computed only in the database (`private.refresh_*`) and reach members as results (Bullish /
+  Bearish, dates, prices, tested records). Nothing the app serves contains a rule's conditions: no Pine Script or other
+  code export of a rule, and public and member copy use the rule names and plain "why" lines (`lib/rules.ts`), never
+  the technique, settings or exit rules. Tested results may be published as numbers. The extension ships no rule logic.
+- **Alternatives rejected:** keeping Pine behind a paid plan (a script, once copied, can be shared freely); obfuscating
+  the script (Pine is source code; it can't be hidden).
+- **Consequences:** members who want our signals on their chart use the Chrome extension, which shows results only.
+  The source repository holds every rule in SQL, research scripts and this log, so it must stay private for this to
+  hold; earlier public copies (git history, installed extension 1.2.3 and older) can't be recalled.
+
+
 ### ADR-084 · Page data comes from server loaders; each trade shows its journey since the signal
 **Date** 2026-12-16 · **Status** accepted (extends ADR-082)
 - **Context:** the owner asked for frontend and backend kept apart and an efficient app, with the two reference PDFs

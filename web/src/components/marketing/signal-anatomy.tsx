@@ -5,7 +5,7 @@ import "./signal-anatomy.css";
 
 /**
  * The home hero's visual (ADR-056): the parts of one signal on a price chart — the turn the rule reads, the signal,
- * its safety stop and the 60-session plan — drawn in on load, with a scrubber you can drag (or move with the arrow
+ * its safety stop and the planned review — drawn in on load, with a scrubber you can drag (or move with the arrow
  * keys) to read any day. The prices are an ILLUSTRATION (a fixed made-up series), and the caption says so: never a
  * real trade, never a recommendation. Motion is transform / stroke only, so text keeps full contrast at every frame;
  * nothing moves with "reduce motion".
@@ -130,7 +130,7 @@ export function SignalAnatomy() {
             day {SIGNAL + 1}
           </text>
           <text x={x(exitAt) - 4} y={H - 8} textAnchor="end">
-            +{PLAN} sessions
+            planned review
           </text>
         </g>
 
@@ -146,10 +146,10 @@ export function SignalAnatomy() {
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-4 sm:grid-cols-[auto_auto_1fr_auto]">
         {(
           [
-            ["Rule", "Secular trend"],
+            ["Rule", "Phoenix"],
             ["Signal", rupee(entry)],
             ["Safety stop", `${rupee(stop)} · ${change(stop, entry)}`],
-            ["Plan", `Up to ${PLAN} sessions`],
+            ["Plan", "Planned review"],
           ] as const
         ).map(([k, v], i) => (
           <div key={k} className="sa-rise" style={{ "--d": `${1100 + i * 70}ms` } as React.CSSProperties}>

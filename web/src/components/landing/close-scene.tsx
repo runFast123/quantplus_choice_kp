@@ -30,9 +30,9 @@ const B_SPEED = 18; // px/s, back row (the other way)
 
 /** Three example evenings: a rule, its way out (true to how that rule exits) and how its trade later closed. */
 const EXAMPLES = [
-  { rule: "ma200_trend", out: "a safety stop under the entry, and a review after 60 sessions.", later: "60 sessions later", result: STRONG_TREND_RESULTS.REVIEW_60 },
-  { rule: "rsi_dip", out: "a safety stop under the entry; closed on the bounce, or after 10 sessions.", later: "A few sessions later", result: DIP_RESULTS.BOUNCE },
-  { rule: "strong_trend", out: "a safety stop under the entry, and a review after 60 sessions.", later: "Weeks later", result: STRONG_TREND_RESULTS.STOP_HIT },
+  { rule: "ma200_trend", out: "a safety stop under the entry, and a planned review date.", later: "Months later", result: STRONG_TREND_RESULTS.REVIEW_60 },
+  { rule: "rsi_dip", out: "a safety stop under the entry; closed on the bounce, or at a time limit.", later: "A few sessions later", result: DIP_RESULTS.BOUNCE },
+  { rule: "strong_trend", out: "a safety stop under the entry, and a planned review date.", later: "Weeks later", result: STRONG_TREND_RESULTS.STOP_HIT },
 ] as const;
 
 /** The rule's own bullish sentence without its name in front ("Bedrock: a long…" → "A long…"). */

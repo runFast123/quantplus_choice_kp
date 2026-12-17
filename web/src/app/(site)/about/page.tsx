@@ -21,7 +21,7 @@ const TESTING: [string, string][] = [
   ["Seven years of prices", "July 2019 to 2026, which includes the 2020 crash and the recovery after it."],
   ["Costs taken off", "Every trade pays 0.5% for the round trip. A result is only called a gain if it is above zero after that."],
   ["Chosen on one period, checked on another", "A rule's settings are picked on 2019 to 2023 and then run untouched on 2024 to 2026. Both results are shown."],
-  ["Measured against a yardstick", "Each rule is compared with random entries in the same stocks and with the usual way of using its indicator."],
+  ["Measured against a yardstick", "Each rule is compared with random entries in the same stocks and with the usual way of trading the same kind of situation."],
   ["Losing trades stay in", "No signal is dropped from a record. The research notes show the years and measures where the usual way did better."],
 ];
 
@@ -69,7 +69,7 @@ export default function AboutPage() {
             <Link href="/blog" className="font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
               research notes
             </Link>{" "}
-            show these tests in full, one indicator at a time, and the{" "}
+            show how common trading habits fared in the same tests, and the{" "}
             <Link href="/method" className="font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">
               method page
             </Link>{" "}

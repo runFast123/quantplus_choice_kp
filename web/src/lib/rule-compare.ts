@@ -177,11 +177,11 @@ export function windowEnd(sessions: string[], day: string, n = MATCH_SESSIONS): 
   return i < sessions.length ? sessions[i] : null;
 }
 
-/** "safety stop", "60-session review", "sold on the bounce": the part after the rule's name. */
+/** "safety stop", "planned review", "sold on the bounce": the part after the rule's name (stored session counts are not shown). */
 export function reasonOf(t: Pick<RuleTrade, "exit_label" | "result">): string | null {
   const label = t.exit_label?.split(": ").slice(1).join(": ");
-  if (label) return label;
-  return t.result ? ({ STOP_HIT: "safety stop", REVIEW_60: "60-session review", BOUNCE: "sold on the bounce" } as Record<string, string>)[t.result] ?? null : null;
+  if (label) return label.replace(/\b\d+[- ]session (review|limit)/i, (_m, w: string) => (w.toLowerCase() === "review" ? "planned review" : "time limit"));
+  return t.result ? ({ STOP_HIT: "safety stop", REVIEW_60: "planned review", BOUNCE: "sold on the bounce" } as Record<string, string>)[t.result] ?? null : null;
 }
 
 export function ruleMatchesBuy(t: RuleTrade, day: string, end: string | null): "same day" | "earlier" | "later" | null {

@@ -9,7 +9,7 @@ import { JsonLd } from "@/components/marketing/sections";
 import { Tilt } from "@/components/marketing/tilt";
 
 const DESCRIPTION =
-  "Five common ways of using indicators on Indian stocks, each tested against a QuantsPulse rule on the same NSE stocks from 2019 to 2026. Plain words, real numbers, and the results that go against us too.";
+  "Five common ways of using indicators on Indian stocks, each tested next to a QuantsPulse rule on the same NSE stocks from 2019 to 2026. Plain words, real numbers, and the results that go against us too.";
 
 export const metadata: Metadata = {
   title: "Research notes: indicators tested on NSE stocks",
@@ -43,8 +43,8 @@ export default function BlogIndex() {
         The usual way to use an indicator, and what seven years of NSE prices say about it
       </h1>
       <p className="hero-in mt-5 max-w-2xl text-[17px] leading-[1.7] text-foreground/85" style={{ "--d": "220ms" } as React.CSSProperties}>
-        Each note takes one indicator most traders know, tests the way it is usually used, and tests our rule built on the same
-        indicator. Same stocks, same days, same costs. Where the usual way does better on some measure, we say so.
+        Each note takes one indicator most traders know, tests the way it is usually used, and tests one of our rules
+        on the same kind of situation. Same stocks, same days, same costs. We publish what the rules did, not how they work. Where the usual way does better on some measure, we say so.
       </p>
 
       <ul className="mt-12 grid gap-5 md:grid-cols-2" data-testid="blog-list">

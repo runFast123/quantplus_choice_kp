@@ -137,13 +137,13 @@ export function signedInt(n: number): string {
 }
 
 export const strategyLabel: Record<string, string> = {
-  sma_20_50_cross: "Classic crossover (old rule)",
+  sma_20_50_cross: "Earlier rule 1 (old rule)",
   sma_trend: "Vanguard",
   ma200_trend: "Bedrock",
   secular_trend: "Phoenix",
   supertrend_breakout: "Voyager",
-  rsi_reversal: "Classic bounce (old rule)",
-  kk_breakout: "Classic breakout (old rule)",
+  rsi_reversal: "Earlier rule 2 (old rule)",
+  kk_breakout: "Earlier rule 3 (old rule)",
   strong_trend: "Apex",
   rsi_dip: "Recoil",
   kk_dip: "Springboard",
@@ -152,9 +152,9 @@ export const strategyLabel: Record<string, string> = {
 /** A signal's name with its direction (ADR-082: bullish or bearish, never buy, sell or exit), e.g. "Apex bullish". */
 export function signalDisplayName(strategy: string, kind: "buy" | "exit"): string {
   const word = kind === "buy" ? "bullish" : "bearish";
-  if (strategy === "sma_20_50_cross") return `Classic crossover ${word}`;
-  if (strategy === "rsi_reversal") return `Classic bounce ${word}`;
-  if (strategy === "kk_breakout") return kind === "buy" ? "Classic breakout bullish" : "Classic breakdown bearish";
+  if (strategy === "sma_20_50_cross") return `Earlier rule 1 ${word}`;
+  if (strategy === "rsi_reversal") return `Earlier rule 2 ${word}`;
+  if (strategy === "kk_breakout") return `Earlier rule 3 ${word}`;
   const name = strategyLabel[strategy];
   return name ? `${name} ${word}` : strategy;
 }

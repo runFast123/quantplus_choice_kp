@@ -83,7 +83,7 @@ export function HowSteps() {
       <Step
         n="02"
         title="Seven simple rules, in plain words"
-        body="Five trend rules (a new 52-week high on heavy volume, the 20-day average turning above the 50-day in a market leader, a close above a flat or rising 200-day average, a deep, long slump starting to turn up, and SuperTrend turning up while the 195-day average rises) and two dip rules (a sharp drop in a rising stock), each written out on the Signals page with its tested record. Every bullish signal comes with its way out planned (a safety stop for six of the seven rules), and a one-word read of how stretched the price is, from Beaten down to Very stretched."
+        body="Seven rules, each with a plain name: Apex, Vanguard, Bedrock, Phoenix and Voyager follow a trend; Recoil and Springboard look for a pullback in a rising stock. Each is fixed, tested on past prices and run after every close, and the Signals page shows its tested record and what it looks for in plain words. Every bullish signal comes with its way out planned, and a one-word read of how stretched the price is, from Beaten down to Very stretched."
       >
         <RuleSketch />
       </Step>
@@ -107,7 +107,7 @@ export function ExtensionBody() {
         {(
           [
             [TerminalWindowIcon, "A signal bar on the chart", "A small bar on your broker's chart shows the stock's latest signal (bullish or bearish), the price it fired at, its safety stop and its plan, from the last end-of-day close."],
-            [BrowserIcon, "A side panel with the details", "Open the side panel for the signal explained in plain words, the 52-week range, recent signals and a one-click TradingView script, without leaving your broker."],
+            [BrowserIcon, "A side panel with the details", "Open the side panel for the signal explained in plain words, the 52-week range and recent signals, without leaving your broker."],
             [ShieldCheckIcon, "20+ brokers, no account access", "Works on Choice FinX, Zerodha Kite, Groww, Angel One, Upstox, Dhan, Fyers, TradingView and more. It only reads the page: it never sees your broker password and never places orders."],
           ] as const
         ).map(([Icon, title, body]) => (
@@ -329,7 +329,7 @@ export function MorePages({ current, title }: { current?: string; title?: string
 export const FAQ: [string, string][] = [
   [
     "Is this investment advice?",
-    "No. A signal is the mechanical output of a rule that's written out on the Signals page — the same rule, applied to every stock, with no view on your finances. What to buy, how much, and when, stays your decision.",
+    "No. A signal is the mechanical output of a fixed rule, with its tested record on the Signals page — the same rule, applied to every stock, with no view on your finances. What to buy, how much, and when, stays your decision.",
   ],
   [
     "Where does the market data come from, and how fresh is it?",
@@ -340,8 +340,8 @@ export const FAQ: [string, string][] = [
     "It runs in your own browser and works on TradingView and 20+ Indian broker sites, including Choice FinX, Zerodha Kite, Groww, Angel One, Upstox, Dhan and Fyers. It spots the stock on your chart and shows its latest signal, safety stop and plan in a small bar, plus a side panel with more detail. It only reads the page: it never sees your broker password and never places orders.",
   ],
   [
-    "Can I view TradingView charts directly in QuantsPulse?",
-    "Yes. Every stock page has an interactive TradingView chart with its drawing tools and indicators, next to our own end-of-day chart with each past signal marked on it.",
+    "Does QuantsPulse have its own charts?",
+    "Yes. Every stock page has an end-of-day chart with candles, volume and common indicators you can switch on, and a rule's past signals marked on it when you choose that rule.",
   ],
   [
     "Can I import my existing stock portfolio from Zerodha, Groww, or Angel One?",

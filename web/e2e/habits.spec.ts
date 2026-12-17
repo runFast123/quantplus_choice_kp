@@ -65,7 +65,7 @@ test("Stay-in Plan: the card on a stock a trend rule bought, and the off-by-defa
   await proPage.goto(`/app/markets/${latest.symbol}`);
   await expect(proPage.getByRole("heading", { level: 2, name: "Stay-in Plan" })).toBeVisible();
   await expect(proPage.getByText(/still holding|ended/).first()).toBeVisible();
-  await expect(proPage.getByRole("table").filter({ hasText: "60-session plan" })).toContainText("Jan 2024 – Oct 2026");
+  await expect(proPage.getByRole("table").filter({ hasText: "Standard plan" })).toContainText("Jan 2024 – Oct 2026");
 
   await proPage.goto("/app/settings?tab=notifications");
   const choice = proPage.getByTestId("stay-in-choice");

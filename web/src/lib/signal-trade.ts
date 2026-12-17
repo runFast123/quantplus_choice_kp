@@ -37,23 +37,23 @@ export function isWinningExit(m: RawChartMarker): boolean {
 // How a KK trade ended, from payload.result.
 export const KK_RESULTS: Record<string, string> = {
   TARGET_2_HIT: "Pulse 2 was reached.",
-  TARGET_1_HIT_TIME_EXIT: "Pulse 1 was reached, then the 5-session time limit closed the rest.",
+  TARGET_1_HIT_TIME_EXIT: "Pulse 1 was reached, then the time limit closed the rest.",
   SL_HIT_AFTER_TARGET_1: "Pulse 1 was reached, then the stop closed the rest.",
   SL_HIT: "The stop was hit.",
-  TIME_EXIT: "Neither a Pulse level nor the stop was hit within 5 sessions.",
+  TIME_EXIT: "Neither a Pulse level nor the stop was hit in time.",
 };
 
 // How a Strong trend trade ended, from payload.result (migration 33).
 export const STRONG_TREND_RESULTS: Record<string, string> = {
   STOP_HIT: "The price fell to the safety stop.",
-  REVIEW_60: "60 trading sessions passed: time to review.",
-  ST_RED: "The trend turned down: closed at the next open.",
+  REVIEW_60: "The planned review date came: time to review.",
+  ST_RED: "The trend turned down: the trade closed.",
 };
 
 // How a dip trade ended (RSI dip / KK dip, migration 35).
 export const DIP_RESULTS: Record<string, string> = {
-  BOUNCE: "It bounced: closed at that day's close.",
-  TIME_10: "No bounce within 10 sessions: closed at that day's close.",
+  BOUNCE: "It bounced: the trade closed.",
+  TIME_10: "No bounce came in time: the trade closed.",
   STOP_HIT: "The price fell to the safety stop.",
 };
 
@@ -61,27 +61,23 @@ export const DIP_RESULTS: Record<string, string> = {
 export function ruleSentence(strategy: string, action: SignalAction, resultType?: string | null): string {
   switch (strategy) {
     case "sma_20_50_cross":
-      return action === "buy"
-        ? "The 20-day average closed above the 50-day average."
-        : "The 20-day average closed back below the 50-day average.";
+      return action === "buy" ? "An earlier rule (retired) turned bullish." : "An earlier rule (retired) turned bearish.";
     case "rsi_reversal":
-      return action === "buy"
-        ? "14-day RSI climbed back above 30 after being oversold."
-        : "14-day RSI fell back below 70 after being overbought.";
+      return action === "buy" ? "An earlier rule (retired) turned bullish." : "An earlier rule (retired) turned bearish.";
     case "kk_breakout": {
-      // simulateKkStrategy: a ≥1% push past the 20-day extreme, confirmed when price crosses that bar's other end.
-      if (action === "buy") return "Price dipped at least 1% below its 20-day low, then traded back above that day's high within 5 sessions.";
-      if (action === "sell") return "Price rose at least 1% above its 20-day high, then traded back below that day's low within 5 sessions (short).";
+      // the retired rule's method stays private: members read only that an earlier rule fired
+      if (action === "buy") return "An earlier rule (retired) turned bullish.";
+      if (action === "sell") return "An earlier rule (retired) turned bearish (short).";
       const result = KK_RESULTS[resultType ?? ""];
-      return `The classic breakout ${action === "cover" ? "short" : "long"} trade closed. ${result ?? ""}`.trim();
+      return `The earlier rule's ${action === "cover" ? "short" : "long"} trade closed. ${result ?? ""}`.trim();
     }
     case "rsi_dip":
       return action === "buy"
-        ? "Recoil: a sharp, short pullback in a rising stock, entered only if it dipped a little further the next day."
+        ? "Recoil: a sharp, short pullback in a rising stock."
         : `The Recoil trade closed. ${DIP_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "kk_dip":
       return action === "buy"
-        ? "Springboard: a deeper pullback in a rising stock, entered only if it dipped a little further the next day."
+        ? "Springboard: a deeper pullback in a rising stock."
         : `The Springboard trade closed. ${DIP_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "sma_trend":
       return action === "buy"
@@ -97,7 +93,7 @@ export function ruleSentence(strategy: string, action: SignalAction, resultType?
         : `The Phoenix trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "supertrend_breakout":
       return action === "buy"
-        ? "Voyager: a fresh trend started in a rising market; entered at the next open. No safety stop."
+        ? "Voyager: a fresh trend started in a rising market. No safety stop."
         : `The Voyager trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "strong_trend":
       return action === "buy"

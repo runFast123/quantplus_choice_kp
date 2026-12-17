@@ -902,7 +902,6 @@
     const t3Gain = p && p.entry ? (((p.t3 - p.entry) / p.entry) * 100).toFixed(1) : "0.0";
     const stopLossGain = p && p.riskPercent ? p.riskPercent.toFixed(1) : "0.0";
 
-    const pineScriptCode = generateCleanPineScript(data);
 
     shadow.innerHTML = `
       <style>
@@ -1330,8 +1329,6 @@
           gap: 3px;
         }
         .footer-link:hover { text-decoration: underline; }
-        .pine-link { color: #94938B; cursor: pointer; font-size: 10.5px; }
-        .pine-link:hover { color: #FFFFFF; }
         /* Floating Restore Bubble */
         .bubble-restore {
           position: fixed;
@@ -1458,7 +1455,6 @@
               </div>
               <div class="header-tools">
                 <button id="btn-settings-hud" class="btn-tool ${prefs.settingsOpen ? "active" : ""}" title="Layout" aria-label="Layout"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 4h7M12 4h2M2 12h2M7 12h7"/><circle cx="10.5" cy="4" r="1.5"/><circle cx="5.5" cy="12" r="1.5"/></svg></button>
-                <button id="btn-copy-pine" class="btn-tool" title="Copy the TradingView Pine Script indicator"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/></svg> Pine</button>
                 <button id="btn-set-mode-compact" class="btn-tool" title="Minimize to compact bar">—</button>
                 <button id="btn-close-hud" class="btn-tool" title="Close" aria-label="Close">✕</button>
               </div>
@@ -1609,7 +1605,6 @@
                 <a href="${data.quantPulseUrl || `https://quantplus-ten.vercel.app/app/markets/${encodeURIComponent(data.symbol)}`}" target="_blank" class="footer-link">
                   Open QuantsPulse Terminal ↗
                 </a>
-                <span id="btn-copy-pine-foot" class="pine-link"><svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/></svg> Copy Pine Script</span>
               </div>
             </div>
           ` : ""}
@@ -1618,10 +1613,10 @@
     `;
 
     // Wire HUD Event Listeners
-    wireHudEvents(shadow, pineScriptCode, data);
+    wireHudEvents(shadow, data);
   }
 
-  function wireHudEvents(shadow, pineScriptCode, data) {
+  function wireHudEvents(shadow, data) {
     // Restore from bubble
     const btnRestore = shadow.getElementById("btn-restore-hud");
     if (btnRestore) {
@@ -1736,18 +1731,6 @@
       });
     });
 
-    // Copy Pine Script
-    const copyBtns = [shadow.getElementById("btn-copy-pine"), shadow.getElementById("btn-copy-pine-foot")].filter(Boolean);
-    copyBtns.forEach((btn) => {
-      btn.addEventListener("click", () => {
-        navigator.clipboard.writeText(pineScriptCode).then(() => {
-          const original = btn.textContent;
-          btn.textContent = "✓ Copied!";
-          setTimeout(() => { btn.textContent = original; }, 2000);
-        });
-      });
-    });
-
     // Drag and Drop Handling
     const dragHandle = shadow.getElementById("qp-drag-handle");
     const hudBox = shadow.getElementById("qp-hud-box");
@@ -1801,148 +1784,6 @@
         }
       });
     }
-  }
-
-  // ---------------------------------------------------------------------------
-  // STATEFUL, INSTITUTIONAL PINE SCRIPT v5 GENERATOR (Zero clutter, zero staircase lines)
-  // ---------------------------------------------------------------------------
-  function generateCleanPineScript(data) {
-    const sym = data?.symbol || "NSE Equities";
-    return `//@version=5
-// =============================================================================
-// QuantsPulse Quantitative Strategy Indicator
-// Stock: ${sym}
-// =============================================================================
-indicator("QuantsPulse Quantitative Signals & Levels (${sym})", overlay=true, max_labels_count=500, max_lines_count=500)
-
-// -----------------------------------------------------------------------------
-// 1. USER INPUTS & DISPLAY OPTIONS
-// -----------------------------------------------------------------------------
-grpDisplay   = "Display Options"
-showTable    = input.bool(true, "Show Dashboard Table", group=grpDisplay)
-showSignals  = input.bool(true, "Show Buy / Exit Signals", group=grpDisplay)
-showTargets  = input.bool(true, "Show Active Targets (T1 / T2 / T3)", group=grpDisplay)
-showStops    = input.bool(true, "Show Active Stop Loss", group=grpDisplay)
-showSMAs     = input.bool(true, "Show Moving Averages (20 / 50 / 200)", group=grpDisplay)
-
-grpStrategy  = "Strategy Parameters"
-stratMode    = input.string("QuantsPulse Core (Platform Match)", "Strategy Mode", options=["QuantsPulse Core (Platform Match)", "Fast Swing (Price vs SMA20)"], group=grpStrategy)
-riskPercent  = input.float(3.5, "Stop Loss Risk Budget %", minval=1.0, maxval=12.0, step=0.5, group=grpStrategy)
-rsiPeriod    = input.int(14, "RSI Length", minval=5, maxval=50, group=grpStrategy)
-
-// -----------------------------------------------------------------------------
-// 2. TECHNICAL INDICATORS
-// -----------------------------------------------------------------------------
-sma20  = ta.sma(close, 20)
-sma50  = ta.sma(close, 50)
-sma200 = ta.sma(close, 200)
-
-plot(showSMAs ? sma20 : na, "SMA 20", color=color.new(#3B82F6, 15), linewidth=1)
-plot(showSMAs ? sma50 : na, "SMA 50", color=color.new(#F59E0B, 15), linewidth=1)
-plot(showSMAs ? sma200 : na, "SMA 200", color=color.new(#8B5CF6, 10), linewidth=2)
-
-rsiVal = ta.rsi(close, rsiPeriod)
-volAvg = ta.sma(volume, 20)
-bool volOk = na(volume) or volume == 0 or volume > volAvg * 1.1
-
-// -----------------------------------------------------------------------------
-// 3. STATEFUL SIGNAL ENGINE (Clean Alternating Signals, Zero Repeats)
-// -----------------------------------------------------------------------------
-var int tradeState = 0        // 0 = Cash / Out, 1 = In Active Long Trade
-var float entryPrice = na
-var float stopLoss = na
-var float target1 = na
-var float target2 = na
-var float target3 = na
-var string lastSignalLabel = "Cash / Neutral"
-
-// Repainting Protection: Real-time confirmation check
-bool isConfirmed = not barstate.isrealtime or barstate.isconfirmed
-
-// QuantsPulse Platform Strategies (Matches Supabase Postgres \`svc_refresh_market_analytics\`):
-// 1. \`sma_20_50_cross\`: SMA 20 crosses SMA 50 (Golden Cross / Death Cross)
-// 2. \`rsi_reversal\`: RSI dips below 30 and crosses back above 30, or rises above 70 and falls back below 70
-bool qpBuyGolden = ta.crossover(sma20, sma50)
-bool qpBuyRsi    = ta.crossover(rsiVal, 30)
-bool qpExitDeath = ta.crossunder(sma20, sma50)
-bool qpExitRsi   = ta.crossunder(rsiVal, 70)
-
-// Fast Swing Alternative (Price vs SMA20 Breakout)
-bool fastBuy     = (ta.crossover(rsiVal, 30) and close > ta.ema(close, 9)) or (ta.crossover(close, sma20) and volOk)
-bool fastExit    = (low <= stopLoss) or (high >= target3) or (ta.crossunder(close, sma20) and rsiVal < 48)
-
-// Active Rules based on selected Strategy Mode
-bool isCoreMode  = stratMode == "QuantsPulse Core (Platform Match)"
-bool rawBuy      = isCoreMode ? (qpBuyGolden or qpBuyRsi) : fastBuy
-bool rawExit     = isCoreMode ? (qpExitDeath or qpExitRsi or (low <= stopLoss)) : fastExit
-
-bool isBuySignal = rawBuy and tradeState == 0 and isConfirmed
-
-if isBuySignal
-    tradeState := 1
-    entryPrice := close
-    lastSignalLabel := isCoreMode ? (qpBuyGolden ? "SMA 20/50 Golden Cross" : "RSI Oversold Reversal") : (ta.crossover(rsiVal, 30) ? "RSI Oversold Bounce" : "SMA 20 Breakout")
-    stopLoss   := close * (1.0 - (riskPercent / 100.0))
-    float risk = entryPrice - stopLoss
-    target1    := entryPrice + (risk * 0.75)
-    target2    := entryPrice + (risk * 2.0)
-    target3    := entryPrice + (risk * 3.0)
-
-bool isExitSignal = rawExit and tradeState == 1 and isConfirmed
-
-if isExitSignal
-    tradeState := 0
-    lastSignalLabel := isCoreMode ? (qpExitDeath ? "SMA 20/50 Death Cross" : qpExitRsi ? "RSI Overbought Exit" : "Stop Loss Hit") : (low <= stopLoss ? "Stop Loss Hit" : high >= target3 ? "Target 3 (+3.0R) Hit" : "Trend Breakdown")
-
-// Clean Signal Markers (Only 1 Buy and 1 Exit per trade cycle)
-plotshape(showSignals and isBuySignal, title="BUY Signal", location=location.belowbar, color=color.new(#0B6A4E, 0), style=shape.triangleup, size=size.small, text="BUY")
-plotshape(showSignals and isExitSignal, title="EXIT Signal", location=location.abovebar, color=color.new(#A8380B, 0), style=shape.triangledown, size=size.small, text="EXIT")
-
-// -----------------------------------------------------------------------------
-// 4. CLEAN TARGETS & STOPS (Only plotted during active trades; no empty staircases)
-// -----------------------------------------------------------------------------
-plot(tradeState == 1 and showTargets ? target1 : na, "Target 1", color=color.new(#34D399, 0), style=plot.style_linebr, linewidth=1)
-plot(tradeState == 1 and showTargets ? target2 : na, "Target 2", color=color.new(#10B981, 0), style=plot.style_linebr, linewidth=2)
-plot(tradeState == 1 and showTargets ? target3 : na, "Target 3 (3.0R)", color=color.new(#059669, 0), style=plot.style_linebr, linewidth=2)
-plot(tradeState == 1 and showStops ? stopLoss : na, "Stop Loss (1.0R)", color=color.new(#F87171, 0), style=plot.style_linebr, linewidth=1)
-
-// -----------------------------------------------------------------------------
-// 5. NATIVE TRADINGVIEW EXECUTIVE DASHBOARD TABLE
-// -----------------------------------------------------------------------------
-var table hud = table.new(position.top_right, 2, 7, bgcolor=color.new(#161616, 5), border_color=color.new(#2E2E2E, 0), border_width=1)
-
-if barstate.islast
-    if showTable
-        color statusBg = tradeState == 1 ? color.new(#0B6A4E, 0) : color.new(#262626, 0)
-        string statusText = tradeState == 1 ? "▲ LONG TRADE" : "⚖ IN CASH"
-        
-        float curReturn = tradeState == 1 and not na(entryPrice) ? ((close - entryPrice) / entryPrice) * 100 : 0.0
-        color returnColor = curReturn >= 0 ? color.new(#34D399, 0) : color.new(#F87171, 0)
-        string returnStr = (curReturn >= 0 ? "+" : "") + str.tostring(curReturn, "#.##") + "%"
-
-        table.cell(hud, 0, 0, "QuantsPulse", bgcolor=color.new(#242424, 0), text_color=color.new(#F26A4B, 0), text_size=size.small)
-        table.cell(hud, 1, 0, syminfo.ticker, bgcolor=color.new(#242424, 0), text_color=color.white, text_size=size.small)
-
-        table.cell(hud, 0, 1, "Status", text_color=color.gray, text_size=size.small)
-        table.cell(hud, 1, 1, statusText, bgcolor=statusBg, text_color=color.white, text_size=size.small)
-
-        table.cell(hud, 0, 2, "Entry / Return", text_color=color.gray, text_size=size.small)
-        table.cell(hud, 1, 2, tradeState == 1 ? str.tostring(entryPrice, "#.##") + " (" + returnStr + ")" : "—", text_color=returnColor, text_size=size.small)
-
-        table.cell(hud, 0, 3, "Stop (1.0R)", text_color=color.gray, text_size=size.small)
-        table.cell(hud, 1, 3, tradeState == 1 ? str.tostring(stopLoss, "#.##") + " (-" + str.tostring(riskPercent, "#.#") + "%)" : "—", text_color=color.new(#F87171, 0), text_size=size.small)
-
-        table.cell(hud, 0, 4, "Target 1", text_color=color.gray, text_size=size.small)
-        table.cell(hud, 1, 4, tradeState == 1 ? str.tostring(target1, "#.##") + (high >= target1 ? " [HIT ✓]" : "") : "—", text_color=color.new(#34D399, 0), text_size=size.small)
-
-        table.cell(hud, 0, 5, "Target 2", text_color=color.gray, text_size=size.small)
-        table.cell(hud, 1, 5, tradeState == 1 ? str.tostring(target2, "#.##") + (high >= target2 ? " [HIT ✓]" : "") : "—", text_color=color.new(#10B981, 0), text_size=size.small)
-
-        table.cell(hud, 0, 6, "RSI / Trend", text_color=color.gray, text_size=size.small)
-        table.cell(hud, 1, 6, str.tostring(rsiVal, "#.#") + " (" + (close > sma50 ? "Bullish" : "Bearish") + ")", text_color=color.white, text_size=size.small)
-    else
-        table.clear(hud, 0, 0, 1, 6)
-`;
   }
 
   // Bootstrap observers and sync listeners safely

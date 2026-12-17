@@ -81,7 +81,7 @@ test.describe("public site @mobile", () => {
     await expect(scene).toHaveAttribute("data-phase", "6");
     await expect(scene).toContainText("Bedrock");
     await expect(scene).toContainText("A long, steady uptrend was confirmed.");
-    await expect(scene).toContainText("Way out: a safety stop under the entry, and a review after 60 sessions.");
+    await expect(scene).toContainText("Way out: a safety stop under the entry, and a planned review date.");
     await expect(scene).toContainText("Bedrock closed its trade");
     await expect(scene).toContainText("Example");
     await expect(page.getByRole("figure", { name: /An illustration/ })).toContainText("example signals");
@@ -246,7 +246,7 @@ test.describe("public site @mobile", () => {
   test("faq: answers expand, and the page carries FAQ structured data", async ({ page }) => {
     await page.goto("/faq");
     await page.getByText("Is this investment advice?").click();
-    await expect(page.getByText("mechanical output of a rule")).toBeVisible();
+    await expect(page.getByText("mechanical output of a fixed rule")).toBeVisible();
     const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
     expect(ld.flatMap((t) => (JSON.parse(t) as { "@type": string }[]).map((x) => x["@type"]))).toEqual(expect.arrayContaining(["FAQPage", "BreadcrumbList"]));
   });
@@ -286,7 +286,7 @@ test.describe("public site @mobile", () => {
   });
 
   test("blog: the measure buttons switch the chart, the numbers open as a table", async ({ page }) => {
-    await page.goto("/blog/rsi-oversold-vs-rsi-dip-rule");
+    await page.goto("/blog/rsi-below-30-tested-on-nse");
     await page.getByRole("button", { name: "Average trade" }).click();
     await expect(page.getByText("The average trade, after costs")).toBeVisible();
     await page.getByText("Show the numbers").first().click();
@@ -295,7 +295,7 @@ test.describe("public site @mobile", () => {
 
   test("sitemap and robots list the public pages only", async ({ request }) => {
     const map = await (await request.get("/sitemap.xml")).text();
-    expect(map).toContain("/blog/sma-20-50-crossover-vs-sma-trend-rule");
+    expect(map).toContain("/blog/20-50-day-average-crossover-tested-on-nse");
     for (const path of ["/method", "/chrome-extension", "/pricing", "/faq"]) expect(map).toContain(path);
     expect(map).not.toContain("/app");
     const robots = await (await request.get("/robots.txt")).text();

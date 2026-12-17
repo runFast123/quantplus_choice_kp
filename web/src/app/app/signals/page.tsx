@@ -59,7 +59,7 @@ const STRATEGIES: { key: string; title: string; short: string; rule: string; rea
     title: "Apex",
     short: "Strength breaking out to new ground, in a healthy market.",
     rule: "Follows strong stocks as they break out, only while the market is healthy.",
-    reads: "Safety stop below the price; review after 60 trading sessions. No fixed price level.",
+    reads: "Comes with a safety stop below the price and a planned review date. No fixed price level.",
     tested: `Tested on past prices (${TESTED.period}, ${TESTED.trades.toLocaleString("en-IN")} trades): ${TESTED.madeMoneyPct} in 100 made money after costs, the average trade ${TESTED.avgTradePct > 0 ? "+" : ""}${TESTED.avgTradePct}% (winners about +${TESTED.avgWinPct}%, losers about ${TESTED.avgLossPct}%). ${TESTED.recent.period}: ${TESTED.recent.madeMoneyPct} in 100, +${TESTED.recent.avgTradePct}%.`,
   },
   {
@@ -67,7 +67,7 @@ const STRATEGIES: { key: string; title: string; short: string; rule: string; rea
     title: "Vanguard",
     short: "A market leader's trend turning up.",
     rule: "Follows a turn up in the market's strongest stocks.",
-    reads: "Safety stop below the price; review after 60 trading sessions.",
+    reads: "Comes with a safety stop below the price and a planned review date.",
     tested: `Tested on past prices (${SMA.period}, ${SMA.trades.toLocaleString("en-IN")} trades): ${SMA.madeMoneyPct} in 100 made money after costs, the average trade +${SMA.avgTradePct}% (winners about +${SMA.avgWinPct}%, losers about ${SMA.avgLossPct}%). ${SMA.recent.period}: ${SMA.recent.madeMoneyPct} in 100, +${SMA.recent.avgTradePct}%. The classic rule it replaced: ${SMA.before.madeMoneyPct} in 100 (${SMA.before.recentMadeMoneyPct} in 2024–26).`,
   },
   {
@@ -75,7 +75,7 @@ const STRATEGIES: { key: string; title: string; short: string; rule: string; rea
     title: "Bedrock",
     short: "A long, steady uptrend that has just been confirmed.",
     rule: "Follows a stock whose long-term trend has turned up and is climbing steadily.",
-    reads: "Safety stop below the price; review after 60 trading sessions.",
+    reads: "Comes with a safety stop below the price and a planned review date.",
     tested: `Tested on past prices (${MA200.period}, ${MA200.trades.toLocaleString("en-IN")} trades): ${MA200.madeMoneyPct} in 100 made money after costs, the average trade +${MA200.avgTradePct}% (winners about +${MA200.avgWinPct}%, losers about ${MA200.avgLossPct}%). ${MA200.recent.period}: ${MA200.recent.madeMoneyPct} in 100, +${MA200.recent.avgTradePct}%; a random entry in the same kind of trend: ${MA200.random.recentMadeMoneyPct} in 100, +${MA200.random.recentAvgTradePct}%.`,
   },
   {
@@ -83,22 +83,22 @@ const STRATEGIES: { key: string; title: string; short: string; rule: string; rea
     title: "Phoenix",
     short: "A deep, long slump starting to turn up.",
     rule: "Waits for a stock that has fallen for a long time to start turning up. Few signals.",
-    reads: "Safety stop below the price; review after 60 trading sessions.",
+    reads: "Comes with a safety stop below the price and a planned review date.",
     tested: `Tested on past prices (${SEC.period}, ${SEC.trades} trades, most of them in the 2020 rebound): ${SEC.madeMoneyPct} in 100 made money after costs, the average trade +${SEC.avgTradePct}% (winners about +${SEC.avgWinPct}%, losers about ${SEC.avgLossPct}%). ${SEC.recent.period}: ${SEC.recent.trades} trades, ${SEC.recent.madeMoneyPct} in 100, +${SEC.recent.avgTradePct}%; a random entry in the same kind of slump: ${SEC.random.recentMadeMoneyPct} in 100, ${SEC.random.recentAvgTradePct}%.`,
   },
   {
     key: "supertrend_breakout",
     title: "Voyager",
     short: "A fresh trend in a rising market, ridden until it turns.",
-    rule: "Enters a fresh trend while the long-term market for the stock is rising.",
-    reads: "Rides the trend until it turns down, then closes at the next open. No safety stop and no time limit, so a trade can fall a long way before it closes.",
+    rule: "Enters a fresh trend in a rising market.",
+    reads: "Rides the trend until it turns. No safety stop and no time limit, so a trade can fall a long way before it closes.",
     tested: `Tested on past prices (${STB.period}, ${STB.trades.toLocaleString("en-IN")} trades): ${STB.madeMoneyPct} in 100 made money after costs, the average trade +${STB.avgTradePct}% (winners about +${STB.avgWinPct}%, losers about ${STB.avgLossPct}%): a few big winners pay for many small losses. ${STB.recent.period}: ${STB.recent.trades.toLocaleString("en-IN")} trades, ${STB.recent.madeMoneyPct} in 100, +${STB.recent.avgTradePct}%; a random entry in the same kind of trend: ${STB.random.recentMadeMoneyPct} in 100, +${STB.random.recentAvgTradePct}%.`,
   },
   {
     key: "rsi_dip",
     title: "Recoil",
     short: "A sharp, short pullback in a rising stock.",
-    rule: "Enters a sharp pullback in a rising stock, only if it dips a little further the next day.",
+    rule: "Enters a sharp, short pullback in a rising stock.",
     reads: `${DIP_EXIT}. Safety stop under the entry price.`,
     tested: dipTestedSentence("rsi_dip"),
   },
@@ -106,7 +106,7 @@ const STRATEGIES: { key: string; title: string; short: string; rule: string; rea
     key: "kk_dip",
     title: "Springboard",
     short: "A deeper pullback in a rising stock.",
-    rule: "Enters a deeper pullback in a rising stock, only if it dips a little further the next day.",
+    rule: "Enters a deeper pullback in a rising stock.",
     reads: `${DIP_EXIT}. Often fires with Recoil on the same stock.`,
     tested: dipTestedSentence("kk_dip"),
   },
@@ -135,12 +135,12 @@ const CHECKS: { rule: CheckRule; title: string; what: string }[] = [
   {
     rule: "rsi_dip",
     title: "Recoil check",
-    what: "Scores each Recoil signal on 25 facts known at its close against how past ones like it turned out, and tags those that score like the best third.",
+    what: "Scores each Recoil signal against how past ones like it turned out, and tags those that score best.",
   },
   {
     rule: "strong_trend",
     title: "Apex check",
-    what: "Tags an Apex bullish signal when the rule's last 30 finished trades in the same market weather lost money over their first 20 sessions.",
+    what: "Tags an Apex bullish signal when its recent finished trades in similar market weather lost money.",
   },
 ];
 
@@ -222,18 +222,18 @@ export default async function SignalsPage({
     const since = !closed && action === "buy" && last && at ? ((last - at) / at) * 100 : null;
     const base = { sg, at, last, since, quote, action, closed, result, own: null as OwnPlan | null };
 
-    // SuperTrend breakout has its own exit: no stop, sold at the next open after SuperTrend turns down (ADR-061).
+    // Voyager has its own exit: no stop; the rule closes the trade itself (ADR-061).
     if (hasSuperTrendExit(sg.strategy) && action === "buy" && !closed) {
       return {
         ...base,
         evaluation: null,
         own: {
           stop: null,
-          stopTitle: "No safety stop: the rule closes only when its trend turns down",
+          stopTitle: "No safety stop: the rule closes the trade itself",
           status: { label: "Open", tone: "neutral" as const },
-          next: "Closes when its trend turns down",
-          nextSub: "at the next open",
-          nextTitle: "No fixed level and no time limit: closed at the next open after its trend turns down",
+          next: "Closed by the rule itself",
+          nextSub: "no fixed level",
+          nextTitle: "No fixed level and no time limit: the rule closes the trade itself",
         },
       };
     }
@@ -249,8 +249,8 @@ export default async function SignalsPage({
           stopTitle: "Safety stop below the signal price",
           status: strongTrendStatus(stop, last),
           next: `Review ~${date(reviewDate(sg.generated_at).toISOString())}`,
-          nextSub: "after 60 sessions",
-          nextTitle: "No fixed level: review after 60 trading sessions (the exact day depends on holidays)",
+          nextSub: "planned review",
+          nextTitle: "No fixed level: a planned review (the exact day depends on holidays)",
         },
       };
     }
@@ -264,7 +264,7 @@ export default async function SignalsPage({
           stopTitle: "Safety stop under the entry price",
           status: dipStatus(stop, last),
           next: "Closes on the bounce",
-          nextSub: "within 10 sessions",
+          nextSub: "with a time limit",
           nextTitle: DIP_EXIT,
         },
       };
@@ -383,7 +383,7 @@ export default async function SignalsPage({
       <Panel
         title="Dip entry levels"
         meta={watches.length ? `Next session · from ${date(watches[0].signal_day)}` : "Next session"}
-        info={`When Recoil or Springboard fires, the rule enters only if the price trades down to the level in the next session; if not, the level expires. ${DIP_EXIT}.`}
+        info={`When Recoil or Springboard fires, the app shows an entry level for the next session; if the price does not reach it, the level expires. ${DIP_EXIT}.`}
       >
         {watches.length === 0 ? (
           <Empty title={scope === "mine" ? "No dip-buy levels on your stocks." : "No dip-buy levels for the next session."} />
@@ -744,8 +744,8 @@ export default async function SignalsPage({
             information: every signal is still listed and graded. Tested on each year&apos;s 300 most traded stocks, using only what was
             known at the time, after about 0.5% in costs.{" "}
             {model
-              ? `The RSI dip check is refitted each quarter on finished trades only: this one learned from ${Number(model.n_train ?? 0).toLocaleString("en-IN")} trades up to ${model.trained_through ? date(model.trained_through) : "—"}${model.valid_from < quarterStart ? "; this quarter's refit has not run yet" : ""}${model.shown === "false" ? ", and it could not rank its own past, so it tags nothing this quarter" : ""}.`
-              : "The RSI dip check starts once its first model is stored."}
+              ? `The Recoil check is refitted each quarter on finished trades only: this one learned from ${Number(model.n_train ?? 0).toLocaleString("en-IN")} trades up to ${model.trained_through ? date(model.trained_through) : "—"}${model.valid_from < quarterStart ? "; this quarter's refit has not run yet" : ""}${model.shown === "false" ? ", and it could not rank its own past, so it tags nothing this quarter" : ""}.`
+              : "The Recoil check starts once its first model is stored."}
           </>
         }
       >

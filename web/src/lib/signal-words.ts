@@ -56,9 +56,9 @@ export function milestoneReached(
 const CLOSE_REASONS: Record<string, string> = {
   STOP_HIT: "Safety stop",
   SL_HIT: "Safety stop",
-  REVIEW_60: "60-session review",
+  REVIEW_60: "Planned review",
   BOUNCE: "Bounced",
-  TIME_10: "10-session limit",
+  TIME_10: "Time limit",
   ST_RED: "Trend turned down",
   TIME_EXIT: "Time limit",
   TARGET_1_HIT_TIME_EXIT: `${PULSE_LEVELS[0]}, then time limit`,

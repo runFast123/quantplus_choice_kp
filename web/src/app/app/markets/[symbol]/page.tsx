@@ -142,8 +142,8 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
             <InfoTip label={`About the ${strategyLabel[t.strategy]} signal`}>
               {ruleOf(t.strategy) ? `Why: ${ruleOf(t.strategy)!.why}. ` : ""}
               {hasSuperTrendExit(t.strategy)
-                ? "Entered at the next open. It closes at the next open after its trend turns down. No safety stop and no time limit."
-                : "No fixed level to close at: in testing, holding to the review after 60 trading sessions did better than closing early."}
+                ? "It closes when its trend turns. No safety stop and no time limit."
+                : "No fixed level to close at: in testing, holding to the planned review date did better than closing early."}
             </InfoTip>
           </p>
           <p className="num mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-muted-foreground">
@@ -207,7 +207,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
         {openTrends.length || openDips.length || watches.length ? <div className="flex flex-col gap-3">{notes}</div> : null}
         {stayIn ? (
           can(s, "stay_in") ? (
-            <Panel title="Stay-in Plan" info="Optional: instead of closing on the 60th session, stay with a trend rule's bullish signal until the stock closes below its 200-day average.">
+            <Panel title="Stay-in Plan" info="Optional: instead of closing on the planned review date, stay with a trend rule's bullish signal until the stock turns weak.">
               <StayInCard state={stayIn} held={held > 0} messages={stayInMessages} />
             </Panel>
           ) : (
@@ -393,8 +393,8 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
   );
 
   const backtestTab = (
-    <Panel title="Backtest Lab" info="Try a monthly SIP or a rule on this stock's past prices.">
-      {candles.length >= 20 ? <BacktestLab candles={candles} symbol={q.symbol} /> : <Empty title="Not enough price history yet." />}
+    <Panel title="Backtest Lab" info="See what following one of our rules on this stock would have done to an amount, after costs, or try a monthly SIP.">
+      {candles.length >= 20 ? <BacktestLab candles={candles} symbol={q.symbol} logs={logs} initialRule={initialRule} /> : <Empty title="Not enough price history yet." />}
     </Panel>
   );
 

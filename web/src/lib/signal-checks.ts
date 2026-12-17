@@ -14,7 +14,7 @@ export const CHECK_TAG: Record<CheckRule, { label: string; title: string }> = {
   strong_trend: {
     label: "Weak lately",
     title:
-      "The last 30 finished Apex trades in this kind of market lost money over their first 20 sessions. " +
+      "Recent finished Apex trades in this kind of market lost money. " +
       "In testing, signals tagged like this made money less often (40 in 100 vs 57), but that held in only half the " +
       "months. A research check, not advice.",
   },

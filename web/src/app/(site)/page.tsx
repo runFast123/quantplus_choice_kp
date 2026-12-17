@@ -24,7 +24,7 @@ import { ButtonLink } from "@/components/ui/button";
  */
 const TITLE = "QuantsPulse: rule-based signals for NSE stocks";
 const DESCRIPTION =
-  "Seven published rules check the NSE stocks you follow after every close. Each bullish signal comes with a plan for when it turns bearish (a safety stop for six of them) and the rule's tested record. Research, not advice; signals on your broker's chart with the Chrome extension.";
+  "Seven published rules check the NSE stocks you follow after every close. Each bullish signal comes with a plan for when it turns bearish and the rule's tested record. Research, not advice; signals on your broker's chart with the Chrome extension.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },

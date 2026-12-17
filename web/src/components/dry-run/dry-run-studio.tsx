@@ -73,9 +73,9 @@ const RULES: { key: string; label: string }[] = [
   { key: "supertrend_breakout", label: "Voyager" },
   { key: "rsi_dip", label: "Recoil" },
   { key: "kk_dip", label: "Springboard" },
-  { key: "sma_20_50_cross", label: "Classic crossover (old)" },
-  { key: "rsi_reversal", label: "Classic bounce (old)" },
-  { key: "kk_breakout", label: "Classic breakout (old)" },
+  { key: "sma_20_50_cross", label: "Earlier rule 1 (old)" },
+  { key: "rsi_reversal", label: "Earlier rule 2 (old)" },
+  { key: "kk_breakout", label: "Earlier rule 3 (old)" },
 ];
 const TABS = [
   { key: "replay", label: "What happened" },

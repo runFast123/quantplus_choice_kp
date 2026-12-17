@@ -6,7 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 
 const TITLE = "Method: how seven published rules check NSE stocks";
 const DESCRIPTION =
-  "The QuantsPulse method: after every NSE close, seven published rules (five trend rules, two dip rules) check the stocks on your radar. Every bullish signal comes with a plan for when it turns bearish (a safety stop for six of them), and every rule with its tested record.";
+  "The QuantsPulse method: after every NSE close, seven published rules (five trend rules, two dip rules) check the stocks on your radar. Every bullish signal comes with a plan for when it turns bearish, and every rule with its tested record.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -16,20 +16,20 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 
-// [name, kind, what it reads, research note]: the names match lib/rules.ts; five of the seven have a note
+// [name, kind, what it reads, research note]: the names and plain reasons match lib/rules.ts (the techniques stay private)
 const RULE_CARDS: [string, string, string, [string, string] | null][] = [
-  ["Strong trend", "Trend", "Turns bullish on a new 52-week high made on heavy volume: the classic breakout, with a safety stop under it.", ["/blog/52-week-high-breakout-strong-trend-rule", "The 52-week high breakout, tested"]],
-  ["SMA 20/50 trend", "Trend", "Turns bullish when the 20-day average turns above the 50-day in a stock that is leading the market.", ["/blog/sma-20-50-crossover-vs-sma-trend-rule", "The SMA 20/50 crossover, tested"]],
-  ["200-day trend", "Trend", "Turns bullish on a stock holding above a flat or rising 200-day average after a steady climb.", ["/blog/200-day-moving-average-vs-200-day-trend-rule", "The 200-day average, tested"]],
-  ["Secular trend", "Trend", "Turns bullish when a deep, long slump starts to turn up, read from a long-term momentum line well below zero.", null],
-  ["SuperTrend breakout", "Trend", "Turns bullish when SuperTrend turns up while the 195-day average is rising and a later close clears that day's high; turns bearish at the next open after SuperTrend turns down, with no safety stop. It did not pass the check the other rules passed, and its record is shown as it is.", null],
-  ["RSI dip", "Dip", "Turns bullish on a sharp two-day drop in a stock that is still rising, only at a lower price the next day, and turns bearish on the first close above the 5-day average (10 sessions at most).", ["/blog/rsi-oversold-vs-rsi-dip-rule", "RSI oversold, tested"]],
-  ["KK dip", "Dip", "Turns bullish on a push under the 20-day low in a rising stock, only at a lower price the next day, and turns bearish the same way: the first close above the 5-day average, 10 sessions at most.", ["/blog/buy-the-dip-20-day-low-kk-dip-rule", "Buying the 20-day low, tested"]],
+  ["Apex", "Trend", "Looks for strength breaking out to new ground, in a healthy market.", ["/blog/52-week-high-breakout-tested-on-nse", "The 52-week high breakout, tested"]],
+  ["Vanguard", "Trend", "Looks for a market leader's trend turning up.", ["/blog/20-50-day-average-crossover-tested-on-nse", "The 20/50 day crossover, tested"]],
+  ["Bedrock", "Trend", "Looks for a long, steady uptrend that has just been confirmed.", ["/blog/200-day-average-cross-tested-on-nse", "The 200-day average, tested"]],
+  ["Phoenix", "Trend", "Looks for a deep, long slump starting to turn up.", null],
+  ["Voyager", "Trend", "Looks for a fresh trend in a rising market, ridden until it turns. It did not pass the check the other rules passed, and its record is shown as it is.", null],
+  ["Recoil", "Dip", "Looks for a sharp, short pullback in a rising stock.", ["/blog/rsi-below-30-tested-on-nse", "RSI oversold, tested"]],
+  ["Springboard", "Dip", "Looks for a deeper pullback in a rising stock.", ["/blog/break-of-the-20-day-low-tested-on-nse", "Buying the 20-day low, tested"]],
 ];
 
 const AFTER_CLOSE: [string, string][] = [
   ["About 5 pm IST, each weekday", "The day's end-of-day prices for about 3,600 NSE listings are loaded once the session has settled."],
-  ["Right after", "The seven rules run on every stock. Each new bullish signal gets a plan for when it turns bearish, and six of the rules a safety stop."],
+  ["Right after", "The seven rules run on every stock. Each new bullish signal gets a plan for when it turns bearish."],
 ];
 
 export default function HowItWorksPage() {
@@ -50,7 +50,7 @@ export default function HowItWorksPage() {
             The seven rules, in plain words
           </h2>
           <p className="mt-4 max-w-2xl text-[14.5px] leading-7 text-muted-foreground">
-            Five rules follow a trend and two look for a sharp dip in a rising stock. Each is written out in full, applied to every stock the same way, and
+            Five rules follow a trend and two look for a pullback in a rising stock. We publish what each looks for and how it did, not how it is built. Each is fixed, applied to every stock the same way, and
             tested on NSE prices from 2019 to 2026 after costs, with the losing trades kept in the record.
           </p>
           <div className="mt-8 grid gap-4 md:grid-cols-2">

@@ -117,7 +117,7 @@ function Picture({ i, on }: { i: number; on: boolean }) {
         <span className="rounded bg-gain-soft px-2 py-0.5 text-[12px] font-semibold text-gain">▲ Bullish</span>
       </div>
       <dl className="grid flex-1 grid-cols-3 content-center text-[12px]">
-        {[["Signal", "₹842.10", ""], ["Safety stop", "₹781.40", "text-loss"], ["Review", "60 days", ""]].map(([k, v, c], n) => (
+        {[["Signal", "₹842.10", ""], ["Safety stop", "₹781.40", "text-loss"], ["Review", "Planned", ""]].map(([k, v, c], n) => (
           <div key={k} className={clsx("ss-rise border-l border-border px-5 py-6 first:border-l-0", on && "ss-on")} style={{ transitionDelay: `${n * 90}ms` }}>
             <dt className="text-muted-foreground">{k}</dt>
             <dd className={`num mt-1 text-[20px] ${c}`}>{v}</dd>

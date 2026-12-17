@@ -8,11 +8,11 @@ import { defaultHorizon } from "./trade-odds";
 test("dip rules: names, sentences and the odds horizon", () => {
   assert.ok(isDipRule("rsi_dip") && isDipRule("kk_dip") && !isDipRule("rsi_reversal"));
   assert.equal(strategyLabel.rsi_dip, "Recoil");
-  assert.equal(strategyLabel.rsi_reversal, "Classic bounce (old rule)");
+  assert.equal(strategyLabel.rsi_reversal, "Earlier rule 2 (old rule)");
   assert.equal(signalDisplayName("kk_dip", "buy"), "Springboard bullish");
   assert.match(ruleSentence("rsi_dip", "buy"), /^Recoil: .*pullback/);
   assert.match(ruleSentence("kk_dip", "buy"), /^Springboard: /);
-  assert.match(ruleSentence("kk_dip", "exit", "BOUNCE"), /bounced: closed at that day's close/);
+  assert.match(ruleSentence("kk_dip", "exit", "BOUNCE"), /bounced: the trade closed/);
   assert.match(ruleSentence("rsi_dip", "exit", "STOP_HIT"), /safety stop/);
   assert.equal(defaultHorizon("rsi_dip"), 5);
 });

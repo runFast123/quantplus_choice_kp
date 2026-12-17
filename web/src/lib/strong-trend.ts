@@ -1,5 +1,5 @@
 /**
- * Strong trend (migration 33, ADR-035): the plan, the market weather and the tested record, in plain words.
+ * Strong trend (migration 33, ADR-035): the plan, the market weather (as a label only) and the tested record, in plain words.
  * The rule itself runs in SQL (private.refresh_strong_trend); this file only explains it.
  */
 
@@ -22,35 +22,24 @@ export interface WeatherInput {
 }
 
 /** Today's market weather (public.market_weather) as a label and one sentence that names the actual reason. */
-export function weatherView({ state, nifty, sma50, sma200, vix }: WeatherInput): WeatherView {
-  const v = vix != null ? `India VIX ${vix.toFixed(1)}` : null;
-  const trendDown = nifty != null && sma200 != null && sma50 != null && nifty < sma200 && sma50 < sma200;
-  const nervous = vix != null && vix > 22;
+export function weatherView({ state }: WeatherInput): WeatherView {
   switch (state) {
     case "sunny":
       return {
         state,
         label: "Sunny",
-        sentence: `The Nifty 50 is above its 200-day average and the market is calm${v ? ` (${v})` : ""}. Apex signals are on.`,
+        sentence: "The market backdrop is healthy. Apex signals are on.",
       };
     case "mixed":
       return {
         state,
         label: "Mixed",
-        sentence: `The Nifty 50's trend is unclear: it and its 50-day average sit on different sides of the 200-day average${v ? ` (${v})` : ""}. Apex signals wait for a sunny market.`,
+        sentence: "The market backdrop is unclear. Apex signals wait for a sunny market.",
       };
-    case "stormy": {
-      // Stormy = a falling trend, a nervous market (VIX above 22), or both: say which.
-      const why = [
-        trendDown ? "the Nifty 50 and its 50-day average are below the 200-day average" : null,
-        nervous ? `the market is nervous (${v}, above 22)` : null,
-      ].filter(Boolean).join(" and ");
-      const calm = !nervous && v ? ` (${v} is calm)` : "";
-      const reason = why ? why[0].toUpperCase() + why.slice(1) : "The market is falling or nervous";
-      return { state, label: "Stormy", sentence: `${reason}${calm}. Apex signals pause until it clears.` };
-    }
+    case "stormy":
+      return { state, label: "Stormy", sentence: "The market is falling or nervous. Apex signals pause until it clears." };
     default:
-      return { state: null, label: "Unknown", sentence: "Not enough Nifty 50 history yet to read the market." };
+      return { state: null, label: "Unknown", sentence: "Not enough market history yet to read the backdrop." };
   }
 }
 
