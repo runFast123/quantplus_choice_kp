@@ -43,12 +43,12 @@ test("tested record: internally consistent", () => {
   assert.ok(t.higher20Pct > t.randomHigher20Pct);
 });
 
-test("Vanguard: a long-term, entry-only rule with no tested record yet", async () => {
+test("Structural Momentum: a long-term, entry-only rule with no tested record yet", async () => {
   const { isTrendRule } = await import("./strong-trend");
   const { strategyLabel } = await import("./format");
   const { hasTestedRecord, isLongTermRule, NOT_TESTED_YET, ruleOf } = await import("./rules");
   assert.ok(isTrendRule("sma_trend") && isTrendRule("strong_trend") && isTrendRule("ma200_trend") && !isTrendRule("sma_20_50_cross"));
-  assert.equal(strategyLabel.sma_trend, "Vanguard");
+  assert.equal(strategyLabel.sma_trend, "Structural Momentum");
   assert.equal(strategyLabel.sma_20_50_cross, "Earlier rule 1 (old rule)");
   assert.match(ruleSentence("sma_trend", "buy"), /long-term turn up/);
   assert.match(ruleSentence("sma_trend", "buy"), /no closing signal/);
@@ -61,12 +61,12 @@ test("Vanguard: a long-term, entry-only rule with no tested record yet", async (
   assert.match(NOT_TESTED_YET, /Not yet tested/);
 });
 
-test("Bedrock: its own sentence, and the safety level that closes it", async () => {
+test("Trend Strength: its own sentence, and the safety level that closes it", async () => {
   const { strategyLabel, signalDisplayName } = await import("./format");
   const { closeReason } = await import("./signal-words");
-  assert.equal(strategyLabel.ma200_trend, "Bedrock");
-  assert.equal(signalDisplayName("ma200_trend", "exit"), "Bedrock bearish");
-  assert.match(ruleSentence("ma200_trend", "buy"), /^Bedrock: /);
+  assert.equal(strategyLabel.ma200_trend, "Trend Strength");
+  assert.equal(signalDisplayName("ma200_trend", "exit"), "Trend Strength bearish");
+  assert.match(ruleSentence("ma200_trend", "buy"), /^Trend Strength: /);
   assert.match(ruleSentence("ma200_trend", "exit", "SWING_LOW"), /safety level/);
   assert.equal(closeReason("SWING_LOW"), "Safety level broken");
   assert.equal(closeReason("ST_RED"), "Trend turned down");

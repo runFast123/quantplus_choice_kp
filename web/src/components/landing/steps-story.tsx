@@ -112,7 +112,7 @@ function Picture({ i, on }: { i: number; on: boolean }) {
       <div className="flex items-center justify-between border-b border-border px-5 py-4">
         <div>
           <p className="text-[14px] font-semibold">Example stock</p>
-          <p className="text-[12px] text-muted-foreground">Vanguard · this evening</p>
+          <p className="text-[12px] text-muted-foreground">Structural Momentum · this evening</p>
         </div>
         <span className="rounded bg-gain-soft px-2 py-0.5 text-[12px] font-semibold text-gain">▲ Bullish</span>
       </div>

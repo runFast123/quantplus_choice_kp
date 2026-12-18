@@ -20,7 +20,7 @@ test.describe("signals @mobile", () => {
 
     await tabs.getByRole("tab", { name: "Rules", exact: true }).click();
     await expect(proPage).toHaveURL(/#rules$/);
-    const sma = proPage.getByRole("article", { name: "Vanguard" });
+    const sma = proPage.getByRole("article", { name: "Structural Momentum" });
     await expect(sma).toContainText("long-term turn up");
     await sma.getByText("Tested record").click();
     await expect(sma).toContainText("Not yet tested on its current definition");
@@ -34,11 +34,11 @@ test.describe("signals @mobile", () => {
   });
 
   test("a live rule's filter lists only its signals; a hidden rule's link lists none of it", async ({ proPage }) => {
-    await proPage.goto("/app/signals?scope=all&strategy=vanguard#all");
+    await proPage.goto("/app/signals?scope=all&strategy=structural-momentum#all");
     const rows = proPage.locator("main").locator("tbody tr:visible, [data-testid=signal-cards] > li:visible");
     await expect(rows.first().or(proPage.getByText("No signals.", { exact: true }))).toBeVisible();
     const n = await rows.count();
-    for (let i = 0; i < Math.min(n, 10); i++) await expect(rows.nth(i)).toContainText("Vanguard");
+    for (let i = 0; i < Math.min(n, 10); i++) await expect(rows.nth(i)).toContainText("Structural Momentum");
     // the old link for a hidden rule is ignored: the list is the live rules, none of it Apex
     await proPage.goto("/app/signals?scope=all&strategy=apex#all");
     await expect(proPage.getByRole("tab", { name: "All signals" })).toHaveAttribute("aria-selected", "true");

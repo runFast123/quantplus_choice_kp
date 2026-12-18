@@ -138,10 +138,10 @@ export function signedInt(n: number): string {
 
 export const strategyLabel: Record<string, string> = {
   sma_20_50_cross: "Earlier rule 1 (old rule)",
-  sma_trend: "Vanguard",
-  ma200_trend: "Bedrock",
-  secular_trend: "Phoenix",
-  supertrend_breakout: "Voyager",
+  sma_trend: "Structural Momentum",
+  ma200_trend: "Trend Strength",
+  secular_trend: "Momentum Revival",
+  supertrend_breakout: "Trend Acceleration",
   rsi_reversal: "Earlier rule 2 (old rule)",
   kk_breakout: "Earlier rule 3 (old rule)",
   strong_trend: "Apex",

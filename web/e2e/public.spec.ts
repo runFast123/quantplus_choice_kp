@@ -74,10 +74,10 @@ test.describe("public site @mobile", () => {
     await page.goto("/");
     const scene = page.getByTestId("close-scene");
     await expect(scene).toHaveAttribute("data-phase", "6");
-    await expect(scene).toContainText("Bedrock");
+    await expect(scene).toContainText("Trend Strength");
     await expect(scene).toContainText("A long, steady uptrend was confirmed.");
     await expect(scene).toContainText("Way out: a safety level under the entry: it closes when a session ends below it.");
-    await expect(scene).toContainText("Bedrock closed its trade");
+    await expect(scene).toContainText("Trend Strength closed its trade");
     await expect(scene).toContainText("Example");
     await expect(page.getByRole("figure", { name: /An illustration/ })).toContainText("example signals");
     await expectNoHorizontalOverflow(page);
@@ -126,7 +126,7 @@ test.describe("public site @mobile", () => {
 
     await field.getByText("See every number as a table").click();
     await expect(field.getByRole("table").locator("tbody tr")).toHaveCount(shown.rows.length);
-    await expect(field.getByRole("rowheader", { name: "Vanguard" })).toBeVisible();
+    await expect(field.getByRole("rowheader", { name: "Structural Momentum" })).toBeVisible();
     for (const name of HIDDEN_RULES) await expect(field.getByRole("rowheader", { name })).toHaveCount(0);
     await page.setViewportSize({ width: 375, height: 812 });
     await expectNoHorizontalOverflow(page);

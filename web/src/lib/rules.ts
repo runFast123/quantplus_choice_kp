@@ -7,10 +7,10 @@ export const RULES = [
   // Members see these brand names and plain reasons, never the technique (owner's request, 27 Nov 2026). The real
   // rules are in docs/DECISIONS.md and the research scripts; keys stay as they are in the database.
   { key: "strong_trend", name: "Apex", tag: "APX", kind: "trend", why: "strength breaking out to new ground, in a healthy market" },
-  { key: "sma_trend", name: "Vanguard", tag: "VGD", kind: "trend", why: "a long-term turn up in a stock's momentum" },
-  { key: "ma200_trend", name: "Bedrock", tag: "BDR", kind: "trend", why: "a long, steady uptrend that has just been confirmed" },
-  { key: "secular_trend", name: "Phoenix", tag: "PHX", kind: "trend", why: "a deep, long slump starting to turn up" },
-  { key: "supertrend_breakout", name: "Voyager", tag: "VOY", kind: "trend", why: "a fresh trend in a rising market, ridden until it turns" },
+  { key: "sma_trend", name: "Structural Momentum", tag: "STM", kind: "trend", why: "a long-term turn up in a stock's momentum" },
+  { key: "ma200_trend", name: "Trend Strength", tag: "TST", kind: "trend", why: "a long, steady uptrend that has just been confirmed" },
+  { key: "secular_trend", name: "Momentum Revival", tag: "MRV", kind: "trend", why: "a deep, long slump starting to turn up" },
+  { key: "supertrend_breakout", name: "Trend Acceleration", tag: "TAC", kind: "trend", why: "a fresh trend in a rising market, ridden until it turns" },
   { key: "rsi_dip", name: "Recoil", tag: "RCL", kind: "dip", why: "a sharp, short pullback in a rising stock" },
   { key: "kk_dip", name: "Springboard", tag: "SPB", kind: "dip", why: "a deeper pullback in a rising stock" },
 ] as const;
@@ -40,9 +40,12 @@ export const isRule = (s: string | null | undefined): s is RuleKey => RULE_KEYS.
 export const isOldRule = (s: string | null | undefined) => OLD_RULES.some((r) => r.key === s);
 export const ruleOf = (s: string | null | undefined): Rule | undefined => RULES.find((r) => r.key === s);
 
-/** The rule's name in links (?strategy=apex): the brand name, never the internal key. Old rules keep their key. */
-export const slugOf = (key: string) => ruleOf(key)?.name.toLowerCase() ?? key;
-export const keyOfSlug = (slug: string): RuleKey | undefined => RULES.find((r) => r.name.toLowerCase() === slug.toLowerCase())?.key;
+/** The rule's name in links (?strategy=trend-strength): the display name slug, never the internal key. Old rules keep their key. */
+export const slugOf = (key: string) => ruleOf(key)?.name.toLowerCase().replace(/\s+/g, "-") ?? key;
+export const keyOfSlug = (slug: string): RuleKey | undefined => {
+  const norm = slug.trim().toLowerCase().replace(/\s+/g, "-");
+  return RULES.find((r) => r.name.toLowerCase().replace(/\s+/g, "-") === norm)?.key;
+};
 
 /** A rule's display name by key (the brand name; old rules fall back to the key). */
 export const strategyName = (key: string) => ruleOf(key)?.name ?? key;
@@ -57,7 +60,7 @@ export const ruleTag = (s: string | null | undefined) => ruleOf(s)?.tag ?? OLD_R
  */
 export const SIGNAL_CLOSE_RULES: readonly RuleKey[] = ["ma200_trend", "supertrend_breakout", "secular_trend", "sma_trend"];
 export const entersAtSignalClose = (s: string | null | undefined) => SIGNAL_CLOSE_RULES.includes(s as RuleKey);
-/** Long-term rules (Phoenix, Vanguard): an entry only. They never send a closing signal, so their trades stay open. */
+/** Long-term rules (Momentum Revival, Structural Momentum): an entry only. They never send a closing signal, so their trades stay open. */
 export const LONG_TERM_RULES: readonly RuleKey[] = ["secular_trend", "sma_trend"];
 export const isLongTermRule = (s: string | null | undefined) => LONG_TERM_RULES.includes(s as RuleKey);
 /** False for the rewritten rules: their record on the current definition has not been tested yet. */

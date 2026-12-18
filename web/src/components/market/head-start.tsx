@@ -30,7 +30,7 @@ export function HeadStart({ lastPrice, low, high }: { lastPrice: number | null; 
       <div className="rounded-md border border-border p-3">
         <p className="text-[14px] font-medium">Not by itself.</p>
         <p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">
-          Our current rules (Vanguard, Bedrock, Phoenix and Voyager) are not yet tested on their current definitions, so the
+          Our current rules (Structural Momentum, Trend Strength, Momentum Revival and Trend Acceleration) are not yet tested on their current definitions, so the
           stage comparison is off until those tests run.
         </p>
       </div>

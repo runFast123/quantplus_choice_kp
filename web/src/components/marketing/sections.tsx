@@ -83,7 +83,7 @@ export function HowSteps() {
       <Step
         n="02"
         title="Seven simple rules, in plain words"
-        body="Seven rules, each with a plain name: Apex, Vanguard, Bedrock, Phoenix and Voyager follow a trend; Recoil and Springboard look for a pullback in a rising stock. Each is fixed and run after every close, and the Signals page shows what it looks for in plain words, with the tested record of Apex, Recoil and Springboard (the other four are not yet tested on their current definitions). A short-term bullish signal comes with its way out planned; Vanguard and Phoenix are long-term and have no closing signal. A one-word read of how stretched the price is, from Beaten down to Very stretched, comes with each."
+        body="Seven rules, each with a plain name: Apex, Structural Momentum, Trend Strength, Momentum Revival and Trend Acceleration follow a trend; Recoil and Springboard look for a pullback in a rising stock. Each is fixed and run after every close, and the Signals page shows what it looks for in plain words, with the tested record of Apex, Recoil and Springboard (the other four are not yet tested on their current definitions). A short-term bullish signal comes with its way out planned; Structural Momentum and Momentum Revival are long-term and have no closing signal. A one-word read of how stretched the price is, from Beaten down to Very stretched, comes with each."
       >
         <RuleSketch />
       </Step>
@@ -392,7 +392,7 @@ function TerminalSpecimen() {
                 ▲ Bullish
               </span>
               <span className="rounded bg-background px-2 py-0.5 text-[11px] text-muted-foreground border border-border">
-                Rule: Vanguard
+                Rule: Structural Momentum
               </span>
             </div>
           </div>
@@ -420,7 +420,7 @@ function TerminalSpecimen() {
         {/* Chart specimen with levels */}
         <div className="relative mt-4 h-36 w-full rounded-md border border-border/80 bg-background/40 p-2 overflow-hidden">
           <svg viewBox="0 0 500 130" className="w-full h-full text-foreground" aria-hidden preserveAspectRatio="none">
-            {/* Milestone lines (Vanguard: +5 % and +10 %) */}
+            {/* Milestone lines (Structural Momentum: +5 % and +10 %) */}
             <line x1="0" x2="500" y1="20" y2="20" stroke="var(--gain)" strokeDasharray="3 3" strokeWidth="1" />
             <text x="6" y="16" fill="var(--gain)" fontSize="9" fontFamily="monospace">Spearhead ₹4,488.00</text>
             <line x1="0" x2="500" y1="46" y2="46" stroke="var(--gain)" strokeDasharray="3 3" strokeWidth="1" />

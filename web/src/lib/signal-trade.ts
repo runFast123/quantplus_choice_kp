@@ -82,20 +82,20 @@ export function ruleSentence(strategy: string, action: SignalAction, resultType?
         : `The Springboard trade closed. ${DIP_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "sma_trend":
       return action === "buy"
-        ? "Vanguard: a long-term turn up in the stock's momentum. It has no closing signal."
-        : `The Vanguard trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
+        ? "Structural Momentum: a long-term turn up in the stock's momentum. It has no closing signal."
+        : `The Structural Momentum trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "ma200_trend":
       return action === "buy"
-        ? "Bedrock: a long, steady uptrend was confirmed."
-        : `The Bedrock trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
+        ? "Trend Strength: a long, steady uptrend was confirmed."
+        : `The Trend Strength trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "secular_trend":
       return action === "buy"
-        ? "Phoenix: a deep, long slump started to turn up. It has no closing signal."
-        : `The Phoenix trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
+        ? "Momentum Revival: a deep, long slump started to turn up. It has no closing signal."
+        : `The Momentum Revival trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "supertrend_breakout":
       return action === "buy"
-        ? "Voyager: a fresh trend started in a rising market. It closes when the trend turns down."
-        : `The Voyager trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
+        ? "Trend Acceleration: a fresh trend started in a rising market. It closes when the trend turns down."
+        : `The Trend Acceleration trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "strong_trend":
       return action === "buy"
         ? "Apex: strength broke out to new ground while the market was healthy."

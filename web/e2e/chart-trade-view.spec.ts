@@ -10,7 +10,7 @@ import { expect, test } from "./helpers/fixtures";
 
 /**
  * Open the Trade logs and pick the newest closed trade matching `side` ("▲" winner or "▼" stopped trade)
- * for a rule that carries a safety stop (Voyager has no safety stop).
+ * for a rule that carries a safety stop (Trend Acceleration has no safety stop).
  */
 async function openClosedTrade(page: Page, side: "▲" | "▼") {
   await page.getByRole("tab", { name: "Trade logs" }).click();
@@ -19,7 +19,7 @@ async function openClosedTrade(page: Page, side: "▲" | "▼") {
   const n = await rules.count();
   for (let i = 0; i < n; i++) {
     const r = rules.nth(i);
-    if (/^Voyager/.test(((await r.textContent()) ?? "").trim())) continue;
+    if (/^Trend Acceleration/.test(((await r.textContent()) ?? "").trim())) continue;
     await r.click();
     await expect(r).toHaveAttribute("aria-checked", "true");
     const row = logs

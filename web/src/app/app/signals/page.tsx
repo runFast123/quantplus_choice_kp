@@ -62,7 +62,7 @@ const ALL_STRATEGIES: { key: string; title: string; short: string; rule: string;
   },
   {
     key: "sma_trend",
-    title: "Vanguard",
+    title: "Structural Momentum",
     short: "A long-term turn up in a stock's momentum.",
     rule: "Follows a long-term turn up in a stock's momentum.",
     reads: "A long-term signal: it has no closing signal, no safety stop and no planned review date. Few signals.",
@@ -70,7 +70,7 @@ const ALL_STRATEGIES: { key: string; title: string; short: string; rule: string;
   },
   {
     key: "ma200_trend",
-    title: "Bedrock",
+    title: "Trend Strength",
     short: "A long, steady uptrend that has just been confirmed.",
     rule: "Follows a stock whose long-term trend has turned up and is climbing steadily.",
     reads: "Closes when the price ends a session under its safety level. No planned review date.",
@@ -78,7 +78,7 @@ const ALL_STRATEGIES: { key: string; title: string; short: string; rule: string;
   },
   {
     key: "secular_trend",
-    title: "Phoenix",
+    title: "Momentum Revival",
     short: "A deep, long slump starting to turn up.",
     rule: "Waits for a stock that has fallen for a long time to start turning up. Few signals.",
     reads: "A long-term signal: it has no closing signal, no safety stop and no planned review date.",
@@ -86,7 +86,7 @@ const ALL_STRATEGIES: { key: string; title: string; short: string; rule: string;
   },
   {
     key: "supertrend_breakout",
-    title: "Voyager",
+    title: "Trend Acceleration",
     short: "A fresh trend in a rising market, ridden until it turns.",
     rule: "Enters a fresh trend in a rising market.",
     reads: "Rides the trend until it turns. No safety stop and no time limit, so a trade can fall a long way before it closes.",

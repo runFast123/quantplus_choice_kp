@@ -184,7 +184,7 @@ export function TradeField({ liveKeys }: { liveKeys: readonly string[] }) {
             <span
               key={row.key}
               aria-hidden
-              className="pointer-events-none absolute -translate-y-1/2 whitespace-nowrap text-[11px] font-medium text-muted-foreground sm:text-[12.5px]"
+              className="pointer-events-none absolute -translate-y-1/2 whitespace-nowrap text-[10px] font-medium text-muted-foreground max-sm:max-w-[82px] max-sm:whitespace-normal max-sm:leading-[1.05] sm:text-[12.5px]"
               style={{ left: pctOf(x + 10, box.x, box.w), top: pctOf(y, box.y, box.h) }}
             >
               {row.name}

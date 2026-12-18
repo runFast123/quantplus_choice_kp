@@ -10,7 +10,7 @@ test.describe("Strategy-Isolated Signals Chart & KK Breakout Plan", () => {
     // 1. The Signals menu: None first (and chosen), the seven rules, then All rules
     await proPage.getByTestId("chart-signals-menu").click();
     const strategyGroup = proPage.getByRole("radiogroup", { name: "Signals to show" });
-    for (const name of [/^None/, /^Vanguard/, /^Bedrock/, /^Phoenix/, /^Voyager/, /^All rules/]) {
+    for (const name of [/^None/, /^Structural Momentum/, /^Trend Strength/, /^Momentum Revival/, /^Trend Acceleration/, /^All rules/]) {
       await expect(strategyGroup.getByRole("radio", { name })).toBeVisible();
     }
     // A hidden rule is not a choice (ADR-086)
@@ -21,17 +21,17 @@ test.describe("Strategy-Isolated Signals Chart & KK Breakout Plan", () => {
     await expect(strategyGroup).toHaveCount(0);
     await expect(proPage.getByTestId("chart-signals-menu")).toBeFocused();
 
-    // 2. Voyager on the chart: the Trade logs show Voyager too
-    await chooseRule(proPage, /^Voyager/);
-    await expectRule(proPage, "Voyager");
+    // 2. Trend Acceleration on the chart: the Trade logs show Trend Acceleration too
+    await chooseRule(proPage, /^Trend Acceleration/);
+    await expectRule(proPage, "Trend Acceleration");
     await proPage.getByRole("tab", { name: "Trade logs" }).click();
     const logRules = proPage.getByTestId("trade-logs").getByRole("radiogroup", { name: "Rule" });
-    await expect(logRules.getByRole("radio", { name: /^Voyager/ })).toHaveAttribute("aria-checked", "true");
+    await expect(logRules.getByRole("radio", { name: /^Trend Acceleration/ })).toHaveAttribute("aria-checked", "true");
     await expect(proPage.getByTestId("trade-logs")).not.toContainText("KK"); // members never see the technique's name (ADR-067)
 
-    // 3. Bedrock in the Trade logs: the chart shows Bedrock
-    await logRules.getByRole("radio", { name: /^Bedrock/ }).click();
-    await expectRule(proPage, "Bedrock");
+    // 3. Trend Strength in the Trade logs: the chart shows Trend Strength
+    await logRules.getByRole("radio", { name: /^Trend Strength/ }).click();
+    await expectRule(proPage, "Trend Strength");
 
     // 4. None leaves the price alone; All rules shows every rule
     await chooseRule(proPage, /^None/);
@@ -40,13 +40,13 @@ test.describe("Strategy-Isolated Signals Chart & KK Breakout Plan", () => {
     await expectRule(proPage, "All rules");
   });
 
-  test("choosing Bedrock shows only that rule", async ({ proPage }) => {
+  test("choosing Trend Strength shows only that rule", async ({ proPage }) => {
     await proPage.goto("/app/markets/TCS");
     await proPage.waitForLoadState("networkidle");
-    await chooseRule(proPage, /^Bedrock/);
-    await expectRule(proPage, "Bedrock");
+    await chooseRule(proPage, /^Trend Strength/);
+    await expectRule(proPage, "Trend Strength");
     await proPage.getByTestId("chart-signals-menu").click();
-    await expect(proPage.getByRole("radio", { name: /^Bedrock/ })).toHaveAttribute("aria-checked", "true");
+    await expect(proPage.getByRole("radio", { name: /^Trend Strength/ })).toHaveAttribute("aria-checked", "true");
   });
 
   test("the Trade logs list every rule in use, with bullish and bearish signals and how high the price went", async ({ proPage }, info) => {

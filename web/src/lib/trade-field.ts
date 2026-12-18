@@ -191,7 +191,7 @@ export function fieldBox(rows: Pick<FieldRow, "n" | "counts">[], edges: readonly
         }
       }),
     );
-  const pad = { left: 6, right: 104, top: 10, bottom: 30 };
+  const pad = { left: 6, right: 165, top: 10, bottom: 30 };
   return { x: minX - pad.left, y: minY - pad.top, w: maxX - minX + pad.left + pad.right, h: maxY - minY + pad.top + pad.bottom, floorBottom: maxY };
 }
 

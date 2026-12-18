@@ -41,7 +41,7 @@ const trade = (o: Partial<RuleTrade> = {}): RuleTrade => ({
   exit_price: 1180,
   exit_entry_fill: 900,
   result: "REVIEW_60",
-  exit_label: "Vanguard: 60-session review",
+  exit_label: "Structural Momentum: 60-session review",
   ...o,
 });
 const last = new Map([["HDFCBANK", { price: 1188, day: "2026-11-06" }]]);
@@ -73,7 +73,7 @@ test("the owner's example: the rule bought earlier and lower, and its whole trad
   assert.equal(m.ruleReason, "planned review");
   assert.equal(m.yourStatus, "held");
   assert.deepEqual(c.summary.perRule[0], {
-    strategy: "sma_trend", ruleName: "Vanguard", buys: 1, paidLess: 1, paidMore: 0,
+    strategy: "sma_trend", ruleName: "Structural Momentum", buys: 1, paidLess: 1, paidMore: 0,
     ruleGain: 3382.22, yourGain: 860, priced: 1, ruleBetter: 1, ruleWorse: 0,
   });
 });
@@ -160,5 +160,5 @@ test("reasons and CSV", () => {
   const csv = comparisonCsv(run());
   const [head, row] = csv.trim().split("\n");
   assert.ok(head.startsWith("type,symbol,rule,your_date"));
-  assert.ok(row.startsWith("buy,HDFCBANK,Vanguard,2026-03-12,10,1100,2026-02-20,900,2026-05-15,1180,planned review,false,2000,3382.22,860,2522.22"));
+  assert.ok(row.startsWith("buy,HDFCBANK,Structural Momentum,2026-03-12,10,1100,2026-02-20,900,2026-05-15,1180,planned review,false,2000,3382.22,860,2522.22"));
 });

@@ -31,19 +31,19 @@ test("settings: trend rules message you by default, and your choice is kept", as
   await proPage.goto("/app/settings?tab=notifications");
   const form = proPage.getByTestId("exit-rules");
   // Only the live rules are offered (ADR-086): the trend rules among them are on by default, the others are not.
-  for (const name of ["Vanguard", "Bedrock"]) await expect(form.getByRole("checkbox", { name })).toBeChecked();
-  for (const name of ["Phoenix", "Voyager"]) await expect(form.getByRole("checkbox", { name })).not.toBeChecked();
+  for (const name of ["Structural Momentum", "Trend Strength"]) await expect(form.getByRole("checkbox", { name })).toBeChecked();
+  for (const name of ["Momentum Revival", "Trend Acceleration"]) await expect(form.getByRole("checkbox", { name })).not.toBeChecked();
   await expect(form.getByRole("checkbox")).toHaveCount(LIVE_RULES.length + 1); // the four rules and the Stay-in Plan
   for (const name of HIDDEN_RULES) await expect(form.getByRole("checkbox", { name })).toHaveCount(0);
 
-  await form.getByRole("checkbox", { name: "Voyager" }).check();
-  await form.getByRole("checkbox", { name: "Vanguard" }).uncheck();
+  await form.getByRole("checkbox", { name: "Trend Acceleration" }).check();
+  await form.getByRole("checkbox", { name: "Structural Momentum" }).uncheck();
   await form.getByRole("button", { name: "Save choices" }).click();
   await expect(form.getByRole("status")).toContainText("Only the ticked rules will message you");
 
   await proPage.reload();
   const again = proPage.getByTestId("exit-rules");
-  await expect(again.getByRole("checkbox", { name: "Voyager" })).toBeChecked();
-  await expect(again.getByRole("checkbox", { name: "Vanguard" })).not.toBeChecked();
-  await expect(again.getByRole("checkbox", { name: "Bedrock" })).toBeChecked();
+  await expect(again.getByRole("checkbox", { name: "Trend Acceleration" })).toBeChecked();
+  await expect(again.getByRole("checkbox", { name: "Structural Momentum" })).not.toBeChecked();
+  await expect(again.getByRole("checkbox", { name: "Trend Strength" })).toBeChecked();
 });

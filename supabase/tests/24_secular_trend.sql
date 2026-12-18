@@ -47,7 +47,7 @@ select qp_t24.check((select count(*) = 1
                             and bool_and((payload->>'close')::numeric = 91.43 and (payload->>'fill')::numeric = 91.43
                                          and (payload->>'secular')::numeric < -150 and (payload->>'secular_signal')::numeric < -150
                                          and (payload->>'secular')::numeric > (payload->>'secular_signal')::numeric
-                                         and payload->>'label' = 'Phoenix'
+                                         and payload->>'label' = 'Momentum Revival'
                                          and not (payload ? 'stop') and not (payload ? 'review_sessions'))
                        from public.trading_signals where symbol = 'QPSK1' and strategy = 'secular_trend' and signal_type = 'buy'),
                     'buy: day 894: crossed its signal line with both below -150, at that close, no stop and no review');
@@ -66,7 +66,7 @@ select qp_t24.check((select entry_day = (qp_t24.day(894) at time zone 'Asia/Kolk
                     'rule_trades: its trade enters at the signal close and stays open');
 select qp_t24.check((select count(*) = 1 and bool_and(result_pct is null) from public.signal_trades where symbol = 'QPSK1' and strategy = 'secular_trend'),
                     'signal_trades: the open trade has no result');
-select qp_t24.check(private.rule_label('secular_trend') = 'Phoenix', 'its name');
+select qp_t24.check(private.rule_label('secular_trend') = 'Momentum Revival', 'its name');
 select qp_t24.check((select made_pct = 52.9 and trades = 450 from public.rule_expectations where strategy = 'secular_trend'),
                     'its tested record is the yardstick for rule health');
 select qp_t24.check((select pg_get_constraintdef(oid) like '%secular_trend%' from pg_constraint

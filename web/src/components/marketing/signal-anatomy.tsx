@@ -146,7 +146,7 @@ export function SignalAnatomy() {
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-border pt-4 sm:grid-cols-[auto_auto_1fr_auto]">
         {(
           [
-            ["Rule", "Phoenix"],
+            ["Rule", "Momentum Revival"],
             ["Signal", rupee(entry)],
             ["Safety stop", `${rupee(stop)} · ${change(stop, entry)}`],
             ["Plan", "Planned review"],

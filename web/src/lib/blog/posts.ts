@@ -60,28 +60,28 @@ const sma = (): Post => {
   return {
     slug: "20-50-day-average-crossover-tested-on-nse",
     rule: "sma",
-    ruleName: "Vanguard",
+    ruleName: "Structural Momentum",
     usualName: "Usual crossover",
     title: "The 20 and 50 Day Average Crossover Tested on NSE Stocks: Seven Years of Data",
     seoTitle: "20 and 50 Day Average Crossover Tested on NSE Stocks",
     description:
       `The usual 20 and 50 day average crossover made money on ${in100(u.all.made_money_pct)} NSE trades. ` +
-      `Our rule Vanguard, tested the same way, made money on ${in100(o.all.made_money_pct)}.`,
+      `Our rule Structural Momentum, tested the same way, made money on ${in100(o.all.made_money_pct)}.`,
     keywords: ["SMA 20 50 crossover", "moving average crossover strategy", "golden cross NSE", "20 50 SMA strategy India",
       "moving average backtest NSE", "SMA crossover win rate"],
     published: PUBLISHED,
     updated: PUBLISHED,
     answer:
       `The usual crossover (buy when the 20 day average crosses above the 50 day, sell when it crosses back) made money ` +
-      `on ${in100(u.all.made_money_pct)} trades on NSE stocks from 2019 to 2026. Vanguard, our rule for a market leader's ` +
+      `on ${in100(u.all.made_money_pct)} trades on NSE stocks from 2019 to 2026. Structural Momentum, our rule for a market leader's ` +
       `trend turning up, made money on ${in100(o.all.made_money_pct)}, did better in ${w.won} of ${w.of} years, and took ` +
       `about ${count(o.all.per_year)} trades a year against ${count(u.all.per_year)}.`,
     takeaways: [
       `The plain crossover fires about ${count(u.all.per_year)} trades a year on 300 stocks; most are small losses in sideways markets.`,
-      `Vanguard is far more selective: about ${count(o.all.per_year)} trades a year on the same stocks.`,
-      `Trades that made money: ${pct(u.all.made_money_pct)} for the usual way, ${pct(o.all.made_money_pct)} for Vanguard.`,
-      `The usual way's average trade was higher over all seven years, thanks to the big runs of 2020 and 2023. In 2024 to 2026 Vanguard's was higher.`,
-      `When Vanguard loses, it loses more per trade. Size each trade so that loss is one you can take.`,
+      `Structural Momentum is far more selective: about ${count(o.all.per_year)} trades a year on the same stocks.`,
+      `Trades that made money: ${pct(u.all.made_money_pct)} for the usual way, ${pct(o.all.made_money_pct)} for Structural Momentum.`,
+      `The usual way's average trade was higher over all seven years, thanks to the big runs of 2020 and 2023. In 2024 to 2026 Structural Momentum's was higher.`,
+      `When Structural Momentum loses, it loses more per trade. Size each trade so that loss is one you can take.`,
     ],
     blocks: [
       { type: "stats" },
@@ -101,11 +101,11 @@ const sma = (): Post => {
           `every cross is a new trade. In our test the usual crossover fired about ${count(u.all.per_year)} trades a year on 300 ` +
           `stocks, and the middle trade was ${result(u.all.median_pct)}.`,
       },
-      { type: "h2", id: "what-we-change", text: "Where Vanguard fits in" },
+      { type: "h2", id: "what-we-change", text: "Where Structural Momentum fits in" },
       {
         type: "p",
         text:
-          `Vanguard is our rule for a market leader's trend turning up. It is fixed, tested on past prices and run after each ` +
+          `Structural Momentum is our rule for a market leader's trend turning up. It is fixed, tested on past prices and run after each ` +
           `close, the same way on every stock. We publish what it did, not how it works.`,
       },
       ...method(
@@ -122,21 +122,21 @@ const sma = (): Post => {
       {
         type: "p",
         text:
-          `Over all seven years the usual crossover made money on ${pct(u.all.made_money_pct)} of its trades and Vanguard on ` +
+          `Over all seven years the usual crossover made money on ${pct(u.all.made_money_pct)} of its trades and Structural Momentum on ` +
           `${pct(o.all.made_money_pct)}. The middle trade tells the same story: ${result(u.all.median_pct)} for the usual way, ` +
-          `${result(o.all.median_pct)} for Vanguard.`,
+          `${result(o.all.median_pct)} for Structural Momentum.`,
       },
       {
         type: "p",
         text:
           `One number goes the other way, and you should know it. The **average** usual trade was higher: ` +
-          `${result(u.all.avg_pct)} against ${result(o.all.avg_pct)} for Vanguard. That average comes from a few huge trends in 2020 ` +
+          `${result(u.all.avg_pct)} against ${result(o.all.avg_pct)} for Structural Momentum. That average comes from a few huge trends in 2020 ` +
           `and 2023, when almost any crossover worked and a trade held until the cross back could run for many months. In the ` +
-          `last three years, 2024 to 2026, that edge was gone: the usual average was ${result(u.recent.avg_pct)} and Vanguard's ` +
-          `${result(o.recent.avg_pct)}, and Vanguard still made money more often (${pct(o.recent.made_money_pct)} against ` +
+          `last three years, 2024 to 2026, that edge was gone: the usual average was ${result(u.recent.avg_pct)} and Structural Momentum's ` +
+          `${result(o.recent.avg_pct)}, and Structural Momentum still made money more often (${pct(o.recent.made_money_pct)} against ` +
           `${pct(u.recent.made_money_pct)}).`,
       },
-      { type: "table", title: "The usual crossover and Vanguard, side by side" },
+      { type: "table", title: "The usual crossover and Structural Momentum, side by side" },
       { type: "h2", id: "year-by-year", text: "Year by year" },
       {
         type: "chart",
@@ -147,7 +147,7 @@ const sma = (): Post => {
       {
         type: "p",
         text:
-          `Vanguard made money on a larger share of its trades in ${w.won} of the ${w.of} years. A rule that holds up year after ` +
+          `Structural Momentum made money on a larger share of its trades in ${w.won} of the ${w.of} years. A rule that holds up year after ` +
           `year is easier to stick with than one that depends on catching a rare great year.`,
       },
       { type: "h2", id: "spread", text: "Where the results land" },
@@ -161,8 +161,8 @@ const sma = (): Post => {
         type: "p",
         text:
           `The usual crossover's losers are spread out, most of them between 2% and 10%: trades that crossed up, crossed back ` +
-          `and cost a little each time. Vanguard's losers bunch up at 10 to 20%, when a trend fails outright. The average losing ` +
-          `trade was ${result(o.all.avg_loss_pct)} for Vanguard and ${result(u.all.avg_loss_pct)} for the usual way. In return its ` +
+          `and cost a little each time. Structural Momentum's losers bunch up at 10 to 20%, when a trend fails outright. The average losing ` +
+          `trade was ${result(o.all.avg_loss_pct)} for Structural Momentum and ${result(u.all.avg_loss_pct)} for the usual way. In return its ` +
           `winners ran further: ${pct(o.hist.slice(8).reduce((a, b) => a + b, 0), 0)} of its trades made more than 10%, against ` +
           `${pct(u.hist.slice(8).reduce((a, b) => a + b, 0), 0)} for the usual way.`,
       },
@@ -175,15 +175,15 @@ const sma = (): Post => {
           "Picked by a fixed rule, not by its result: the most traded stock of 2025 with at least two trades of each kind from January 2025 to June 2026. Hover a mark to see the trade.",
       },
       ...limits("sma", []),
-      ...howToSee("Vanguard", "Vanguard"),
+      ...howToSee("Structural Momentum", "Structural Momentum"),
     ],
     faq: [
       {
         q: "Does the 20 and 50 day moving average crossover work on Indian stocks?",
-        a: `On its own it made money on ${in100(u.all.made_money_pct)} trades on NSE's most traded stocks from 2019 to 2026, after costs. Its average trade was positive because of a few long trends, but the middle trade was ${result(u.all.median_pct)}. Vanguard, our rule for a market leader's trend turning up, made money on ${in100(o.all.made_money_pct)}.`,
+        a: `On its own it made money on ${in100(u.all.made_money_pct)} trades on NSE's most traded stocks from 2019 to 2026, after costs. Its average trade was positive because of a few long trends, but the middle trade was ${result(u.all.median_pct)}. Structural Momentum, our rule for a market leader's trend turning up, made money on ${in100(o.all.made_money_pct)}.`,
       },
       {
-        q: "What is Vanguard?",
+        q: "What is Structural Momentum?",
         a: "Our rule for a market leader's trend turning up. It is fixed, tested on past prices and run after each close. We publish its tested results but not its exact conditions.",
       },
       {
@@ -192,7 +192,7 @@ const sma = (): Post => {
       },
       {
         q: "Can I see this rule's past trades on a stock?",
-        a: "Yes. Open any of the 500 largest NSE stocks, choose Vanguard under Trade logs, and every past trade shows with its bullish signal, its safety stop, how it ended and how high and low the price went in between.",
+        a: "Yes. Open any of the 500 largest NSE stocks, choose Structural Momentum under Trade logs, and every past trade shows with its bullish signal, its safety stop, how it ended and how high and low the price went in between.",
       },
     ],
   };
@@ -636,26 +636,26 @@ const ma200 = (): Post => {
   return {
     slug: "200-day-average-cross-tested-on-nse",
     rule: "ma200",
-    ruleName: "Bedrock",
+    ruleName: "Trend Strength",
     usualName: "Usual 200 day cross",
     title: "The 200 Day Moving Average Cross Tested on NSE Stocks: Seven Years of Data",
     seoTitle: "200 Day Moving Average Strategy Tested on NSE Stocks",
     description:
       `Buying when price crosses above the 200 day average made money on only ${in100(u.all.made_money_pct)} NSE trades. ` +
-      `Our rule Bedrock, for a long, steady uptrend, made money on ${in100(o.all.made_money_pct)}.`,
+      `Our rule Trend Strength, for a long, steady uptrend, made money on ${in100(o.all.made_money_pct)}.`,
     keywords: ["200 day moving average strategy", "200 DMA strategy", "200 day moving average India", "price above 200 DMA",
       "long term trend strategy NSE", "moving average backtest"],
     published: PUBLISHED,
     updated: PUBLISHED,
     answer:
       `The usual 200 day moving average trade (buy when the price crosses above the 200 day average, sell when it crosses back ` +
-      `under) made money on only ${in100(u.all.made_money_pct)} trades on NSE stocks from 2019 to 2026. Bedrock, our rule for a ` +
+      `under) made money on only ${in100(u.all.made_money_pct)} trades on NSE stocks from 2019 to 2026. Trend Strength, our rule for a ` +
       `long, steady uptrend that has just been confirmed, made money on ${in100(o.all.made_money_pct)} and did better in ` +
       `${w.won} of ${w.of} years.`,
     takeaways: [
       `Price crosses the 200 day average back and forth many times; each false cross is a small loss.`,
       `The usual cross made money on only ${pct(u.all.made_money_pct)} of trades; a few giant winners carried its average.`,
-      `Bedrock waits for a long, steady uptrend to be confirmed before it turns bullish.`,
+      `Trend Strength waits for a long, steady uptrend to be confirmed before it turns bullish.`,
       `It made money on ${pct(o.all.made_money_pct)} of trades, and in 2024 to 2026 it stayed positive while the usual cross lost.`,
       `Its losses are bigger per trade. Size for that.`,
     ],
@@ -676,11 +676,11 @@ const ma200 = (): Post => {
           `and each cross is a trade that ends a few days later with a small loss. In our test only ${pct(u.all.made_money_pct)} ` +
           `of the usual trades made money. Their average was lifted by a handful of huge rallies, most of them in 2020.`,
       },
-      { type: "h2", id: "what-we-change", text: "Where Bedrock fits in" },
+      { type: "h2", id: "what-we-change", text: "Where Trend Strength fits in" },
       {
         type: "p",
         text:
-          `Bedrock is our rule for a long, steady uptrend that has just been confirmed. It is fixed, tested on past prices and run ` +
+          `Trend Strength is our rule for a long, steady uptrend that has just been confirmed. It is fixed, tested on past prices and run ` +
           `after each close, the same way on every stock. We publish what it did, not how it works.`,
       },
       ...method(
@@ -697,7 +697,7 @@ const ma200 = (): Post => {
       {
         type: "p",
         text:
-          `The usual cross made money on ${pct(u.all.made_money_pct)} of trades: roughly four in five lost. Bedrock made money on ` +
+          `The usual cross made money on ${pct(u.all.made_money_pct)} of trades: roughly four in five lost. Trend Strength made money on ` +
           `${pct(o.all.made_money_pct)}, and its middle trade was ${result(o.all.median_pct)} against ${result(u.all.median_pct)}.`,
       },
       {
@@ -707,9 +707,9 @@ const ma200 = (): Post => {
           `${result(u.all.avg_pct)} against ${result(o.all.avg_pct)}. Almost all of that came from 2019 to 2023, when the usual ` +
           `average trade was ${result(u.early.avg_pct)}, mostly from the rally after the 2020 crash. In 2024 to 2026 the usual cross ` +
           `averaged ${result(u.recent.avg_pct)} per trade and made money only ${pct(u.recent.made_money_pct)} of the time, while ` +
-          `Bedrock averaged ${result(o.recent.avg_pct)} and made money ${pct(o.recent.made_money_pct)} of the time.`,
+          `Trend Strength averaged ${result(o.recent.avg_pct)} and made money ${pct(o.recent.made_money_pct)} of the time.`,
       },
-      { type: "table", title: "The usual 200 day cross and Bedrock, side by side" },
+      { type: "table", title: "The usual 200 day cross and Trend Strength, side by side" },
       { type: "h2", id: "year-by-year", text: "Year by year" },
       {
         type: "chart",
@@ -720,7 +720,7 @@ const ma200 = (): Post => {
       {
         type: "p",
         text:
-          `Bedrock made money on a larger share of trades in ${w.won} of ${w.of} years, by a wide margin every time. The usual ` +
+          `Trend Strength made money on a larger share of trades in ${w.won} of ${w.of} years, by a wide margin every time. The usual ` +
           `cross never made money on more than ${pct(Math.max(...u.years.map((y) => y.made_money_pct)), 0)} of its trades in any year.`,
       },
       { type: "h2", id: "spread", text: "Where the results land" },
@@ -733,7 +733,7 @@ const ma200 = (): Post => {
       {
         type: "p",
         text:
-          `The usual cross is a lottery: a mountain of small losses and a thin tail of very large wins. Bedrock's results sit in ` +
+          `The usual cross is a lottery: a mountain of small losses and a thin tail of very large wins. Trend Strength's results sit in ` +
           `the middle, with more modest gains and fewer, larger losses (the average loser was ${result(o.all.avg_loss_pct)} ` +
           `against ${result(u.all.avg_loss_pct)}). Which you prefer depends on whether you can sit through dozens of small losses ` +
           `waiting for one huge trend.`,
@@ -747,18 +747,18 @@ const ma200 = (): Post => {
           "Picked by a fixed rule, not by its result: the most traded stock of 2025 with at least two trades of each kind from January 2025 to June 2026. Hover a mark to see the trade.",
       },
       ...limits("ma200", [
-        `**The big rallies are smaller.** Bedrock gets off long runs earlier than the usual cross does. In a year like 2020 the usual cross earned more.`,
+        `**The big rallies are smaller.** Trend Strength gets off long runs earlier than the usual cross does. In a year like 2020 the usual cross earned more.`,
         `**Losers are bigger.** A losing trade averaged about ${pct(Math.abs(o.all.avg_loss_pct), 0)}. Keep each trade small enough for that.`,
       ]),
-      ...howToSee("Bedrock", "Bedrock"),
+      ...howToSee("Trend Strength", "Trend Strength"),
     ],
     faq: [
       {
         q: "Is the 200 day moving average a good buy signal?",
-        a: `As a trend filter it is useful, but the plain cross is a weak trigger. Buying every cross above the 200 day average made money on only ${in100(u.all.made_money_pct)} trades on NSE's most traded stocks from 2019 to 2026, after costs. Bedrock, our rule for a long, steady uptrend that has just been confirmed, made money on ${in100(o.all.made_money_pct)}.`,
+        a: `As a trend filter it is useful, but the plain cross is a weak trigger. Buying every cross above the 200 day average made money on only ${in100(u.all.made_money_pct)} trades on NSE's most traded stocks from 2019 to 2026, after costs. Trend Strength, our rule for a long, steady uptrend that has just been confirmed, made money on ${in100(o.all.made_money_pct)}.`,
       },
       {
-        q: "What is Bedrock?",
+        q: "What is Trend Strength?",
         a: "Our rule for a long, steady uptrend that has just been confirmed. It is fixed, tested on past prices and run after each close. We publish its tested results but not its exact conditions.",
       },
       {
@@ -766,7 +766,7 @@ const ma200 = (): Post => {
         a: "A stock moving sideways around its 200 day line crosses it again and again, and each cross is a trade that tends to end a few days later with a small loss. A handful of huge rallies lift the average, but most trades lose.",
       },
       {
-        q: "Does Bedrock beat the usual cross in every year?",
+        q: "Does Trend Strength beat the usual cross in every year?",
         a: `It made money on a larger share of trades in ${w.won} of ${w.of} years. The usual cross had the higher average trade over all seven years, thanks to the rally after the 2020 crash.`,
       },
     ],

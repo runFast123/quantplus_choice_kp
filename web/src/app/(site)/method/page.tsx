@@ -6,7 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 
 const TITLE = "Method: how seven published rules check NSE stocks";
 const DESCRIPTION =
-  "The QuantsPulse method: after every NSE close, seven published rules (five trend rules, two dip rules) check the stocks on your radar. A short-term bullish signal comes with a plan for when it turns bearish; Vanguard and Phoenix are long-term and have no closing signal. Apex, Recoil and Springboard show their tested record; the other four are not yet tested on their current definitions.";
+  "The QuantsPulse method: after every NSE close, seven published rules (five trend rules, two dip rules) check the stocks on your radar. A short-term bullish signal comes with a plan for when it turns bearish; Structural Momentum and Momentum Revival are long-term and have no closing signal. Apex, Recoil and Springboard show their tested record; the other four are not yet tested on their current definitions.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -19,10 +19,10 @@ export const metadata: Metadata = {
 // [name, kind, what it reads, research note]: the names and plain reasons match lib/rules.ts (the techniques stay private)
 const RULE_CARDS: [string, string, string, [string, string] | null][] = [
   ["Apex", "Trend", "Looks for strength breaking out to new ground, in a healthy market.", ["/blog/52-week-high-breakout-tested-on-nse", "The 52-week high breakout, tested"]],
-  ["Vanguard", "Trend", "Looks for a long-term turn up in a stock's momentum. Long-term: it has no closing signal. Not yet tested on its current definition.", null],
-  ["Bedrock", "Trend", "Looks for a long, steady uptrend that has just been confirmed. Not yet tested on its current definition.", null],
-  ["Phoenix", "Trend", "Looks for a deep, long slump starting to turn up. Long-term: it has no closing signal. Not yet tested on its current definition.", null],
-  ["Voyager", "Trend", "Looks for a fresh trend in a rising market, ridden until it turns. Not yet tested on its current definition.", null],
+  ["Structural Momentum", "Trend", "Looks for a long-term turn up in a stock's momentum. Long-term: it has no closing signal. Not yet tested on its current definition.", null],
+  ["Trend Strength", "Trend", "Looks for a long, steady uptrend that has just been confirmed. Not yet tested on its current definition.", null],
+  ["Momentum Revival", "Trend", "Looks for a deep, long slump starting to turn up. Long-term: it has no closing signal. Not yet tested on its current definition.", null],
+  ["Trend Acceleration", "Trend", "Looks for a fresh trend in a rising market, ridden until it turns. Not yet tested on its current definition.", null],
   ["Recoil", "Dip", "Looks for a sharp, short pullback in a rising stock.", ["/blog/rsi-below-30-tested-on-nse", "RSI oversold, tested"]],
   ["Springboard", "Dip", "Looks for a deeper pullback in a rising stock.", ["/blog/break-of-the-20-day-low-tested-on-nse", "Buying the 20-day low, tested"]],
 ];

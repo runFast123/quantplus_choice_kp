@@ -50,7 +50,7 @@ select qp_t31.check((select count(*) = 2 from public.trading_signals
                     'two buys, as in Python');
 select qp_t31.check((select (generated_at at time zone 'Asia/Kolkata')::date = qp_t31.ist(274)
                             and (payload->>'close')::numeric = 184.67 and (payload->>'fill')::numeric = 184.67
-                            and payload->>'stop' is null and payload->>'label' = 'Voyager'
+                            and payload->>'stop' is null and payload->>'label' = 'Trend Acceleration'
                      from public.trading_signals where symbol = 'QPST1' and strategy = 'supertrend_breakout' and signal_type = 'buy'
                      order by generated_at limit 1),
                     'buy: Supertrend turned up on day 274 with the 200-day average ok: the signal is that close; no stop');
@@ -86,7 +86,7 @@ select qp_t31.check((select entry_day = qp_t31.ist(274) and exit_day = qp_t31.is
 select qp_t31.check((select count(*) = 2 and count(result_pct) = 1 and max(result_pct) = 24.39
                      from public.signal_trades where symbol = 'QPST1' and strategy = 'supertrend_breakout'),
                     'signal_trades: its result, for rule health; the open trade has none');
-select qp_t31.check(private.rule_label('supertrend_breakout') = 'Voyager', 'its name');
+select qp_t31.check(private.rule_label('supertrend_breakout') = 'Trend Acceleration', 'its name');
 select qp_t31.check((select made_pct = 41.0 and avg_pct = 5.28 and trades = 3158 from public.rule_expectations where strategy = 'supertrend_breakout'),
                     'its tested record is the yardstick for rule health');
 select qp_t31.check((select pg_get_constraintdef(oid) like '%supertrend_breakout%' from pg_constraint
