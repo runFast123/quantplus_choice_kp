@@ -7,7 +7,7 @@ export const RULES = [
   // Members see these brand names and plain reasons, never the technique (owner's request, 27 Nov 2026). The real
   // rules are in docs/DECISIONS.md and the research scripts; keys stay as they are in the database.
   { key: "strong_trend", name: "Apex", tag: "APX", kind: "trend", why: "strength breaking out to new ground, in a healthy market" },
-  { key: "sma_trend", name: "Vanguard", tag: "VGD", kind: "trend", why: "a market leader's trend turning up" },
+  { key: "sma_trend", name: "Vanguard", tag: "VGD", kind: "trend", why: "a long-term turn up in a stock's momentum" },
   { key: "ma200_trend", name: "Bedrock", tag: "BDR", kind: "trend", why: "a long, steady uptrend that has just been confirmed" },
   { key: "secular_trend", name: "Phoenix", tag: "PHX", kind: "trend", why: "a deep, long slump starting to turn up" },
   { key: "supertrend_breakout", name: "Voyager", tag: "VOY", kind: "trend", why: "a fresh trend in a rising market, ridden until it turns" },
@@ -31,8 +31,8 @@ export const RULE_KEYS: readonly RuleKey[] = RULES.map((r) => r.key);
  * (migration 62) are chosen, not default. */
 export const DEFAULT_EXIT_RULES: readonly RuleKey[] = ["strong_trend", "sma_trend", "ma200_trend"];
 /**
- * Trend rules with their own exit instead of the safety stop and 60-session review: SuperTrend breakout (ADR-061) sells
- * at the next open after SuperTrend turns down, with no stop and no time limit.
+ * Trend rules with their own exit instead of the safety stop and 60-session review: SuperTrend breakout (ADR-061, ADR-086)
+ * closes on the session its trend turns down, at that close, with no stop and no time limit.
  */
 export const SUPERTREND_EXIT_RULES: readonly RuleKey[] = ["supertrend_breakout"];
 export const hasSuperTrendExit = (s: string | null | undefined) => SUPERTREND_EXIT_RULES.includes(s as RuleKey);
@@ -49,3 +49,18 @@ export const strategyName = (key: string) => ruleOf(key)?.name ?? key;
 
 /** The short tag shown on chart markers and timeline chips ("200D", "KK·old"). */
 export const ruleTag = (s: string | null | undefined) => ruleOf(s)?.tag ?? OLD_RULES.find((r) => r.key === s)?.tag ?? "Signal";
+
+/**
+ * The four rules rewritten to the owner's spec (migration 77, ADR-086). Each enters at the close of its signal session
+ * (the signal price S), not at the next open. Their old tested records describe the old definitions, so none is shown
+ * until the new ones are tested (hasTestedRecord).
+ */
+export const SIGNAL_CLOSE_RULES: readonly RuleKey[] = ["ma200_trend", "supertrend_breakout", "secular_trend", "sma_trend"];
+export const entersAtSignalClose = (s: string | null | undefined) => SIGNAL_CLOSE_RULES.includes(s as RuleKey);
+/** Long-term rules (Phoenix, Vanguard): an entry only. They never send a closing signal, so their trades stay open. */
+export const LONG_TERM_RULES: readonly RuleKey[] = ["secular_trend", "sma_trend"];
+export const isLongTermRule = (s: string | null | undefined) => LONG_TERM_RULES.includes(s as RuleKey);
+/** False for the rewritten rules: their record on the current definition has not been tested yet. */
+export const hasTestedRecord = (s: string | null | undefined) => !entersAtSignalClose(s);
+/** What members read where a tested record would be. */
+export const NOT_TESTED_YET = "Not yet tested on its current definition.";

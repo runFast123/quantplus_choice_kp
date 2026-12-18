@@ -40,28 +40,32 @@ test("tested record: internally consistent", () => {
   assert.ok(t.higher20Pct > t.randomHigher20Pct);
 });
 
-test("Vanguard: same plan as Apex, a leader's cross, better than the old cross", async () => {
-  const { isTrendRule, SMA_TREND_TESTED } = await import("./strong-trend");
+test("Vanguard: a long-term, entry-only rule with no tested record yet", async () => {
+  const { isTrendRule } = await import("./strong-trend");
   const { strategyLabel } = await import("./format");
+  const { hasTestedRecord, isLongTermRule, NOT_TESTED_YET, ruleOf } = await import("./rules");
   assert.ok(isTrendRule("sma_trend") && isTrendRule("strong_trend") && isTrendRule("ma200_trend") && !isTrendRule("sma_20_50_cross"));
   assert.equal(strategyLabel.sma_trend, "Vanguard");
   assert.equal(strategyLabel.sma_20_50_cross, "Earlier rule 1 (old rule)");
-  assert.match(ruleSentence("sma_trend", "buy"), /market leader/);
-  assert.match(ruleSentence("sma_trend", "exit", "REVIEW_60"), /review date/);
+  assert.match(ruleSentence("sma_trend", "buy"), /long-term turn up/);
+  assert.match(ruleSentence("sma_trend", "buy"), /no closing signal/);
+  assert.match(ruleOf("sma_trend")!.why, /long-term turn up/);
   assert.equal(defaultHorizon("sma_trend"), 20);
-  assert.ok(SMA_TREND_TESTED.madeMoneyPct > SMA_TREND_TESTED.before.madeMoneyPct);
-  assert.ok(SMA_TREND_TESTED.recent.madeMoneyPct > SMA_TREND_TESTED.before.recentMadeMoneyPct);
+  // the old SMA 20/50 record is not shown for the rewritten rule (migration 77, ADR-086)
+  assert.ok(isLongTermRule("sma_trend") && isLongTermRule("secular_trend") && !isLongTermRule("ma200_trend"));
+  assert.ok(!hasTestedRecord("sma_trend") && !hasTestedRecord("secular_trend") && !hasTestedRecord("ma200_trend") && !hasTestedRecord("supertrend_breakout"));
+  assert.ok(hasTestedRecord("strong_trend") && hasTestedRecord("rsi_dip") && hasTestedRecord("kk_dip"));
+  assert.match(NOT_TESTED_YET, /Not yet tested/);
 });
 
-test("Bedrock: same plan as the trend rules, its own sentence, and tested against random days", async () => {
-  const { MA200_TREND_TESTED: t } = await import("./strong-trend");
+test("Bedrock: its own sentence, and the safety level that closes it", async () => {
   const { strategyLabel, signalDisplayName } = await import("./format");
+  const { closeReason } = await import("./signal-words");
   assert.equal(strategyLabel.ma200_trend, "Bedrock");
   assert.equal(signalDisplayName("ma200_trend", "exit"), "Bedrock bearish");
   assert.match(ruleSentence("ma200_trend", "buy"), /^Bedrock: /);
-  assert.match(ruleSentence("ma200_trend", "exit", "STOP_HIT"), /safety stop/);
+  assert.match(ruleSentence("ma200_trend", "exit", "SWING_LOW"), /safety level/);
+  assert.equal(closeReason("SWING_LOW"), "Safety level broken");
+  assert.equal(closeReason("ST_RED"), "Trend turned down");
   assert.equal(defaultHorizon("ma200_trend"), 20);
-  assert.ok(t.trades > 1000 && t.madeMoneyPct > 0 && t.madeMoneyPct < 100 && t.avgWinPct > 0 && t.avgLossPct < 0);
-  // the record says how it compares with buying on a random day: it must have done better in the years it was not chosen on
-  assert.ok(t.recent.madeMoneyPct > t.random.recentMadeMoneyPct && t.recent.avgTradePct > t.random.recentAvgTradePct);
 });

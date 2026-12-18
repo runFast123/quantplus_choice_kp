@@ -21,16 +21,13 @@ import {
 import { date, isoDaysAgo, price, strategyLabel } from "@/lib/format";
 import { markerFromSignal, signalAction, tradeFor, type SignalAction } from "@/lib/signal-trade";
 import { DIP_EXIT, dipStatus, dipTestedSentence, isDipRule } from "@/lib/dip-rules";
-import { hasSuperTrendExit, keyOfSlug, slugOf } from "@/lib/rules";
+import { hasSuperTrendExit, keyOfSlug, NOT_TESTED_YET, slugOf } from "@/lib/rules";
+import { getLiveRules } from "@/server/live-rules";
 import {
   isTrendRule,
-  MA200_TREND_TESTED as MA200,
-  SECULAR_TREND_TESTED as SEC,
   reviewDate,
-  SMA_TREND_TESTED as SMA,
   STRONG_TREND_TESTED as TESTED,
   strongTrendStatus,
-  SUPERTREND_TESTED as STB,
   weatherView,
 } from "@/lib/strong-trend";
 import {
@@ -53,7 +50,8 @@ import { requireSession } from "@/server/session";
 export const metadata: Metadata = { title: "Signals" };
 
 // short: the one line a card shows; rule and reads sit behind its "i".
-const STRATEGIES: { key: string; title: string; short: string; rule: string; reads: string; tested?: string }[] = [
+// Every rule's card text; the page shows the live ones only (ADR-086), see STRATEGIES inside SignalsPage.
+const ALL_STRATEGIES: { key: string; title: string; short: string; rule: string; reads: string; tested?: string }[] = [
   {
     key: "strong_trend",
     title: "Apex",
@@ -65,26 +63,26 @@ const STRATEGIES: { key: string; title: string; short: string; rule: string; rea
   {
     key: "sma_trend",
     title: "Vanguard",
-    short: "A market leader's trend turning up.",
-    rule: "Follows a turn up in the market's strongest stocks.",
-    reads: "Comes with a safety stop below the price and a planned review date.",
-    tested: `Tested on past prices (${SMA.period}, ${SMA.trades.toLocaleString("en-IN")} trades): ${SMA.madeMoneyPct} in 100 made money after costs, the average trade +${SMA.avgTradePct}% (winners about +${SMA.avgWinPct}%, losers about ${SMA.avgLossPct}%). ${SMA.recent.period}: ${SMA.recent.madeMoneyPct} in 100, +${SMA.recent.avgTradePct}%. The classic rule it replaced: ${SMA.before.madeMoneyPct} in 100 (${SMA.before.recentMadeMoneyPct} in 2024–26).`,
+    short: "A long-term turn up in a stock's momentum.",
+    rule: "Follows a long-term turn up in a stock's momentum.",
+    reads: "A long-term signal: it has no closing signal, no safety stop and no planned review date. Few signals.",
+    tested: NOT_TESTED_YET,
   },
   {
     key: "ma200_trend",
     title: "Bedrock",
     short: "A long, steady uptrend that has just been confirmed.",
     rule: "Follows a stock whose long-term trend has turned up and is climbing steadily.",
-    reads: "Comes with a safety stop below the price and a planned review date.",
-    tested: `Tested on past prices (${MA200.period}, ${MA200.trades.toLocaleString("en-IN")} trades): ${MA200.madeMoneyPct} in 100 made money after costs, the average trade +${MA200.avgTradePct}% (winners about +${MA200.avgWinPct}%, losers about ${MA200.avgLossPct}%). ${MA200.recent.period}: ${MA200.recent.madeMoneyPct} in 100, +${MA200.recent.avgTradePct}%; a random entry in the same kind of trend: ${MA200.random.recentMadeMoneyPct} in 100, +${MA200.random.recentAvgTradePct}%.`,
+    reads: "Closes when the price ends a session under its safety level. No planned review date.",
+    tested: NOT_TESTED_YET,
   },
   {
     key: "secular_trend",
     title: "Phoenix",
     short: "A deep, long slump starting to turn up.",
     rule: "Waits for a stock that has fallen for a long time to start turning up. Few signals.",
-    reads: "Comes with a safety stop below the price and a planned review date.",
-    tested: `Tested on past prices (${SEC.period}, ${SEC.trades} trades, most of them in the 2020 rebound): ${SEC.madeMoneyPct} in 100 made money after costs, the average trade +${SEC.avgTradePct}% (winners about +${SEC.avgWinPct}%, losers about ${SEC.avgLossPct}%). ${SEC.recent.period}: ${SEC.recent.trades} trades, ${SEC.recent.madeMoneyPct} in 100, +${SEC.recent.avgTradePct}%; a random entry in the same kind of slump: ${SEC.random.recentMadeMoneyPct} in 100, ${SEC.random.recentAvgTradePct}%.`,
+    reads: "A long-term signal: it has no closing signal, no safety stop and no planned review date.",
+    tested: NOT_TESTED_YET,
   },
   {
     key: "supertrend_breakout",
@@ -92,7 +90,7 @@ const STRATEGIES: { key: string; title: string; short: string; rule: string; rea
     short: "A fresh trend in a rising market, ridden until it turns.",
     rule: "Enters a fresh trend in a rising market.",
     reads: "Rides the trend until it turns. No safety stop and no time limit, so a trade can fall a long way before it closes.",
-    tested: `Tested on past prices (${STB.period}, ${STB.trades.toLocaleString("en-IN")} trades): ${STB.madeMoneyPct} in 100 made money after costs, the average trade +${STB.avgTradePct}% (winners about +${STB.avgWinPct}%, losers about ${STB.avgLossPct}%): a few big winners pay for many small losses. ${STB.recent.period}: ${STB.recent.trades.toLocaleString("en-IN")} trades, ${STB.recent.madeMoneyPct} in 100, +${STB.recent.avgTradePct}%; a random entry in the same kind of trend: ${STB.random.recentMadeMoneyPct} in 100, +${STB.random.recentAvgTradePct}%.`,
+    tested: NOT_TESTED_YET,
   },
   {
     key: "rsi_dip",
@@ -107,13 +105,10 @@ const STRATEGIES: { key: string; title: string; short: string; rule: string; rea
     title: "Springboard",
     short: "A deeper pullback in a rising stock.",
     rule: "Enters a deeper pullback in a rising stock.",
-    reads: `${DIP_EXIT}. Often fires with Recoil on the same stock.`,
+    reads: `${DIP_EXIT}.`,
     tested: dipTestedSentence("kk_dip"),
   },
 ];
-// How many rules are in use, in words for headings ("five").
-const COUNT = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"][STRATEGIES.length] ?? String(STRATEGIES.length);
-const Count = COUNT[0].toUpperCase() + COUNT.slice(1);
 // The rule cards fill whole rows on wide screens: rows of three, and a short last row shares its row.
 const ruleSpan = (i: number, n: number) => {
   const lastRow = n % 3;
@@ -123,9 +118,6 @@ const ruleSpan = (i: number, n: number) => {
     inLast && lastRow === 2 ? "xl:col-span-3" : inLast && lastRow === 1 ? "xl:col-span-6" : "xl:col-span-2",
   );
 };
-// Replaced by the dip rules and the SMA trend rule (ADR-036, ADR-037): their signals stay listed as history.
-const OLD_RULES = ["sma_20_50_cross", "rsi_reversal", "kk_breakout"];
-const ORDER = [...STRATEGIES.map((x) => x.key), ...OLD_RULES];
 
 // ADR-082: bullish or bearish, never buy, sell or exit (an old rule's short opened bearish and closed bullish).
 const ACTION_LABEL: Record<SignalAction, string> = { buy: "▲ Bullish", exit: "▼ Bearish", sell: "▼ Bearish", cover: "▲ Bullish" };
@@ -163,23 +155,24 @@ export default async function SignalsPage({
 }: PageProps<"/app/signals">) {
   const s = await requireSession();
   const sp = await searchParams;
+  // The rules a member may see (ADR-086): every list, card and filter on this page is these.
+  const liveRules = await getLiveRules(s.supabase);
+  const STRATEGIES = ALL_STRATEGIES.filter((x) => liveRules.some((r) => r.key === x.key));
+  const ORDER = STRATEGIES.map((x) => x.key);
+  // How many rules are in use, in words for headings ("four").
+  const COUNT = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"][STRATEGIES.length] ?? String(STRATEGIES.length);
+  const Count = COUNT[0].toUpperCase() + COUNT.slice(1);
+  const hasDip = STRATEGIES.some((x) => isDipRule(x.key));
+  const checks = CHECKS.filter((c) => ORDER.includes(c.rule));
   const scope = sp.scope === "all" ? "all" : "mine";
-  const strategy =
-    typeof sp.strategy === "string" ? (keyOfSlug(sp.strategy) ?? (ORDER.includes(sp.strategy) ? sp.strategy : "")) : "";
+  const asked = typeof sp.strategy === "string" ? (keyOfSlug(sp.strategy) ?? sp.strategy) : "";
+  const strategy = ORDER.includes(asked) ? asked : "";
   const statusFilter = typeof sp.status === "string" && ["open", "closed"].includes(sp.status) ? sp.status : "";
-  // Which rules the list shows: the ones in use (default), the old ones they replaced, or both.
-  const rules = typeof sp.rules === "string" && ["old", "all"].includes(sp.rules) ? sp.rules : "";
   const more = sp.more === "1";
 
   // Every read the page needs (server/data/signals-page.ts): the stocks in scope -> their newest signals -> those stocks'
   // quotes and tags, alongside weather, rule health, track record and levels.
-  const strategies = strategy
-    ? [strategy]
-    : rules === "old"
-      ? OLD_RULES
-      : rules !== "all"
-        ? STRATEGIES.map((x) => x.key)
-        : null;
+  const strategies = strategy ? [strategy] : ORDER;
   const { signals, quotes, health, weather: wx, scores: allScores, watches, trades, record, recordFailed, model, tagged } = await loadSignalsPage(s, { scope, strategies, strategy });
   const recordRes = { error: recordFailed }; // the shape the markup below reads
   const tags = new Set(tagged.map((t) => checkKey(t.strategy, t.symbol, t.signal_day)));
@@ -305,7 +298,6 @@ export default async function SignalsPage({
       scope,
       ...(strategy ? { strategy: slugOf(strategy) } : {}),
       ...(statusFilter ? { status: statusFilter } : {}),
-      ...(rules ? { rules } : {}),
       ...patch,
     });
     for (const [k, v] of [...p.entries()]) if (!v) p.delete(k);
@@ -379,11 +371,12 @@ export default async function SignalsPage({
         )}
       </Panel>
 
-      {/* Tomorrow's dip entry levels: a Recoil / Springboard signal is a price to enter at, valid for one session */}
+      {/* Tomorrow's dip entry levels: a dip rule's signal is a price to enter at, valid for one session; none while no dip rule is live */}
+      {hasDip ? (
       <Panel
         title="Dip entry levels"
         meta={watches.length ? `Next session · from ${date(watches[0].signal_day)}` : "Next session"}
-        info={`When Recoil or Springboard fires, the app shows an entry level for the next session; if the price does not reach it, the level expires. ${DIP_EXIT}.`}
+        info={`When a dip rule fires, the app shows an entry level for the next session; if the price does not reach it, the level expires. ${DIP_EXIT}.`}
       >
         {watches.length === 0 ? (
           <Empty title={scope === "mine" ? "No dip-buy levels on your stocks." : "No dip-buy levels for the next session."} />
@@ -426,10 +419,11 @@ export default async function SignalsPage({
           </>
         )}
       </Panel>
+      ) : null}
     </div>
   );
 
-  const filterGroup = (label: string, param: "status" | "rules", value: string, options: { key: string; label: string }[]) => (
+  const filterGroup = (label: string, param: "status", value: string, options: { key: string; label: string }[]) => (
     <div role="group" aria-label={label} className="flex max-w-full flex-wrap rounded-md border border-border p-0.5 text-[11.5px]">
       {options.map((f) => (
         <Link
@@ -450,7 +444,7 @@ export default async function SignalsPage({
 
   const allTab = (
     <Panel
-      title={strategy ? `${strategyLabel[strategy]} signals` : rules === "old" ? "Old rules' signals" : "Signals"}
+      title={strategy ? `${strategyLabel[strategy]} signals` : "Signals"}
       meta={`${displayedSignals.length} listed`}
       actions={
         <div className="flex max-w-full flex-wrap items-center gap-2">
@@ -463,13 +457,7 @@ export default async function SignalsPage({
             <Link prefetch={false} href={link({ strategy: "" })} className="rounded-md border border-border px-2 py-0.5 text-[11.5px] text-muted-foreground hover:text-foreground">
               {strategyLabel[strategy]} ✕
             </Link>
-          ) : (
-            filterGroup("Rules", "rules", rules, [
-              { key: "", label: `${Count} rules` },
-              { key: "old", label: "Old rules" },
-              { key: "all", label: "Both" },
-            ])
-          )}
+          ) : null}
         </div>
       }
     >
@@ -653,7 +641,7 @@ export default async function SignalsPage({
                 </h3>
                 <p className="mt-1 text-[13px] leading-5 text-muted-foreground">{st.short}</p>
               </div>
-              <RuleHealthCard title={st.title} label="Lately" row={health.latest.get(st.key)} history={health.history.get(st.key) ?? []} />
+              <RuleHealthCard title={st.title} strategy={st.key} label="Lately" row={health.latest.get(st.key)} history={health.history.get(st.key) ?? []} />
               {t ? (
                 <p className="text-[12px] text-muted-foreground">
                   <span className="num text-foreground">{Number(t.trades).toLocaleString("en-IN")}</span>{" "}
@@ -666,7 +654,7 @@ export default async function SignalsPage({
                   <p className="mt-1">{st.tested}</p>
                 </details>
               ) : null}
-              <Link prefetch={false} href={link({ strategy: slugOf(st.key), rules: "" })} className="mt-auto text-[12.5px] font-medium hover:underline">
+              <Link prefetch={false} href={link({ strategy: slugOf(st.key) })} className="mt-auto text-[12.5px] font-medium hover:underline">
                 See its signals →
               </Link>
             </article>
@@ -678,9 +666,7 @@ export default async function SignalsPage({
         <InfoTip label="How the rules are checked">
           Each rule&apos;s last 40 finished trades are compared with how it did in testing, and every losing trade is sorted by what
           went wrong. A rule that drifts outside its normal range is flagged for review, because a short bad run is usually just
-          noise. Recoil, Springboard and Vanguard replaced three classic indicator rules, whose signals stay under &ldquo;Old
-          rules&rdquo;. Bedrock, Phoenix (9 Nov 2026) and Voyager (18 Nov 2026) were added in November 2026; their records here
-          start with the stored prices.
+          noise. Each record here starts with the stored prices.
         </InfoTip>
       </p>
     </div>
@@ -735,22 +721,23 @@ export default async function SignalsPage({
         )}
       </Panel>
 
-      {/* The signal checks: what each tag means and how tagged signals have done (ADR-038) */}
+      {/* The signal checks: what each tag means and how tagged signals have done (ADR-038); only the live rules' */}
+      {checks.length ? (
       <Panel
         title="Signal checks"
         info={
           <>
-            Two checks look at how signals like today&apos;s have turned out and add a tag when the evidence is there. A tag is extra
+            {checks.length === 1 ? "A check looks" : "Two checks look"} at how signals like today&apos;s have turned out and add a tag when the evidence is there. A tag is extra
             information: every signal is still listed and graded. Tested on each year&apos;s 300 most traded stocks, using only what was
             known at the time, after about 0.5% in costs.{" "}
-            {model
+            {!checks.some((c) => c.rule === "rsi_dip") ? null : model
               ? `The Recoil check is refitted each quarter on finished trades only: this one learned from ${Number(model.n_train ?? 0).toLocaleString("en-IN")} trades up to ${model.trained_through ? date(model.trained_through) : "—"}${model.valid_from < quarterStart ? "; this quarter's refit has not run yet" : ""}${model.shown === "false" ? ", and it could not rank its own past, so it tags nothing this quarter" : ""}.`
               : "The Recoil check starts once its first model is stored."}
           </>
         }
       >
         <div className="grid gap-4 lg:grid-cols-2">
-          {CHECKS.map((c) => {
+          {checks.map((c) => {
             const tested = CHECK_TESTED[c.rule].years;
             const live = total(liveYears(record, c.rule));
             return (
@@ -804,6 +791,7 @@ export default async function SignalsPage({
           })}
         </div>
       </Panel>
+      ) : null}
     </div>
   );
 
@@ -841,7 +829,7 @@ export default async function SignalsPage({
               Market weather: {weather.label}
               <InfoTip label="About the market weather" className="-my-1">
                 {weather.sentence}
-                {weather.state === "stormy" ? " The dip rules still fire on rising stocks." : ""}
+                {weather.state === "stormy" && hasDip ? " The dip rules still fire on rising stocks." : ""}
               </InfoTip>
             </p>
           </div>

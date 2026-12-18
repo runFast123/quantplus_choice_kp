@@ -92,6 +92,11 @@ Requirement IDs refer to `docs/BRD.md`.
       then use paid minutes, ~2,900/month now). Older installed extensions (≤ 1.2.3) still carry the Pine generator.
 - [ ] Research notes (/blog) still pair a common technique with the member rule built for the same situation; retire
       them if even that hint is too much. `lib/blog/data.ts` is generated: regenerating it brings back older wording.
+- [ ] Re-test Bedrock, Voyager, Phoenix and Vanguard on their ADR-086 definitions (the owner's 20-year data), then
+      restore their tested records, the Stay-in Plan record, the landing trade field (`npm run trade-field`) and head-start.
+- [ ] The blog's Vanguard and 200-day notes describe the old rules; the method page and marketing copy still name
+      hidden rules in places. `signal_watch` and `rule_expectations` are not gated (ADR-087).
+- [ ] Measure the gate's backfill and nightly runtime on the full history.
 - [ ] The landing page's product tour video (ADR-074) still shows the older stock page (Signals Chart, five answers, buy/exit marks); record it again.
 
 ## Known limitations (by design for now)

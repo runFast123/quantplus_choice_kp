@@ -5,6 +5,31 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Changed — four rules on the owner's spec, Live/Hidden rules, and a sanity gate on every signal (ADR-086, ADR-087, 18 Dec 2026)
+The owner asked to keep only the four strategies of the signal framework PDF (under our names), to let a platform admin
+make any rule live or hidden, and to stop signals that don't match TradingView built the same way.
+- **Why signals didn't match TradingView:** a read-only recompute of the 40 largest stocks (`verify_signals.py`) found
+  the definitions, not the data: Bedrock had an extra trend-quality filter and a stop / 60-session review instead of the
+  swing-low exit (24 of 295 spec signals matched); Voyager used Supertrend 10 × 3, a 195-day average and a later
+  confirming close (its buy came 1–43 sessions after the flip); Phoenix added a rising test and exits. Candles were clean
+  (no bad bars or duplicates in ~1 million; 50 missing sessions, 31 unexplained 25 % moves, now part of the gate).
+- **The four rules (migration 77):** Bedrock = close above a 200-day average that is not lower than 20 sessions ago,
+  exit on a close below the latest confirmed swing low (2 bars each side); Voyager = Supertrend (21, 2) turning up with
+  the price above the 200-day average or the average rising, exit when it turns down; Phoenix = Special K crossing its
+  50/50 signal line below −150, entry only; Vanguard = monthly RSI (14) crossing 50, entry only (it replaces Vanguard's old
+  logic). Signals are stamped on the session that fired them at its close. The SQL matches the checker exactly on test
+  fixtures (`42_pdf_rules`). Their old tested records described the old definitions, so they now say "Not yet tested on
+  its current definition." (signals cards, rule health, head-start); the landing money race is removed.
+- **Live / Hidden (migration 76):** `rule_settings` decides which rules members see; hidden rules keep computing for
+  admins. Enforced in the database (member read policies, notifier) and in every rule list (`server/live-rules.ts`). Admin
+  console → Strategies switches a rule after a confirmation (audit `rule.status`). Live: Bedrock, Phoenix, Voyager,
+  Vanguard; hidden: Apex, Recoil, Springboard and the old rules.
+- **Sanity gate (migration 78, `eod.py`):** after the signals are made, `verify_signals.py --gate` recomputes each new
+  signal independently and checks the candles behind it; only `ok` signals are shown, counted or notified. Mismatches
+  and suspect data are held back and listed in Strategies → Signal check. Any error marks nothing and skips the notifier.
+- **Checks:** DB harness 672/672, Python 105, typecheck, ESLint, unit 291/291, `next build`. E2E needs migrations 76–78
+  on the live database first (the suite runs against it). Not applied to production yet.
+
 ### Removed — Pine Script, everywhere: the rules' logic stays on the server (ADR-085, 17 Dec 2026)
 The owner asked that no one can take the signal rules' core logic: a Pine Script carries a rule's exact conditions
 (`lib/pine-script.ts` followed each live rule's SQL bar by bar), so anyone could rebuild our signals in TradingView.

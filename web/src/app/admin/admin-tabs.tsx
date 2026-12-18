@@ -7,6 +7,7 @@ import {
   CreditCardIcon,
   DatabaseIcon,
   FlaskIcon,
+  ToggleRightIcon,
   NewspaperIcon,
   ShieldCheckIcon,
   SquaresFourIcon,
@@ -16,6 +17,7 @@ import {
 const TABS = [
   { id: "overview", label: "Overview & Operations", icon: SquaresFourIcon },
   { id: "signals", label: "Signals after the close", icon: ChartLineUpIcon },
+  { id: "rules", label: "Strategies", icon: ToggleRightIcon },
   { id: "strategies", label: "Owner strategies", icon: FlaskIcon },
   { id: "database", label: "Database & Pipelines", icon: DatabaseIcon },
   { id: "accounts", label: "Accounts & Plans", icon: UsersThreeIcon },

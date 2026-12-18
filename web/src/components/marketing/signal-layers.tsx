@@ -10,7 +10,7 @@ const LAYERS = [
   ["Price", "The day's official close", "End-of-day NSE prices for about 3,600 listings, loaded each weekday at about 5 pm IST."],
   ["Rule", "One tested rule", "The same conditions for every stock, checked after every close, with a record you can see."],
   ["Plan", "A stop and an exit", "Every buy comes with a set way out, fixed before the trade starts, with a safety stop under the entry for most rules."],
-  ["Record", "The tested record", "How the rule did on NSE prices from 2019 to 2026, after costs, with the losing trades left in."],
+  ["Record", "The tested record", "How the rule did on NSE prices from 2019 to 2026, after costs, with the losing trades left in. Shown once a rule has been tested on its current definition."],
 ] as const;
 
 function Plane({ n, label, children }: { n: number; label: string; children: React.ReactNode }) {

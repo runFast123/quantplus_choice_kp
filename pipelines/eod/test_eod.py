@@ -1,6 +1,9 @@
 """python -m unittest discover pipelines/eod   (no network, no database)"""
 
+import inspect
+import io
 import unittest
+from contextlib import redirect_stdout
 from datetime import date, datetime, timezone
 
 import pandas as pd
@@ -330,6 +333,56 @@ class Fetch(unittest.TestCase):
     def test_nothing_asked_again_when_all_came_back(self):
         _, calls = self.run_fetch(6, None)
         self.assertEqual(len(calls), 3)
+
+
+class SignalGate(unittest.TestCase):
+    """The gate step of the nightly run (ADR-087): after the signal checks, before research notes and the notifier; a gate that
+    fails skips the notifier and fails the run."""
+
+    def run_gate(self, gate):
+        out = io.StringIO()
+        with redirect_stdout(out):
+            ok = eod.run_signal_gate(object(), days=7, gate=gate)
+        return ok, out.getvalue()
+
+    def test_a_clean_gate_passes_and_lists_withheld_signals_as_a_warning(self):
+        seen = {}
+
+        def gate(db, days):
+            seen["days"] = days
+            return dict(ok=True, counts={"ok": 5, "mismatch": 1, "data_suspect": 2}, errors=[])
+        ok, log = self.run_gate(gate)
+        self.assertTrue(ok)
+        self.assertEqual(seen["days"], 7)
+        self.assertIn("::warning::signal gate withheld 3 signal(s) (mismatch 1, data suspect 2)", log)
+
+    def test_all_ok_prints_no_warning(self):
+        ok, log = self.run_gate(lambda db, days: dict(ok=True, counts={"ok": 4}, errors=[]))
+        self.assertTrue(ok)
+        self.assertNotIn("::warning::", log)
+
+    def test_a_gate_that_reports_not_ok_fails(self):
+        ok, log = self.run_gate(lambda db, days: dict(ok=False, counts={}, errors=["boom"]))
+        self.assertFalse(ok)
+        self.assertIn("nothing was marked ok", log)
+        self.assertIn("boom", log)
+
+    def test_a_gate_that_raises_fails_instead_of_crashing_the_run(self):
+        def gate(db, days):
+            raise RuntimeError("database away")
+        ok, log = self.run_gate(gate)
+        self.assertFalse(ok)
+        self.assertIn("database away", log)
+
+    def test_the_order_of_the_night(self):
+        src = inspect.getsource(eod.main)
+        order = [src.index(x) for x in ('"svc_refresh_signal_checks"', "run_signal_gate(db)", '"svc_refresh_research"', '"svc_run_eod_notifier"')]
+        self.assertEqual(order, sorted(order))
+
+    def test_the_notifier_and_the_exit_code_depend_on_the_gate(self):
+        src = inspect.getsource(eod.main)
+        self.assertRegex(src, r"if gate_ok:\s+print\(\"eod: notifier\", db\.rpc\(\"svc_run_eod_notifier\"\)\)")
+        self.assertIn("return 1 if (not gate_ok or", src)
 
 
 if __name__ == "__main__":

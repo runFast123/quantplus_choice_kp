@@ -1,5 +1,6 @@
 import { expect, expectNoHorizontalOverflow, test } from "./helpers/fixtures";
 import { seriousViolations } from "./helpers/axe";
+import { HIDDEN_RULES, LIVE_RULES } from "./helpers/rules";
 
 /**
  * Rule health and mistake review (ADR-039), and the calmer stock page: each rule's recent record against its tested
@@ -9,12 +10,13 @@ test.describe("rule health @mobile", () => {
   test("the Signals page shows each rule's recent record, its normal range and what its losses had in common", async ({ proPage }) => {
     await proPage.goto("/app/signals?scope=all#health");
     const cards = proPage.getByTestId("rule-health");
-    await expect(cards.getByRole("region")).toHaveCount(7); // one per live rule (lib/rules.ts)
-    for (const name of ["Apex", "Recoil", "Springboard", "Vanguard", "Voyager"]) {
+    await expect(cards.getByRole("region")).toHaveCount(LIVE_RULES.length); // one per live rule (ADR-086), none for a hidden one
+    for (const name of HIDDEN_RULES) await expect(cards.getByRole("region", { name: `${name} health` })).toHaveCount(0);
+    // the live rules were rewritten to the owner's spec (migration 77): no tested record to compare with yet
+    for (const name of LIVE_RULES) {
       const card = cards.getByRole("region", { name: `${name} health` });
-      await expect(card.locator("[data-health]")).toHaveCount(1);
-      await expect(card).toContainText(/of its last \d+ finished trades made money/);
-      await expect(card.locator("[data-health]")).toHaveAttribute("title", /./);
+      await expect(card.locator("[data-health]")).toHaveCount(0);
+      await expect(card).toContainText("Not yet tested on its current definition.");
     }
     await expect(proPage.getByText("never changed or switched off on its own", { exact: false })).toBeVisible();
     await expectNoHorizontalOverflow(proPage);

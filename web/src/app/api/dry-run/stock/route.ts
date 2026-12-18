@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { markerFromSignal } from "@/lib/signal-trade";
 import type { Quote, Signal } from "@/lib/types";
+import { getLiveRuleKeys } from "@/server/live-rules";
 import { getCandles, normalizeQuote } from "@/server/market-data";
 import { getSession } from "@/server/session";
 
@@ -18,7 +19,8 @@ export async function GET(req: NextRequest) {
   if (!/^[A-Z0-9&_.-]{1,24}$/.test(symbol)) return NextResponse.json({ error: "bad symbol" }, { status: 400 });
 
   const db = s.supabase;
-  const [quoteRes, candles, signalsRes] = await Promise.all([
+  const [liveKeys, quoteRes, candles, signalsRes] = await Promise.all([
+    getLiveRuleKeys(db),
     db.from("market_snapshot").select("*").eq("symbol", symbol).eq("exchange", "NSE").maybeSingle(),
     getCandles(db, symbol, "NSE", 730), // Dry Run replays exactly two years (lib/dry-run.ts)
     db.from("trading_signals").select("*").eq("symbol", symbol).order("generated_at", { ascending: false }).limit(200),
@@ -35,7 +37,7 @@ export async function GET(req: NextRequest) {
       lastPrice: q.last_price,
       asOf: q.as_of,
       candles,
-      markers: ((signalsRes.data ?? []) as Signal[]).map(markerFromSignal),
+      markers: ((signalsRes.data ?? []) as Signal[]).filter((x) => liveKeys.includes(x.strategy)).map(markerFromSignal),
     },
     { headers: { "cache-control": "private, max-age=300" } },
   );

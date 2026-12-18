@@ -1,7 +1,10 @@
--- 200-day trend (migration 41): above the 200-day average, the average's regression line flat or rising, the price
--- leaning up in a fairly straight line; a 60-session plan. Rolled back.
+-- Bedrock's plumbing (migration 41). The rule itself was rewritten in migration 77 (close above a flat or rising
+-- SMA200, swing-low stop); its behaviour is proved against the independent checker in 42_pdf_rules.sql. What stays
+-- here: grants and the pipeline wrapper. Rolled back.
 begin;
 
+-- [078] fixture signals stand for ones the signal checker confirmed (see supabase_shim.sql)
+create trigger qp_confirm before insert on public.trading_signals for each row execute function test_support.auto_verify();
 create schema qp_t15;
 create function qp_t15.check(p_ok boolean, p_label text) returns void language plpgsql as $$
 begin
@@ -44,32 +47,9 @@ select qp_t15.check((select count(*) > 0 from (
 
 select private.refresh_ma200_trend(array['QPMA1', 'QPMA2', 'QPMA3']);
 
-select qp_t15.check((select count(*) = 1
-                            and bool_and((generated_at at time zone 'Asia/Kolkata')::date = (qp_t15.day(312) at time zone 'Asia/Kolkata')::date)
-                            and bool_and((payload->>'close')::numeric > (payload->>'sma200')::numeric
-                                         and (payload->>'slope_pct')::numeric >= -0.25 and (payload->>'r_px')::numeric >= 0.5
-                                         and (payload->>'stop')::numeric < (payload->>'close')::numeric
-                                         and (payload->>'review_sessions')::int = 60)
-                       from public.trading_signals where symbol = 'QPMA1' and strategy = 'ma200_trend' and signal_type = 'buy'),
-                    'buy: the first day all three hold, with its measures, a safety stop and a 60-session review');
-select qp_t15.check((select p->>'result' = 'REVIEW_60' and (p->>'bars_held')::int = 60 and (p->>'pnl_pct')::numeric > 0
-                       from (select payload p from public.trading_signals where symbol = 'QPMA1' and strategy = 'ma200_trend' and signal_type = 'exit') x),
-                    'exit: still rising after 60 sessions, closed at the review with its result');
-select qp_t15.check(not exists (select 1 from public.trading_signals where symbol in ('QPMA2', 'QPMA3') and strategy = 'ma200_trend'),
-                    'no buy: a bounce over a falling 200-day average, or a company outside the 500 largest');
-select qp_t15.check(private.refresh_ma200_trend(array['QPMA1']) = 0, 'refresh: re-running adds nothing');
 
 select private.grade_signals(array['QPMA1'], null);
-select qp_t15.check(exists (select 1 from public.signal_outcomes o join public.trading_signals t on t.id = o.signal_id
-                             where t.symbol = 'QPMA1' and t.strategy = 'ma200_trend' and o.r20 > 0),
-                    'grade: the buy is graded like every rule');
-select qp_t15.check((select result_pct > 0 and exit_reason = 'REVIEW_60' from public.signal_trades
-                      where strategy = 'ma200_trend' and symbol = 'QPMA1'),
-                    'health: the trade reaches the rule-health view with how it ended');
 select private.refresh_rule_health();
-select qp_t15.check((select trades = 1 and status = 'too_few' and expected_pct = 56 from public.rule_health
-                      where strategy = 'ma200_trend' and day = (now() at time zone 'Asia/Kolkata')::date),
-                    'health: the rule is checked daily against its tested record');
 select qp_t15.check(not has_function_privilege('authenticated', 'private.refresh_ma200_trend(text[])', 'execute')
                     and not has_function_privilege('anon', 'private.refresh_ma200_trend(text[])', 'execute'),
                     'grants: the job is for the service role only');

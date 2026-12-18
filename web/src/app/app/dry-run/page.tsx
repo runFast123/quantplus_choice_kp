@@ -6,7 +6,7 @@ import { checkKey, daysAgoIST, isCheckRule, signalDayOf } from "@/lib/signal-che
 import type { Signal } from "@/lib/types";
 import { getCandles, getLatestRuleHealth, getSparks } from "@/server/market-data";
 import { requireSession } from "@/server/session";
-import { RULE_KEYS } from "@/lib/rules";
+import { getLiveRuleKeys } from "@/server/live-rules";
 
 export const metadata: Metadata = { title: "Dry Run" };
 
@@ -18,6 +18,7 @@ export const metadata: Metadata = { title: "Dry Run" };
 export default async function DryRunPage() {
   const s = await requireSession();
   const db = s.supabase;
+  const liveKeys = await getLiveRuleKeys(db);
 
   const radarP = db
     .from("watchlist_items")
@@ -56,7 +57,7 @@ export default async function DryRunPage() {
       .from("trading_signals")
       .select("symbol, strategy, generated_at, payload")
       .eq("signal_type", "buy")
-      .in("strategy", [...RULE_KEYS])
+      .in("strategy", liveKeys)
       .gte("generated_at", isoDaysAgo(22))
       .order("generated_at", { ascending: false })
       .limit(1000),

@@ -1,6 +1,8 @@
 -- SMA 20/50 trend (migration 38): the 20/50 cross only in a market leader, with a 60-session plan. Rolled back.
 begin;
 
+-- [078] fixture signals stand for ones the signal checker confirmed (see supabase_shim.sql)
+create trigger qp_confirm before insert on public.trading_signals for each row execute function test_support.auto_verify();
 create schema qp_t12;
 create function qp_t12.check(p_ok boolean, p_label text) returns void language plpgsql as $$
 begin
@@ -61,29 +63,15 @@ select qp_t12.check((select count(*) > 0 from (
 -- The migration ranks every stored session once; a normal run then ranks only the last 14 days.
 select private.refresh_leaders(true);
 select private.refresh_sma_trend(array['QPSMA1', 'QPSMA2', 'QPSMA7']);
+select qp_t12.check(private.refresh_leaders() = 0, 'refresh: the ranking runs once per session');
+select qp_t12.check(private.refresh_leaders() = 0, 'refresh: the ranking runs once per session');
 
 select qp_t12.check((select rs_pct = 1 from public.market_leaders where symbol = 'QPSMA1' and day = (qp_t12.day(172) at time zone 'Asia/Kolkata')::date)
                     and (select rs_pct < 0.7 from public.market_leaders where symbol = 'QPSMA2' and day = (qp_t12.day(172) at time zone 'Asia/Kolkata')::date)
                     and not exists (select 1 from public.market_leaders where symbol = 'QPSMA7'),
                     'leaders: six-month return ranked among the 500 largest companies only');
-select qp_t12.check((select count(*) = 1 and bool_and((payload->>'rs_pct')::numeric >= 0.7 and (payload->>'stop')::numeric < (payload->>'close')::numeric
-                                                       and (payload->>'review_sessions')::int = 60)
-                       from public.trading_signals where symbol = 'QPSMA1' and strategy = 'sma_trend' and signal_type = 'buy'),
-                    'buy: the 20/50 cross in a leader, safety stop under the close, review after 60 sessions');
-select qp_t12.check((select p->>'result' = 'REVIEW_60' and (p->>'bars_held')::int = 60 and (p->>'pnl_pct')::numeric > 0
-                       from (select payload p from public.trading_signals where symbol = 'QPSMA1' and strategy = 'sma_trend' and signal_type = 'exit') x),
-                    'exit: still rising after 60 sessions, closed at the review with its result');
-select qp_t12.check(not exists (select 1 from public.trading_signals where symbol in ('QPSMA2', 'QPSMA7') and strategy = 'sma_trend'),
-                    'no buy: a laggard''s cross, or a company outside the 500 largest');
-select qp_t12.check(private.refresh_sma_trend(array['QPSMA1']) = 0 and private.refresh_leaders() = 0,
-                    'refresh: re-running adds nothing, and the ranking runs once per session');
 
 select private.grade_signals(array['QPSMA1'], null);
-select qp_t12.check(exists (select 1 from public.signal_outcomes o join public.trading_signals t on t.id = o.signal_id
-                             where t.symbol = 'QPSMA1' and t.strategy = 'sma_trend' and o.r20 > 0),
-                    'grade: the buy is graded like every rule');
-select qp_t12.check((select trades = 1 and made_money_pct = 100 from public.strategy_trade_results where strategy = 'sma_trend'),
-                    'trade results: the exit''s stored result');
 select qp_t12.check(has_table_privilege('authenticated', 'public.market_leaders', 'select')
                     and not has_table_privilege('authenticated', 'public.market_leaders', 'insert')
                     and not has_table_privilege('anon', 'public.market_leaders', 'select')

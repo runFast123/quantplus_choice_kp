@@ -48,6 +48,7 @@ export const STRONG_TREND_RESULTS: Record<string, string> = {
   STOP_HIT: "The price fell to the safety stop.",
   REVIEW_60: "The planned review date came: time to review.",
   ST_RED: "The trend turned down: the trade closed.",
+  SWING_LOW: "The price closed under its safety level: the trade closed.",
 };
 
 // How a dip trade ended (RSI dip / KK dip, migration 35).
@@ -81,7 +82,7 @@ export function ruleSentence(strategy: string, action: SignalAction, resultType?
         : `The Springboard trade closed. ${DIP_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "sma_trend":
       return action === "buy"
-        ? "Vanguard: a market leader's trend turned up."
+        ? "Vanguard: a long-term turn up in the stock's momentum. It has no closing signal."
         : `The Vanguard trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "ma200_trend":
       return action === "buy"
@@ -89,11 +90,11 @@ export function ruleSentence(strategy: string, action: SignalAction, resultType?
         : `The Bedrock trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "secular_trend":
       return action === "buy"
-        ? "Phoenix: a deep, long slump started to turn up."
+        ? "Phoenix: a deep, long slump started to turn up. It has no closing signal."
         : `The Phoenix trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "supertrend_breakout":
       return action === "buy"
-        ? "Voyager: a fresh trend started in a rising market. No safety stop."
+        ? "Voyager: a fresh trend started in a rising market. It closes when the trend turns down."
         : `The Voyager trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
     case "strong_trend":
       return action === "buy"

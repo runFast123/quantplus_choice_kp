@@ -2,6 +2,10 @@
 -- symbol (the new ticker's row wins where both have one), the rules continue after their last stored signal instead
 -- of replaying the past, and the old symbol retires with a note and its successor. Members cannot call it. Rolled back.
 begin;
+-- [078] fixture signals stand for ones the signal checker confirmed (see supabase_shim.sql)
+create trigger qp_confirm before insert on public.trading_signals for each row execute function test_support.auto_verify();
+-- Migration 76: every rule is live for this test (it checks the rules, not which ones members see).
+update public.rule_settings set status = 'live';
 
 create schema qp_t40;
 create function qp_t40.check(p_ok boolean, p_label text) returns void language plpgsql as $$

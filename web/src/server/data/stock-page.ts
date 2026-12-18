@@ -3,8 +3,10 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CandleCheck } from "@/lib/price-checks";
 import type { HealthRow } from "@/lib/rule-health";
+import type { Rule } from "@/lib/rules";
 import type { Candle, Quote, RetiredSymbol, Signal } from "@/lib/types";
 import { getCandles, getCloses, getLatestRuleHealth, getRetired } from "@/server/market-data";
+import { getLiveRules } from "@/server/live-rules";
 import { getNews, getResearch, type NewsItem, type ResearchNote } from "@/server/news-data";
 import { can, type Session } from "@/server/session";
 
@@ -17,7 +19,10 @@ export interface StockPageData {
   candles: Candle[];
   /** NIFTY 500 daily closes over the same window as `candles` (open = high = low = close); empty when missing. */
   benchmark: Candle[];
+  /** The stock's signals from live rules only (ADR-086). */
   signals: Signal[];
+  /** The rules members may see, in display order: every rule menu on the page. */
+  rules: readonly Rule[];
   /** The stock's row ids on this user's radar (at most one). */
   radar: { id: string }[];
   /** Total shares held and their average cost (0 when none, or the plan has no portfolio). */
@@ -49,8 +54,9 @@ export async function loadStockPage(s: Session, symbol: string): Promise<StockPa
   const byok = can(s, "ai_byok");
   const stayIn = can(s, "stay_in");
 
-  const [quoteRes, candles, benchmark, signalsRes, radarRes, holdingsRes, watchRes, research, news, aiKeysRes, aiConsentRes, checkRes, health, priceChecksRes, prefsRes] =
+  const [rules, quoteRes, candles, benchmark, signalsRes, radarRes, holdingsRes, watchRes, research, news, aiKeysRes, aiConsentRes, checkRes, health, priceChecksRes, prefsRes] =
     await Promise.all([
+      getLiveRules(db),
       db.from("market_snapshot").select("*").eq("symbol", symbol).eq("exchange", "NSE").maybeSingle(),
       getCandles(db, symbol),
       getCloses(db, BENCHMARK_SYMBOL),
@@ -88,6 +94,10 @@ export async function loadStockPage(s: Session, symbol: string): Promise<StockPa
     return retired ? { kind: "retired", retired } : { kind: "missing" };
   }
 
+  // RLS hides a hidden rule from members; this also holds for a platform admin looking at the member page (ADR-086).
+  const liveKeys = new Set(rules.map((r) => r.key as string));
+  const isLive = (x: { strategy: string }) => liveKeys.has(x.strategy);
+
   const holdings = holdingsRes.data ?? [];
   const held = holdings.reduce((a, h) => a + Number(h.quantity), 0);
   const avgCost = held ? holdings.reduce((a, h) => a + Number(h.quantity) * Number(h.avg_price), 0) / held : 0;
@@ -106,15 +116,16 @@ export async function loadStockPage(s: Session, symbol: string): Promise<StockPa
       quote: quoteRes.data as Quote,
       candles,
       benchmark,
-      signals: (signalsRes.data ?? []) as Signal[],
+      signals: ((signalsRes.data ?? []) as Signal[]).filter(isLive),
+      rules,
       radar: (radarRes.data ?? []) as { id: string }[],
       held,
       avgCost,
-      watches: (watchRes.data ?? []) as StockPageData["watches"],
+      watches: ((watchRes.data ?? []) as StockPageData["watches"]).filter(isLive),
       note: research[0],
       news,
       aiReason,
-      checks: (checkRes.data ?? []) as StockPageData["checks"],
+      checks: ((checkRes.data ?? []) as StockPageData["checks"]).filter(isLive),
       health,
       priceChecks: (priceChecksRes.data ?? []) as CandleCheck[],
       stayInMessages: Boolean((prefsRes.data as { stay_in?: boolean } | null)?.stay_in),

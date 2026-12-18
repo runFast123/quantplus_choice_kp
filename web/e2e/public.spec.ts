@@ -3,6 +3,8 @@ import AxeBuilder from "@axe-core/playwright";
 import { seriousViolations } from "./helpers/axe";
 import { expectNoHorizontalOverflow, test as signedInTest } from "./helpers/fixtures";
 import { TRADE_FIELD } from "../src/lib/trade-field-data";
+import { visibleField } from "../src/lib/trade-field";
+import { HIDDEN_RULES, LIVE_RULE_KEYS } from "./helpers/rules";
 
 /** The <html> tag the server sent, straight from the response (before any script has run), and its class list. */
 function serverHtmlTag(html: string) {
@@ -15,15 +17,8 @@ test.describe("public site @mobile", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("NSE stock signals");
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /^https?:\/\/[^/]+\/?$/);
-    // ₹1 lakh, followed two ways: the tested amounts, both periods
-    const race = page.getByRole("heading", { name: "Your money, followed two ways." });
-    await expect(race).toBeVisible();
-    await expect(page.locator("main")).toContainText("₹1,62,000");
-    await page.getByRole("group", { name: "Period" }).getByRole("button", { name: "Jul 2019 – Dec 2023" }).click();
-    await expect(page.locator("main")).toContainText("₹5,95,000");
-    // the amount slider: ₹10 lakh shows the tested figure exactly
-    await page.getByLabel("If you started with").fill("6");
-    await expect(page.locator("main")).toContainText("₹59,50,000");
+    // the money-race section is gone since migration 77: its tested record described the old rule definitions
+    await expect(page.getByRole("heading", { name: "Your money, followed two ways." })).toHaveCount(0);
     await expect(page.getByTestId("trust-points").locator(":scope > li")).toHaveCount(4);
     await expect(page.getByTestId("feature-grid").locator(":scope > li")).toHaveCount(6);
     await expect(page.locator("#privacy table")).toContainText("Holdings & portfolios");
@@ -81,7 +76,7 @@ test.describe("public site @mobile", () => {
     await expect(scene).toHaveAttribute("data-phase", "6");
     await expect(scene).toContainText("Bedrock");
     await expect(scene).toContainText("A long, steady uptrend was confirmed.");
-    await expect(scene).toContainText("Way out: a safety stop under the entry, and a planned review date.");
+    await expect(scene).toContainText("Way out: a safety level under the entry: it closes when a session ends below it.");
     await expect(scene).toContainText("Bedrock closed its trade");
     await expect(scene).toContainText("Example");
     await expect(page.getByRole("figure", { name: /An illustration/ })).toContainText("example signals");
@@ -116,20 +111,23 @@ test.describe("public site @mobile", () => {
     await page.goto("/");
     const field = page.getByTestId("trade-field");
     await field.scrollIntoViewIfNeeded();
-    await expect(field).toContainText(`closed ${n(TRADE_FIELD.total)} trades`);
-    await expect(field).toContainText(`${n(TRADE_FIELD.wins)} made money and ${n(TRADE_FIELD.total - TRADE_FIELD.wins)} did not`);
+    // Only the live rules are drawn (ADR-086): the snapshot narrowed to them.
+    const shown = visibleField(TRADE_FIELD, LIVE_RULE_KEYS);
+    await expect(field).toContainText(`closed ${n(shown.total)} trades`);
+    await expect(field).toContainText(`${n(shown.wins)} made money and ${n(shown.total - shown.wins)} did not`);
     await expect(field.getByRole("img")).toHaveAttribute("aria-label", /closed trades by rule and result/);
-    await expect(field.locator(".tf-col")).toHaveCount(TRADE_FIELD.rows.length * (TRADE_FIELD.edges.length + 1));
+    await expect(field.locator(".tf-col")).toHaveCount(shown.rows.length * (TRADE_FIELD.edges.length + 1));
 
     // the front tray's last column is drawn on top of everything: its note names the rule and the count
-    const apex = TRADE_FIELD.rows.find((r) => r.key === "strong_trend")!;
+    const front = shown.rows.find((r) => r.key === "sma_trend")!; // the front tray (fieldRows puts it last)
     await field.locator(".tf-win").last().hover();
-    await expect(field.getByText(`${n(apex.counts[8])} of ${n(apex.n)} trades`)).toBeVisible();
+    await expect(field.getByText(`${n(front.counts[8])} of ${n(front.n)} trades`)).toBeVisible();
     await expect(field.getByText("made more than 50%")).toBeVisible();
 
     await field.getByText("See every number as a table").click();
-    await expect(field.getByRole("table").locator("tbody tr")).toHaveCount(TRADE_FIELD.rows.length);
-    await expect(field.getByRole("rowheader", { name: "Apex" })).toBeVisible();
+    await expect(field.getByRole("table").locator("tbody tr")).toHaveCount(shown.rows.length);
+    await expect(field.getByRole("rowheader", { name: "Vanguard" })).toBeVisible();
+    for (const name of HIDDEN_RULES) await expect(field.getByRole("rowheader", { name })).toHaveCount(0);
     await page.setViewportSize({ width: 375, height: 812 });
     await expectNoHorizontalOverflow(page);
   });

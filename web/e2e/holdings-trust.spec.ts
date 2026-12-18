@@ -1,4 +1,5 @@
 import { removeSplit, seedSplitAdjustment } from "./helpers/admin";
+import { HIDDEN_RULES, LIVE_RULES } from "./helpers/rules";
 import { expect, HOOK_REASON, state, test } from "./helpers/fixtures";
 
 /** Portfolio plan, step 1 (migrations 50–51): split adjustments can be undone, and you choose which rules message you. */
@@ -29,17 +30,20 @@ test("portfolio: a split adjustment is shown in plain numbers and can be undone 
 test("settings: trend rules message you by default, and your choice is kept", async ({ proPage }) => {
   await proPage.goto("/app/settings?tab=notifications");
   const form = proPage.getByTestId("exit-rules");
-  for (const name of ["Apex", "Vanguard", "Bedrock"]) await expect(form.getByRole("checkbox", { name })).toBeChecked();
-  for (const name of ["Recoil", "Springboard"]) await expect(form.getByRole("checkbox", { name })).not.toBeChecked();
+  // Only the live rules are offered (ADR-086): the trend rules among them are on by default, the others are not.
+  for (const name of ["Vanguard", "Bedrock"]) await expect(form.getByRole("checkbox", { name })).toBeChecked();
+  for (const name of ["Phoenix", "Voyager"]) await expect(form.getByRole("checkbox", { name })).not.toBeChecked();
+  await expect(form.getByRole("checkbox")).toHaveCount(LIVE_RULES.length + 1); // the four rules and the Stay-in Plan
+  for (const name of HIDDEN_RULES) await expect(form.getByRole("checkbox", { name })).toHaveCount(0);
 
-  await form.getByRole("checkbox", { name: "Springboard" }).check();
-  await form.getByRole("checkbox", { name: "Apex" }).uncheck();
+  await form.getByRole("checkbox", { name: "Voyager" }).check();
+  await form.getByRole("checkbox", { name: "Vanguard" }).uncheck();
   await form.getByRole("button", { name: "Save choices" }).click();
   await expect(form.getByRole("status")).toContainText("Only the ticked rules will message you");
 
   await proPage.reload();
   const again = proPage.getByTestId("exit-rules");
-  await expect(again.getByRole("checkbox", { name: "Springboard" })).toBeChecked();
-  await expect(again.getByRole("checkbox", { name: "Apex" })).not.toBeChecked();
-  await expect(again.getByRole("checkbox", { name: "Vanguard" })).toBeChecked();
+  await expect(again.getByRole("checkbox", { name: "Voyager" })).toBeChecked();
+  await expect(again.getByRole("checkbox", { name: "Vanguard" })).not.toBeChecked();
+  await expect(again.getByRole("checkbox", { name: "Bedrock" })).toBeChecked();
 });

@@ -24,7 +24,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { price as fmtPrice, volume as fmtVolume } from "@/lib/format";
 import { bollinger, ema, macd, rsi, type Series } from "@/lib/indicators";
 import { explainMarker, signalAction, tradeFor, type TradeView } from "@/lib/signal-trade";
-import { RULES, isRule, ruleTag } from "@/lib/rules";
+import { isRule, ruleTag, type Rule } from "@/lib/rules";
 import { BEARISH, BULLISH, PULSE_LEVELS } from "@/lib/signal-words";
 import { istDay } from "@/lib/trade-log";
 import { deduplicateChartSignals, type RawChartMarker } from "@/lib/trade-plan";
@@ -197,11 +197,14 @@ export function PriceChart({
   candles,
   markers,
   symbol,
+  rules,
 }: {
   candles: Candle[];
   markers: ChartMarker[];
   symbol: string;
   exchange?: string;
+  /** The rules the menu offers: the live ones (ADR-086). */
+  rules: readonly Rule[];
 }) {
   const el = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -882,7 +885,7 @@ export function PriceChart({
   };
   const ruleChoices: { key: ChartStrategyFilter; label: string; count: number | null }[] = [
     { key: "none", label: "None", count: null },
-    ...RULES.map((r) => ({ key: FILTER_OF_RULE[r.key], label: r.name, count: countOf[FILTER_OF_RULE[r.key]] ?? 0 })),
+    ...rules.map((r) => ({ key: FILTER_OF_RULE[r.key], label: r.name, count: countOf[FILTER_OF_RULE[r.key]] ?? 0 })),
     { key: "all", label: "All rules", count: totalCount },
   ];
   const ruleNow = ruleChoices.find((r) => r.key === strategyFilter) ?? ruleChoices[0];

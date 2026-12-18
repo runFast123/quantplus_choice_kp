@@ -4,7 +4,7 @@ import { calculateTradePlan, evaluateSentiment, getAlphaLevel } from "@/lib/trad
 import { describeSignal, toExtensionSignal, type ExtensionSignal } from "@/lib/extension-signals";
 import type { Quote } from "@/lib/types";
 import { normalizeQuote } from "../market-data";
-import { RULE_KEYS } from "@/lib/rules";
+import { getLiveRuleKeys } from "../live-rules";
 import { serviceRole } from "./service-role";
 
 export interface ExtensionQuotePayload {
@@ -102,11 +102,14 @@ export async function getExtensionQuote(rawSymbol: string, exchange = "NSE"): Pr
   if (!symbol) return null;
 
   const db = serviceRole();
+  // The service role sees every rule; only the live ones may reach a member's browser (ADR-086).
+  const liveKeys = await getLiveRuleKeys(db);
 
   const [quoteRes, signalsRes, candlesRes] = await Promise.all([
     db.from("market_snapshot").select("*").eq("symbol", symbol).eq("exchange", exchange).maybeSingle(),
-    // the rules in use only: a replaced rule's old buy is not today's plan (ADR-077)
-    db.from("trading_signals").select("*").eq("symbol", symbol).in("strategy", [...RULE_KEYS]).order("generated_at", { ascending: false }).limit(20),
+    // the live rules only: a replaced or hidden rule's buy is not today's plan (ADR-077, ADR-086); and only signals the
+    // independent recompute confirmed (the service role skips the member read policy, so the filter is here: ADR-087)
+    db.from("trading_signals").select("*").eq("symbol", symbol).in("strategy", liveKeys).eq("verify_status", "ok").order("generated_at", { ascending: false }).limit(20),
     db
       .from("market_candles")
       .select("ts, close")

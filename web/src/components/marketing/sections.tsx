@@ -83,7 +83,7 @@ export function HowSteps() {
       <Step
         n="02"
         title="Seven simple rules, in plain words"
-        body="Seven rules, each with a plain name: Apex, Vanguard, Bedrock, Phoenix and Voyager follow a trend; Recoil and Springboard look for a pullback in a rising stock. Each is fixed, tested on past prices and run after every close, and the Signals page shows its tested record and what it looks for in plain words. Every bullish signal comes with its way out planned, and a one-word read of how stretched the price is, from Beaten down to Very stretched."
+        body="Seven rules, each with a plain name: Apex, Vanguard, Bedrock, Phoenix and Voyager follow a trend; Recoil and Springboard look for a pullback in a rising stock. Each is fixed and run after every close, and the Signals page shows what it looks for in plain words, with the tested record of Apex, Recoil and Springboard (the other four are not yet tested on their current definitions). A short-term bullish signal comes with its way out planned; Vanguard and Phoenix are long-term and have no closing signal. A one-word read of how stretched the price is, from Beaten down to Very stretched, comes with each."
       >
         <RuleSketch />
       </Step>
@@ -295,7 +295,7 @@ export function JsonLd({ name, path, extra = [] }: { name: string; path: string;
 
 /** Links to the other public pages at the foot of each one: readers find the next thing, crawlers find every page. */
 const PAGES = [
-  ["/method", "Method", "Seven published rules check your radar after every close, with a way out planned for every bullish signal."],
+  ["/method", "Method", "Seven published rules check your radar after every close, with a way out planned for every short-term bullish signal."],
   ["/chrome-extension", "Chrome extension", "The signal, its safety stop and its plan, right on your broker's chart."],
   ["/pricing", "Pricing", "Basic, Pro and Pro Plus, priced by the year in rupees. Three months free to start."],
   ["/faq", "Questions", "Advice, data, the extension, your privacy and how to leave."],
@@ -329,7 +329,7 @@ export function MorePages({ current, title }: { current?: string; title?: string
 export const FAQ: [string, string][] = [
   [
     "Is this investment advice?",
-    "No. A signal is the mechanical output of a fixed rule, with its tested record on the Signals page — the same rule, applied to every stock, with no view on your finances. What to buy, how much, and when, stays your decision.",
+    "No. A signal is the mechanical output of a fixed rule, with what it looks for on the Signals page — the same rule, applied to every stock, with no view on your finances. What to buy, how much, and when, stays your decision.",
   ],
   [
     "Where does the market data come from, and how fresh is it?",

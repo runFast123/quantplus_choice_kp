@@ -354,6 +354,38 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-087 · A signal reaches members only after an independent check agrees with it
+**Date** 2026-12-18 · **Status** accepted
+- **Context:** the owner found signals that didn't match the same indicators built on TradingView. The cause was our
+  definitions (ADR-086), but nothing would have caught a future SQL bug, a bad candle or a shifted date before a member
+  saw it or got a message.
+- **Decision:** every live-rule signal carries `verify_status`. In the evening run, after the signals are made and before
+  research and the notifier, `pipelines/eod/verify_signals.py --gate` recomputes each new signal from the candles with
+  TradingView's formulas in Python (a second implementation, not the SQL) and checks the candles it needs (OHLC sanity,
+  missing sessions, unexplained moves over 25 %, the newest bar against NSE). Agreement on rule, type, day and price
+  (0.01 %) → `ok`; otherwise `mismatch` or `data_suspect` with a note. Members, the notifier, last-signal columns, notes
+  and records read `ok` signals only; admins see all and review held-back ones in Strategies → Signal check. Any error
+  marks nothing and skips the notifier (fail closed).
+- **Alternatives rejected:** checking in SQL (the same logic checking itself); warning instead of holding back (a wrong
+  signal would still go out).
+- **Consequences:** a signal can't be shown before the gate has run; a gate outage means no messages that evening.
+  `signal_watch` and `rule_expectations` are not gated (only hidden dip rules write the former).
+
+### ADR-086 · Four rules on the owner's spec; any rule can be made live or hidden by a platform admin
+**Date** 2026-12-18 · **Status** accepted (changes ADR-035/037/040/055/061 for these rules)
+- **Context:** the owner's signal framework PDF defines four strategies; our SQL had drifted from them. The owner wants
+  only those four in front of members, under our names, and a switch to bring rules in or out later.
+- **Decision:** Bedrock = Trend Strength, Voyager = Trend Acceleration, Phoenix = Momentum Revival, Vanguard = Structural
+  Momentum (monthly RSI 14 crossing 50), with the owner's choices for the PDF's open points: the 200-day average is
+  compared with 20 sessions earlier, a swing low is a pivot with 2 bars each side, RSI length 14 (migration 77). Signals
+  are stamped on the session that fired them, at its close; Bedrock and Voyager hold one trade at a time; Phoenix and
+  Vanguard are entry only. `rule_settings` (migration 76) makes a rule live or hidden; hiding is enforced in the
+  database (member read policies, notifier) and every member rule list; hidden rules keep computing for admins.
+- **Alternatives rejected:** deleting the other rules (they may come back after testing); hiding only in the UI (the
+  data and messages would still reach members).
+- **Consequences:** the four rules have no tested record on their new definitions until re-tested (ideally on the
+  owner's 20-year data); their old records are not shown. Past signals must be regenerated (`rebuild-rules.mjs --rules`).
+
 ### ADR-085 · The rules' logic stays on the server: no Pine Script, no rule recipes in public copy
 **Date** 2026-12-17 · **Status** accepted (supersedes the Pine Script parts of earlier ADRs)
 - **Context:** the signal rules are the product. The app offered TradingView Pine Scripts that reproduced each live rule

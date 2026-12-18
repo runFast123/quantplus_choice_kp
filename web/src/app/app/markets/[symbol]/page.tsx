@@ -21,7 +21,7 @@ import { Glance, GlanceStrip, RsiTrack, TrendSpark } from "@/components/market/a
 import { Empty, Panel, PlanGate } from "@/components/ui/layout";
 import { date, price, priceMean, qty, rupees, signedInt, strategyLabel, volume } from "@/lib/format";
 import { DIP_EXIT, isDipRule } from "@/lib/dip-rules";
-import { RULES, hasSuperTrendExit, ruleOf } from "@/lib/rules";
+import { hasSuperTrendExit, isLongTermRule, ruleOf } from "@/lib/rules";
 import { isTrendRule, reviewDate } from "@/lib/strong-trend";
 import { checkKey, signalDayOf } from "@/lib/signal-checks";
 import { CheckTag } from "@/components/market/check-tag";
@@ -67,7 +67,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
   const loaded = await loadStockPage(s, symbol);
   if (loaded.kind === "missing") notFound();
   if (loaded.kind === "retired") return <RetiredSymbolPage r={loaded.retired} />;
-  const { candles, benchmark, signals, held, avgCost, watches, note, news, aiReason, health } = loaded.data;
+  const { candles, benchmark, signals, rules, held, avgCost, watches, note, news, aiReason, health } = loaded.data;
   // Kept in the shape the markup below reads.
   const radarRes = { data: loaded.data.radar };
   const priceChecksRes = { data: loaded.data.priceChecks };
@@ -93,7 +93,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
   );
   // Each rule's latest signal on this stock, when it is a buy that has not closed yet (lib/rules.ts, in display order).
   const openOf = (kind: "trend" | "dip") =>
-    RULES.filter((r) => r.kind === kind)
+    rules.filter((r) => r.kind === kind)
       .map((r) => signals.find((s) => s.strategy === r.key))
       .filter((s): s is Signal => s?.signal_type === "buy");
   const openTrends = openOf("trend");
@@ -141,15 +141,25 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
             <HealthChip row={health.get(t.strategy)} prefix="Rule:" />
             <InfoTip label={`About the ${strategyLabel[t.strategy]} signal`}>
               {ruleOf(t.strategy) ? `Why: ${ruleOf(t.strategy)!.why}. ` : ""}
-              {hasSuperTrendExit(t.strategy)
-                ? "It closes when its trend turns. No safety stop and no time limit."
-                : "No fixed level to close at: in testing, holding to the planned review date did better than closing early."}
+              {isLongTermRule(t.strategy)
+                ? "A long-term signal: it has no closing signal, no safety stop and no planned review date."
+                : hasSuperTrendExit(t.strategy)
+                  ? "It closes when its trend turns. No safety stop and no time limit."
+                  : t.strategy === "ma200_trend"
+                    ? "It closes when a session ends under its safety level. No planned review date."
+                    : "No fixed level to close at: in testing, holding to the planned review date did better than closing early."}
             </InfoTip>
           </p>
           <p className="num mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-muted-foreground">
             <span>Signal ₹{price(Number(t.payload.close))}</span>
-            {hasSuperTrendExit(t.strategy) ? (
+            {isLongTermRule(t.strategy) ? (
+              <span className="font-sans">No closing signal</span>
+            ) : hasSuperTrendExit(t.strategy) ? (
               <span className="font-sans">Closes when its trend turns down</span>
+            ) : t.strategy === "ma200_trend" ? (
+              <span>
+                Safety level <span className="text-loss">₹{price(Number(t.payload.stop))}</span>
+              </span>
             ) : (
               <>
                 <span>
@@ -375,26 +385,26 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
 
   // Trade logs (ADR-082): every trade each rule in use took on this stock, worked out from its signals and the candles
   // here on the server so the browser gets rows, not a second copy of the prices.
-  const logs: RuleLog[] = RULES.map((r) => {
+  const logs: RuleLog[] = rules.map((r) => {
     const rows = buildTradeLog(signals, candles, r.key, benchmark);
     return { rule: r.key, name: r.name, why: r.why, rows, summary: summarizeTradeLog(rows) };
   });
   // The log opens on the rule with a trade open now, else the one that signalled last.
-  const latestRuleSignal = signals.find((sg) => RULES.some((r) => r.key === sg.strategy));
-  const initialRule = ruleNow ?? latestRuleSignal?.strategy ?? RULES[0].key;
+  const latestRuleSignal = signals.find((sg) => rules.some((r) => r.key === sg.strategy));
+  const initialRule = ruleNow ?? latestRuleSignal?.strategy ?? rules[0]?.key ?? "";
 
   const tradesTab = (
     <Panel
       title={`Trade logs on ${q.symbol}`}
       info="Every trade a rule took on this stock: when it turned bullish and bearish, the result, and how high and low the price went in between. Before costs. A rule's full record across all stocks is on the Signals page."
     >
-      <TradeLogs symbol={q.symbol} logs={logs} initialRule={initialRule} />
+      {logs.length ? <TradeLogs symbol={q.symbol} logs={logs} initialRule={initialRule} /> : <Empty title="No rules are switched on right now." />}
     </Panel>
   );
 
   const backtestTab = (
     <Panel title="Backtest Lab" info="See what following one of our rules on this stock would have done to an amount, after costs, or try a monthly SIP.">
-      {candles.length >= 20 ? <BacktestLab candles={candles} symbol={q.symbol} logs={logs} initialRule={initialRule} /> : <Empty title="Not enough price history yet." />}
+      {candles.length >= 20 && logs.length ? <BacktestLab candles={candles} symbol={q.symbol} logs={logs} initialRule={initialRule} /> : <Empty title={logs.length ? "Not enough price history yet." : "No rules are switched on right now."} />}
     </Panel>
   );
 
@@ -510,7 +520,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
       </GlanceStrip>
 
       <div id="chart" className="scroll-mt-28">
-        <MarketChartView candles={candles} markers={markers} symbol={q.symbol} exchange={q.exchange} />
+        <MarketChartView candles={candles} markers={markers} symbol={q.symbol} exchange={q.exchange} rules={rules} />
         {(priceChecksRes.data ?? []).length > 0 && (
           <div className="mt-2 rounded-md border border-border bg-card px-3 py-2 text-[12.5px] text-muted-foreground" data-testid="price-set-aside">
             <p className="font-medium text-foreground">A price we set aside</p>

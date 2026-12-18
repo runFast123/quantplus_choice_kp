@@ -1,3 +1,4 @@
+import { HIDDEN_RULES, LIVE_RULES } from "./helpers/rules";
 import { expect, test } from "./helpers/fixtures";
 
 /**
@@ -13,37 +14,42 @@ test.describe("signals @mobile", () => {
     const tabs = proPage.getByRole("tablist", { name: "Signals" });
     await expect(tabs.getByRole("tab", { name: "Today" })).toHaveAttribute("aria-selected", "true");
     await expect(proPage.getByRole("heading", { name: "Fresh bullish signals" })).toBeVisible();
-    await expect(proPage.getByRole("heading", { name: "Dip entry levels" })).toBeVisible();
+    // No dip rule is live (ADR-086), so no dip entry levels
+    await expect(proPage.getByRole("heading", { name: "Dip entry levels" })).toHaveCount(0);
     await proPage.screenshot({ path: info.outputPath("signals.png"), fullPage: true });
 
     await tabs.getByRole("tab", { name: "Rules", exact: true }).click();
     await expect(proPage).toHaveURL(/#rules$/);
-    const strong = proPage.getByRole("article", { name: "Apex" });
-    await expect(strong).toContainText("breaking out");
-    await strong.getByText("Tested record").click();
-    await expect(strong).toContainText("made money after costs");
-    for (const rule of ["Vanguard", "Bedrock", "Phoenix", "Voyager", "Recoil", "Springboard"]) await expect(proPage.getByRole("article", { name: rule })).toBeVisible();
+    const sma = proPage.getByRole("article", { name: "Vanguard" });
+    await expect(sma).toContainText("turning up");
+    await sma.getByText("Tested record").click();
+    await expect(sma).toContainText("made money after costs");
+    for (const rule of LIVE_RULES) await expect(proPage.getByRole("article", { name: rule })).toBeVisible();
+    // A hidden rule has no card, and its name is nowhere on the page
+    for (const rule of HIDDEN_RULES) await expect(proPage.getByRole("article", { name: rule })).toHaveCount(0);
+    for (const rule of HIDDEN_RULES) await expect(proPage.locator("main")).not.toContainText(rule);
 
     await tabs.getByRole("tab", { name: "Track record" }).click();
     await expect(proPage.getByRole("heading", { name: "Track record" })).toBeVisible();
   });
 
-  test("the Strong trend filter lists only its signals", async ({ proPage }) => {
-    await proPage.goto("/app/signals?scope=all&strategy=apex#all");
+  test("a live rule's filter lists only its signals; a hidden rule's link lists none of it", async ({ proPage }) => {
+    await proPage.goto("/app/signals?scope=all&strategy=vanguard#all");
     const rows = proPage.locator("main").locator("tbody tr:visible, [data-testid=signal-cards] > li:visible");
     await expect(rows.first().or(proPage.getByText("No signals.", { exact: true }))).toBeVisible();
     const n = await rows.count();
-    test.skip(n === 0, "No Strong trend signals stored yet.");
-    for (let i = 0; i < Math.min(n, 10); i++) await expect(rows.nth(i)).toContainText("Apex");
+    for (let i = 0; i < Math.min(n, 10); i++) await expect(rows.nth(i)).toContainText("Vanguard");
+    // the old link for a hidden rule is ignored: the list is the live rules, none of it Apex
+    await proPage.goto("/app/signals?scope=all&strategy=apex#all");
+    await expect(proPage.getByRole("tab", { name: "All signals" })).toHaveAttribute("aria-selected", "true");
+    await expect(proPage.locator("main")).not.toContainText("Apex");
   });
 
-  test("the list shows the five rules unless the old rules are asked for", async ({ proPage }) => {
+  test("the list shows the live rules only: no old rules, no filter to ask for them", async ({ proPage }) => {
     await proPage.goto("/app/signals?scope=all#all");
     const rows = proPage.locator("main").locator("tbody tr:visible, [data-testid=signal-cards] > li:visible");
     await expect(rows.first()).toBeVisible();
     for (let i = 0; i < Math.min(await rows.count(), 15); i++) await expect(rows.nth(i)).not.toContainText("(old rule)");
-    await proPage.getByRole("group", { name: "Rules" }).getByRole("link", { name: "Old rules" }).click();
-    await expect(proPage).toHaveURL(/rules=old/);
-    await expect(proPage.getByRole("tab", { name: "All signals" })).toHaveAttribute("aria-selected", "true");
+    await expect(proPage.getByRole("group", { name: "Rules" })).toHaveCount(0);
   });
 });

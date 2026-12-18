@@ -1,7 +1,10 @@
--- SuperTrend breakout (migration 62): the owner's AmiBroker rule. The expected days and prices come from the
--- independent Python port of the formula (research/strategies/ab_check.py) on the same made-up prices. Rolled back.
+-- Voyager (migration 62, rewritten in migration 77: Pine ta.supertrend(2, 21), the signal and the exit at that session's
+-- close). The expected days and prices come from the independent checker (pipelines/eod/verify_signals.py) on the same
+-- made-up prices; 42_pdf_rules.sql runs the full parity. Rolled back.
 begin;
 
+-- [078] fixture signals stand for ones the signal checker confirmed (see supabase_shim.sql)
+create trigger qp_confirm before insert on public.trading_signals for each row execute function test_support.auto_verify();
 create schema qp_t31;
 create function qp_t31.check(p_ok boolean, p_label text) returns void language plpgsql as $$
 begin
@@ -45,26 +48,23 @@ select private.refresh_supertrend_breakout(array['QPST1', 'QPST2', 'QPST3']);
 select qp_t31.check((select count(*) = 2 from public.trading_signals
                      where symbol = 'QPST1' and strategy = 'supertrend_breakout' and signal_type = 'buy'),
                     'two buys, as in Python');
-select qp_t31.check((select (generated_at at time zone 'Asia/Kolkata')::date = qp_t31.ist(278)
-                            and (payload->>'setup_day')::date = qp_t31.ist(277)
-                            and (payload->>'trigger')::numeric = (select high + 0.05 from public.market_candles where symbol = 'QPST1' and ts = qp_t31.day(277))
-                            and (payload->>'close')::numeric >= (payload->>'trigger')::numeric
-                            and (payload->>'slope')::numeric > 0 and payload->>'stop' is null
-                            and payload->>'label' = 'SuperTrend breakout'
+select qp_t31.check((select (generated_at at time zone 'Asia/Kolkata')::date = qp_t31.ist(274)
+                            and (payload->>'close')::numeric = 184.67 and (payload->>'fill')::numeric = 184.67
+                            and payload->>'stop' is null and payload->>'label' = 'Voyager'
                      from public.trading_signals where symbol = 'QPST1' and strategy = 'supertrend_breakout' and signal_type = 'buy'
                      order by generated_at limit 1),
-                    'buy: SuperTrend turned up on day 277 with the slope up; day 278 closed above that day''s high + 0.05; no stop');
+                    'buy: Supertrend turned up on day 274 with the 200-day average ok: the signal is that close; no stop');
 select qp_t31.check((select count(*) = 1
-                            and bool_and((generated_at at time zone 'Asia/Kolkata')::date = qp_t31.ist(304))
-                            and bool_and(payload->>'result' = 'ST_RED' and (payload->>'red_day')::date = qp_t31.ist(303))
-                            and bool_and((payload->>'entry_fill')::numeric = 194.09 and (payload->>'exit_price')::numeric = 220.63)
-                            and bool_and((payload->>'pnl_pct')::numeric = 13.67 and (payload->>'bars_held')::int = 26)
+                            and bool_and((generated_at at time zone 'Asia/Kolkata')::date = qp_t31.ist(302))
+                            and bool_and(payload->>'result' = 'ST_RED')
+                            and bool_and((payload->>'entry_fill')::numeric = 184.67 and (payload->>'exit_price')::numeric = 229.72)
+                            and bool_and((payload->>'pnl_pct')::numeric = 24.39 and (payload->>'bars_held')::int = 28)
                      from public.trading_signals where symbol = 'QPST1' and strategy = 'supertrend_breakout' and signal_type = 'exit'),
-                    'exit: SuperTrend turned down on day 303, sold at the day-304 open (194.09 -> 220.63, +13.67 %, 26 sessions)');
-select qp_t31.check((select (generated_at at time zone 'Asia/Kolkata')::date = qp_t31.ist(332)
+                    'exit: Supertrend turned down on day 302, closed at that close (184.67 -> 229.72, +24.39 %, 28 sessions)');
+select qp_t31.check((select (generated_at at time zone 'Asia/Kolkata')::date = qp_t31.ist(323)
                      from public.trading_signals where symbol = 'QPST1' and strategy = 'supertrend_breakout'
                      order by generated_at desc limit 1),
-                    'the second buy (day 332) is still open');
+                    'the second buy (day 323) is still open');
 select qp_t31.check(not exists (select 1 from public.trading_signals where symbol in ('QPST2', 'QPST3') and strategy = 'supertrend_breakout'),
                     'nothing for a company outside the 500 largest, or with too little history');
 
@@ -72,18 +72,18 @@ select qp_t31.check(not exists (select 1 from public.trading_signals where symbo
 select qp_t31.check(private.refresh_supertrend_breakout(array['QPST1']) = 0, 'refresh: re-running adds nothing');
 delete from public.trading_signals where symbol = 'QPST1' and strategy = 'supertrend_breakout'
    and generated_at > qp_t31.day(300);
-select qp_t31.check(private.refresh_supertrend_breakout(array['QPST1']) = 2, 'holding the day-278 buy: the exit and the next buy come back');
-select qp_t31.check((select (payload->>'exit_price')::numeric = 220.63 and (payload->>'pnl_pct')::numeric = 13.67
+select qp_t31.check(private.refresh_supertrend_breakout(array['QPST1']) = 2, 'holding the day-274 buy: the exit and the next buy come back');
+select qp_t31.check((select (payload->>'exit_price')::numeric = 229.72 and (payload->>'pnl_pct')::numeric = 24.39
                      from public.trading_signals where symbol = 'QPST1' and strategy = 'supertrend_breakout' and signal_type = 'exit'),
                     'the same exit, worked out again');
 
 -- It joins the other rules everywhere they are listed.
 select private.grade_signals(array['QPST1'], null);
-select qp_t31.check((select entry_day = qp_t31.ist(279) and exit_day = qp_t31.ist(304) and result = 'ST_RED'
+select qp_t31.check((select entry_day = qp_t31.ist(274) and exit_day = qp_t31.ist(302) and result = 'ST_RED'
                      from public.rule_trades where symbol = 'QPST1' and strategy = 'supertrend_breakout'
                      order by signal_day limit 1),
                     'rule_trades: its trade, entry to exit (your trades next to the rules)');
-select qp_t31.check((select count(*) = 2 and count(result_pct) = 1 and max(result_pct) = 13.67
+select qp_t31.check((select count(*) = 2 and count(result_pct) = 1 and max(result_pct) = 24.39
                      from public.signal_trades where symbol = 'QPST1' and strategy = 'supertrend_breakout'),
                     'signal_trades: its result, for rule health; the open trade has none');
 select qp_t31.check(private.rule_label('supertrend_breakout') = 'Voyager', 'its name');

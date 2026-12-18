@@ -210,6 +210,21 @@ export function hangClearance(rows: Pick<FieldRow, "n" | "counts">[], v: View, e
   });
 }
 
+/**
+ * The field narrowed to the live rules (ADR-086): a hidden rule's row, its few-trades note and its trades in the totals
+ * are left out. A hidden rule that was too few to draw takes its count out of the total but cannot take its wins (the
+ * snapshot keeps a count only), so the wins are held at or under the total.
+ */
+export function visibleField(field: FieldData, liveKeys: readonly string[]): FieldData {
+  const live = new Set(liveKeys);
+  const rows = field.rows.filter((r) => live.has(r.key));
+  const few = field.few.filter((r) => live.has(r.key));
+  const winsOf = (r: { counts: readonly number[] }) => r.counts.reduce((a, c, i) => a + (isWin(i, field.edges) ? c : 0), 0);
+  const hiddenWins = field.rows.filter((r) => !live.has(r.key)).reduce((a, r) => a + winsOf(r), 0);
+  const total = rows.reduce((a, r) => a + r.n, 0) + few.reduce((a, r) => a + r.n, 0);
+  return { ...field, rows, few, total, wins: Math.min(total, Math.max(0, field.wins - hiddenWins)) };
+}
+
 /** The summary sentence's numbers. */
 export function fieldTotals(field: FieldData = TRADE_FIELD) {
   return { total: field.total, wins: field.wins, rest: field.total - field.wins, since: monthYear(field.since), asOf: dayMonthYear(field.asOf) };

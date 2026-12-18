@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { CONSENT_VERSION } from "@/lib/consents";
 import { friendlyDbError, type ActionState } from "@/lib/errors";
-import { RULE_KEYS, type RuleKey } from "@/lib/rules";
+import { RULE_KEYS } from "@/lib/rules";
+import { getLiveRuleKeys } from "@/server/live-rules";
 import { applyConsentWithdrawal, deleteAccount } from "@/server/privileged/account";
 import { PrivilegedError } from "@/server/privileged/guards";
 import { sendTestPush } from "@/server/privileged/push";
@@ -126,8 +127,13 @@ export async function sendTestPushAction(): Promise<ActionState> {
 export async function saveExitRules(_: ActionState, form: FormData): Promise<ActionState> {
   const s = await requireSession();
   const picked = form.getAll("rule").map(String);
-  if (!picked.every((k) => RULE_KEYS.includes(k as RuleKey))) return { error: "One of those rules doesn't exist." };
-  const exit_rules = RULE_KEYS.filter((k) => picked.includes(k));
+  // Only the live rules are offered (ADR-086). A rule that is hidden now keeps its earlier tick, so the choice is still
+  // there if the rule goes live again.
+  const live = await getLiveRuleKeys(s.supabase);
+  if (!picked.every((k) => live.includes(k))) return { error: "One of those rules doesn't exist." };
+  const { data: before } = await s.supabase.from("notification_prefs").select("exit_rules").maybeSingle();
+  const kept = ((before?.exit_rules ?? []) as string[]).filter((k) => !live.includes(k));
+  const exit_rules = RULE_KEYS.filter((k) => picked.includes(k) || kept.includes(k));
   // The Stay-in Plan's message is a paid feature (migration 61): saved only when the plan includes it.
   const stay = can(s, "stay_in") ? { stay_in: form.get("stay_in") === "on" } : {};
   const { data, error } = await s.supabase
@@ -139,6 +145,6 @@ export async function saveExitRules(_: ActionState, form: FormData): Promise<Act
   revalidatePath("/app/settings");
   return {
     ok: true,
-    message: exit_rules.length ? "Saved. Only the ticked rules will message you." : "Saved. No rule will message you about stocks you hold.",
+    message: picked.length ? "Saved. Only the ticked rules will message you." : "Saved. No rule will message you about stocks you hold.",
   };
 }

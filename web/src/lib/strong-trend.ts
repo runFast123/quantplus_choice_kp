@@ -64,74 +64,11 @@ export function strongTrendStatus(stop: number | null, last: number | null): { l
 export const isTrendRule = (s: string | null | undefined) => ruleOf(s)?.kind === "trend";
 
 /**
- * 200-day trend (migration 41, ADR-040), tested with the exact SQL rule: research/strategies/record_lr.py (chosen in
- * improve_lr.py), Mar 2020 – Oct 2026 (the rule needs 300 sessions of history), each year's 300 most traded NSE stocks,
- * 0.5 % round-trip cost. `random` = a random entry, same plan, on days the stock was above its 200-day average;
- * `bare` = the close crossing above the 200-day average with no slope or straightness test. Update only by re-running
- * those scripts.
+ * No tested records for Bedrock, Phoenix, Voyager or Vanguard: the owner's spec rewrote all four (migration 77,
+ * ADR-086), and the records that stood here (200-day trend, Secular trend, SuperTrend breakout, SMA 20/50 trend)
+ * described the old definitions. They return, one rule at a time, from a test of the current rule
+ * (lib/rules.ts: hasTestedRecord, NOT_TESTED_YET).
  */
-export const MA200_TREND_TESTED = {
-  period: "Mar 2020 – Oct 2026",
-  trades: 1906,
-  madeMoneyPct: 56,
-  avgTradePct: 5.9,
-  avgWinPct: 18,
-  avgLossPct: -10,
-  recent: { period: "2024 – Oct 2026", madeMoneyPct: 47, avgTradePct: 1.7 },
-  random: { recentMadeMoneyPct: 42, recentAvgTradePct: 0.75 },
-  bare: { recentMadeMoneyPct: 42 },
-} as const;
-
-/**
- * Secular trend (migration 55, ADR-051), tested with the exact SQL rule: research/strategies/record_secular.py,
- * Jul 2019 – Oct 2026, each year's 300 most traded NSE stocks, 0.5 % round-trip cost, Special K from prices since 2010.
- * `random` = a random day below -150 with the same kind of plan (secular_trend.py). Most of 2019-23's trades came in the
- * 2020 rebound. Update only by re-running those scripts.
- */
-export const SECULAR_TREND_TESTED = {
-  period: "Jul 2019 – Oct 2026",
-  trades: 450,
-  madeMoneyPct: 53,
-  avgTradePct: 6.8,
-  avgWinPct: 24,
-  avgLossPct: -12,
-  recent: { period: "2024 – Oct 2026", madeMoneyPct: 39, avgTradePct: 1.4, trades: 84 },
-  random: { recentMadeMoneyPct: 34, recentAvgTradePct: -0.5 },
-} as const;
-
-/**
- * SuperTrend breakout (migration 62, ADR-061), the owner's AmiBroker rule, tested with the exact SQL rule:
- * research/strategies/record_supertrend.py, Jul 2019 – Oct 2026, each year's 300 most traded NSE stocks, 0.5 % round-trip
- * cost, closed trades. `random` = a random day with SuperTrend up and the 195-day average rising, sold the same way. It did
- * not pass the house check (ADR-061); shown as it is. Update only by re-running that script.
- */
-export const SUPERTREND_TESTED = {
-  period: "Jul 2019 – Oct 2026",
-  trades: 3158,
-  madeMoneyPct: 41,
-  avgTradePct: 5.3,
-  avgWinPct: 24,
-  avgLossPct: -7.7,
-  heldSessions: 33,
-  recent: { period: "2024 – Oct 2026", madeMoneyPct: 34, avgTradePct: 0.7, trades: 1258 },
-  random: { recentMadeMoneyPct: 32, recentAvgTradePct: 0.6 },
-} as const;
-
-/**
- * SMA 20/50 trend (migration 38, ADR-037), tested with the exact SQL rule: research/strategies/record_sma.py,
- * Jul 2019 – Oct 2026, each year's 300 most traded NSE stocks, 0.5 % round-trip cost. `before` is the old SMA 20/50
- * cross (cross in, cross out) on the same stocks and years. Update only by re-running that script.
- */
-export const SMA_TREND_TESTED = {
-  period: "Jul 2019 – Oct 2026",
-  trades: 1221,
-  madeMoneyPct: 52,
-  avgTradePct: 5.6,
-  avgWinPct: 22,
-  avgLossPct: -11,
-  recent: { period: "2024 – Oct 2026", madeMoneyPct: 46, avgTradePct: 2.3 },
-  before: { madeMoneyPct: 43, avgTradePct: 7.2, recentMadeMoneyPct: 37 },
-} as const;
 
 /**
  * The record of the exact rule on past prices: research/strategies/record.py, Jul 2019 – Oct 2026,

@@ -11,8 +11,8 @@ import "./landing.css";
  */
 const STEPS = [
   { time: "3:30 pm", title: "The market closes.", line: "Each weekday we load the official NSE close for about 3,600 listings." },
-  { time: "5 pm", title: "Seven rules check every stock.", line: "The same tested rules, the same way, for every stock. Nothing is picked by hand." },
-  { time: "Evening", title: "You get the signal and its plan.", line: "A bullish signal comes with a safety stop and a way out, set before you start." },
+  { time: "5 pm", title: "Seven rules check every stock.", line: "The same rules, the same way, for every stock. Nothing is picked by hand." },
+  { time: "Evening", title: "You get the signal and its plan.", line: "A short-term bullish signal comes with its way out, set before you start." },
 ] as const;
 
 export function StepsStory() {

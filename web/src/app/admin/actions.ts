@@ -14,6 +14,7 @@ import {
   triggerEodSync,
 } from "@/server/privileged/admin";
 import { ingestNews } from "@/server/privileged/news";
+import { RULE_SETTINGS_TAG, setRuleStatus } from "@/server/privileged/rules";
 import { PrivilegedError } from "@/server/privileged/guards";
 import { requireSession } from "@/server/session";
 
@@ -167,3 +168,23 @@ export async function syncEodMarketPricesAction(_: ActionState, form: FormData):
   }
 }
 
+
+const ruleSwitch = z.object({ key: z.string().trim().regex(/^[a-z0-9_]{2,40}$/), status: z.enum(["live", "hidden"]) });
+
+/** Switch a signal rule Live or Hidden for every member (ADR-086). Platform admins only: checked here and again in the database. */
+export async function setRuleStatusAction(input: { key: string; status: "live" | "hidden" }): Promise<ActionState> {
+  const s = await requireSession();
+  const parsed = ruleSwitch.safeParse(input);
+  if (!parsed.success) return { error: "That isn't a rule." };
+  try {
+    const r = await setRuleStatus(s.userId, s.supabase, parsed.data.key, parsed.data.status);
+    updateTag(RULE_SETTINGS_TAG);
+    updateTag(ADMIN_COUNTS_TAG);
+    revalidatePath("/", "layout");
+    const word = parsed.data.status === "live" ? "live: every member sees it now" : "hidden: no member sees it now";
+    return { ok: true, message: r.refreshed ? `Saved. The rule is ${word}.` : `Saved. The rule is ${word}. The stock lists catch up after tonight's run.` };
+  } catch (e) {
+    const m = e instanceof PrivilegedError ? e.message : "";
+    return { error: m.includes("NOT_AUTHORIZED") ? "Not a platform admin." : m.includes("NOT_FOUND") ? "That rule isn't in the list." : "The switch didn't save." };
+  }
+}

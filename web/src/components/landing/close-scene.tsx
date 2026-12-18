@@ -30,7 +30,7 @@ const B_SPEED = 18; // px/s, back row (the other way)
 
 /** Three example evenings: a rule, its way out (true to how that rule exits) and how its trade later closed. */
 const EXAMPLES = [
-  { rule: "ma200_trend", out: "a safety stop under the entry, and a planned review date.", later: "Months later", result: STRONG_TREND_RESULTS.REVIEW_60 },
+  { rule: "ma200_trend", out: "a safety level under the entry: it closes when a session ends below it.", later: "Months later", result: STRONG_TREND_RESULTS.SWING_LOW },
   { rule: "rsi_dip", out: "a safety stop under the entry; closed on the bounce, or at a time limit.", later: "A few sessions later", result: DIP_RESULTS.BOUNCE },
   { rule: "strong_trend", out: "a safety stop under the entry, and a planned review date.", later: "Weeks later", result: STRONG_TREND_RESULTS.STOP_HIT },
 ] as const;

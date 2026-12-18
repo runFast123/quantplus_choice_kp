@@ -6,7 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 
 const TITLE = "Method: how seven published rules check NSE stocks";
 const DESCRIPTION =
-  "The QuantsPulse method: after every NSE close, seven published rules (five trend rules, two dip rules) check the stocks on your radar. Every bullish signal comes with a plan for when it turns bearish, and every rule with its tested record.";
+  "The QuantsPulse method: after every NSE close, seven published rules (five trend rules, two dip rules) check the stocks on your radar. A short-term bullish signal comes with a plan for when it turns bearish; Vanguard and Phoenix are long-term and have no closing signal. Apex, Recoil and Springboard show their tested record; the other four are not yet tested on their current definitions.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -19,17 +19,17 @@ export const metadata: Metadata = {
 // [name, kind, what it reads, research note]: the names and plain reasons match lib/rules.ts (the techniques stay private)
 const RULE_CARDS: [string, string, string, [string, string] | null][] = [
   ["Apex", "Trend", "Looks for strength breaking out to new ground, in a healthy market.", ["/blog/52-week-high-breakout-tested-on-nse", "The 52-week high breakout, tested"]],
-  ["Vanguard", "Trend", "Looks for a market leader's trend turning up.", ["/blog/20-50-day-average-crossover-tested-on-nse", "The 20/50 day crossover, tested"]],
-  ["Bedrock", "Trend", "Looks for a long, steady uptrend that has just been confirmed.", ["/blog/200-day-average-cross-tested-on-nse", "The 200-day average, tested"]],
-  ["Phoenix", "Trend", "Looks for a deep, long slump starting to turn up.", null],
-  ["Voyager", "Trend", "Looks for a fresh trend in a rising market, ridden until it turns. It did not pass the check the other rules passed, and its record is shown as it is.", null],
+  ["Vanguard", "Trend", "Looks for a long-term turn up in a stock's momentum. Long-term: it has no closing signal. Not yet tested on its current definition.", null],
+  ["Bedrock", "Trend", "Looks for a long, steady uptrend that has just been confirmed. Not yet tested on its current definition.", null],
+  ["Phoenix", "Trend", "Looks for a deep, long slump starting to turn up. Long-term: it has no closing signal. Not yet tested on its current definition.", null],
+  ["Voyager", "Trend", "Looks for a fresh trend in a rising market, ridden until it turns. Not yet tested on its current definition.", null],
   ["Recoil", "Dip", "Looks for a sharp, short pullback in a rising stock.", ["/blog/rsi-below-30-tested-on-nse", "RSI oversold, tested"]],
   ["Springboard", "Dip", "Looks for a deeper pullback in a rising stock.", ["/blog/break-of-the-20-day-low-tested-on-nse", "Buying the 20-day low, tested"]],
 ];
 
 const AFTER_CLOSE: [string, string][] = [
   ["About 5 pm IST, each weekday", "The day's end-of-day prices for about 3,600 NSE listings are loaded once the session has settled."],
-  ["Right after", "The seven rules run on every stock. Each new bullish signal gets a plan for when it turns bearish."],
+  ["Right after", "The seven rules run on every stock. Each new short-term bullish signal gets a plan for when it turns bearish."],
 ];
 
 export default function HowItWorksPage() {
@@ -39,7 +39,7 @@ export default function HowItWorksPage() {
       <PageHead
         eyebrow="Method"
         title="Seven published rules, checked after every close."
-        lead="QuantsPulse is research for people who pick NSE stocks themselves. You choose the stocks; seven published rules check each one after every market close; every bullish signal comes with a plan for when it turns bearish; and you decide what to do."
+        lead="QuantsPulse is research for people who pick NSE stocks themselves. You choose the stocks; seven published rules check each one after every market close; a short-term bullish signal comes with a plan for when it turns bearish; and you decide what to do."
       />
       <HowSteps />
 
@@ -50,8 +50,8 @@ export default function HowItWorksPage() {
             The seven rules, in plain words
           </h2>
           <p className="mt-4 max-w-2xl text-[14.5px] leading-7 text-muted-foreground">
-            Five rules follow a trend and two look for a pullback in a rising stock. We publish what each looks for and how it did, not how it is built. Each is fixed, applied to every stock the same way, and
-            tested on NSE prices from 2019 to 2026 after costs, with the losing trades kept in the record.
+            Five rules follow a trend and two look for a pullback in a rising stock. We publish what each looks for and how it did, not how it is built. Each is fixed and applied to every stock the same way. Apex, Recoil and Springboard are
+            tested on NSE prices from 2019 to 2026 after costs, with the losing trades kept in the record; the other four were rewritten and are not yet tested on their current definitions.
           </p>
           <div className="mt-8 grid gap-4 md:grid-cols-2">
             {RULE_CARDS.map(([name, kind, what, note]) => (

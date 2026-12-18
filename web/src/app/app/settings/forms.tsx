@@ -4,17 +4,17 @@ import { useActionState, useOptimistic, useState, useTransition } from "react";
 import { useEchoAction } from "@/components/ui/use-echo-action";
 import { Field, FormMessage, Input } from "@/components/ui/field";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { RULES, type RuleKey } from "@/lib/rules";
+import type { Rule, RuleKey } from "@/lib/rules";
 import { changePassword, deleteMyAccount, saveExitRules, setConsent, updateProfile } from "./actions";
 
 /** Tick the rules whose closed trades may message you about a stock you hold. */
-export function ExitRulesForm({ chosen, stayIn }: { chosen: readonly RuleKey[]; stayIn: { on: boolean; allowed: boolean } }) {
+export function ExitRulesForm({ rules, chosen, stayIn }: { rules: readonly Rule[]; chosen: readonly RuleKey[]; stayIn: { on: boolean; allowed: boolean } }) {
   const [state, action] = useActionState(saveExitRules, undefined);
   return (
     <form action={action} className="flex flex-col gap-4" data-testid="exit-rules">
       <fieldset className="flex flex-col divide-y divide-border/60">
         <legend className="sr-only">Rules that may message you</legend>
-        {RULES.map((r) => (
+        {rules.map((r) => (
           <label key={r.key} className="flex cursor-pointer items-start gap-3 py-2.5 first:pt-0">
             <input type="checkbox" name="rule" value={r.key} defaultChecked={chosen.includes(r.key)} className="mt-1 size-4 accent-primary" />
             <span className="text-[13px]">

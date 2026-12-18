@@ -11,7 +11,9 @@ Covers every active row in public.market_symbols (~3,600: NSE main board +
 SME, major ETFs, NSE indices — see universe.py). Symbols with no data yet get
 their full `history_days`; the rest get the last `--days`. Then, in batches
 small enough for PostgREST's 8 s statement limit:
-svc_refresh_market_analytics -> svc_refresh_signal_checks -> svc_refresh_research -> svc_run_eod_notifier.
+svc_refresh_market_analytics -> svc_refresh_signal_checks -> the signal gate (verify_signals.verify_recent, ADR-087) ->
+svc_refresh_research -> svc_run_eod_notifier. A signal reaches members, research notes and the notifier only once the gate has
+confirmed it; if the gate fails the notifier is skipped and the run exits non-zero.
 
 Needs SUPABASE_URL (or NEXT_PUBLIC_SUPABASE_URL) and SUPABASE_SERVICE_ROLE_KEY,
 from the environment or web/.env.local. Secrets are never printed.
@@ -52,6 +54,7 @@ BATCH = 1000                            # candle rows per upsert
 FETCH_CHUNK = 100                       # tickers per Yahoo download
 ANALYTICS_CHUNK = 20                    # symbols per analytics RPC (8 s statement limit: 50 took ~12 s once the top 500 kept 1,250 days, ADR-041)
 RESEARCH_CHUNK = 100                    # symbols per research RPC (300 took 6.5 s on a cold cache, 4 Nov 2026)
+GATE_DAYS = 10                          # sessions back the signal gate looks for signals that have no verdict yet
 ROOT = Path(__file__).resolve().parents[2]
 
 # Ignore Yahoo history before these dates. Yahoo files pre-demerger Tata Motors
@@ -462,6 +465,31 @@ class Rest:
         return self.call("POST", f"rpc/{fn}", args or {})
 
 
+def run_signal_gate(db, days: int = GATE_DAYS, gate=None) -> bool:
+    """The signal sanity gate (ADR-087): an independent recompute (verify_signals.py) must agree with each new signal on
+    rule, type, day and price, and the candles behind it must pass data checks, before a member sees it or a message goes
+    out. Verdicts are stored in the database. True when the gate ran cleanly (withheld signals are normal verdicts, listed
+    in the log); False on any error: nothing was marked ok, so every new signal stays hidden, and the caller skips the
+    notifier and fails the run. `gate` is injected by the tests."""
+    try:
+        if gate is None:
+            from verify_signals import verify_recent as gate
+        res = gate(db, days=days)
+    except Exception as e:                # noqa: BLE001 — fail closed, whatever went wrong
+        print("eod: signal gate FAILED, nothing was marked ok:", str(e)[:300])
+        return False
+    if not res.get("ok"):
+        print("eod: signal gate FAILED, nothing was marked ok:", "; ".join(res.get("errors") or ["unknown error"])[:300])
+        return False
+    counts = dict(res.get("counts") or {})
+    print("eod: signal gate", counts or "nothing to check")
+    held = counts.get("mismatch", 0) + counts.get("data_suspect", 0)
+    if held:
+        print(f"::warning::signal gate withheld {held} signal(s) (mismatch {counts.get('mismatch', 0)}, "
+              f"data suspect {counts.get('data_suspect', 0)}); members do not see them (Strategies tab of the admin console)")
+    return True
+
+
 def sync_universe(db: Rest, fetch_universe=None, tries: int = 2, pause: float = 10.0) -> bool:
     """Refresh market_symbols from Yahoo's screener. Optional for a day: when the screener fails (it timed out after
     30 s with 0 bytes and stopped 6 runs before any price was loaded, 28 Nov - 12 Dec 2026), the stored list is used and
@@ -648,6 +676,9 @@ def main(argv: list[str] | None = None) -> int:
         print("eod: signal checks", db.rpc("svc_refresh_signal_checks"))
     except RuntimeError as e:
         print("eod: signal checks failed (the database cron runs them):", e)
+    # The signal gate (ADR-087): after the checks, before research notes and the notifier, which read confirmed signals only.
+    # Fail closed: a gate that did not run cleanly leaves every new signal unchecked (hidden), skips the notifier and fails the run.
+    gate_ok = run_signal_gate(db)
     # Not fatal either: a failed research batch stopped the run before the alerts (4 Nov 2026); the cron rebuilds notes.
     notes: list[int] = []
     try:
@@ -656,14 +687,17 @@ def main(argv: list[str] | None = None) -> int:
         print("eod: research notes", sum(notes))
     except RuntimeError as e:
         print(f"eod: research notes stopped after {sum(notes)} (the database cron rebuilds them):", e)
-    print("eod: notifier", db.rpc("svc_run_eod_notifier"))
+    if gate_ok:
+        print("eod: notifier", db.rpc("svc_run_eod_notifier"))
+    else:
+        print("eod: notifier SKIPPED: the signal gate did not run cleanly, so no new signal is confirmed; they stay hidden and unsent")
     # A handful of suspended / illiquid names always come back empty; flag the run only
     # when more than 2 % of previously covered symbols are missing (SME stocks don't count in market hours).
     counted, sme_wait = counted_missing(missing_old, {s: meta[s].get("segment") for s in meta}, now_utc)
     if sme_wait:
         print(f"eod: {len(sme_wait)} SME stock(s) returned nothing: Yahoo serves no SME history while the market is open;"
               " the evening run loads them")
-    return 1 if len(counted) > max(5, len(old) // 50) else 0
+    return 1 if (not gate_ok or len(counted) > max(5, len(old) // 50)) else 0
 
 
 if __name__ == "__main__":

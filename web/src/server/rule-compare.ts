@@ -3,7 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { throwIfFailed } from "@/lib/errors";
 import { compareTrades, type BuyLot, type Comparison, type Last, type LotSale, type RuleTrade, type Split } from "@/lib/rule-compare";
-import { RULE_KEYS } from "@/lib/rules";
+import { getLiveRuleKeys } from "@/server/live-rules";
 import { getQuotes } from "./market-data";
 
 const PAGE = 1000;
@@ -41,10 +41,11 @@ export async function loadComparison(db: SupabaseClient, opts: { symbol?: string
     if (opts.portfolioId) q = q.eq("portfolio_id", opts.portfolioId);
     return q.order("id").range(a, b);
   };
+  const liveKeys = await getLiveRuleKeys(db);
   const [lots, sales, firstRes] = await Promise.all([
     all<BuyLot>(lotPage),
     all<LotSale>(salePage),
-    db.from("signal_outcomes").select("entry_day").in("strategy", [...RULE_KEYS]).eq("side", "long").order("entry_day").limit(1),
+    db.from("signal_outcomes").select("entry_day").in("strategy", liveKeys).eq("side", "long").order("entry_day").limit(1),
   ]);
   throwIfFailed(firstRes);
   const recordsFrom = (firstRes.data?.[0]?.entry_day as string | undefined) ?? null;
@@ -64,6 +65,7 @@ export async function loadComparison(db: SupabaseClient, opts: { symbol?: string
             .select("strategy, symbol, entry_day, entry_price, exit_day, exit_price, exit_entry_fill, result, exit_label")
             .in("symbol", group)
             .eq("exchange", "NSE")
+            .in("strategy", liveKeys)
             .order("entry_day")
             .order("signal_id")
             .range(a, b),

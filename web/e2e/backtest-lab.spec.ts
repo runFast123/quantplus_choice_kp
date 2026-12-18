@@ -1,3 +1,4 @@
+import { HIDDEN_RULES } from "./helpers/rules";
 import { expect, test } from "./helpers/fixtures";
 
 /**
@@ -13,7 +14,8 @@ test.describe("backtest lab @backtest", () => {
     const lab = proPage.getByTestId("backtest-lab");
     await expect(lab).toBeVisible();
     const rules = lab.getByRole("radiogroup", { name: "Rule" }).getByRole("radio");
-    await expect(rules).toHaveCount(7);
+    await expect(rules).toHaveCount(4); // the live rules only (ADR-086)
+    for (const name of HIDDEN_RULES) await expect(lab).not.toContainText(name);
 
     // Pick a rule that has trades on this stock (a rule without any is disabled).
     const enabled = rules.filter({ hasNotText: /No trades on/ });

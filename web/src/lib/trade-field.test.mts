@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { RULE_KEYS } from "./rules";
 import { TRADE_FIELD } from "./trade-field-data";
-import { CORNER_VIEWS, VIEW, VIEW_RANGE, edgeX, fieldBox, hangClearance, fieldRows, fieldTotals, fewRules, dayMonthYear, isWin, monthYear, prism, project, rangeShort, rangeText, share, viewAt } from "./trade-field";
+import { CORNER_VIEWS, VIEW, VIEW_RANGE, edgeX, fieldBox, hangClearance, fieldRows, fieldTotals, fewRules, visibleField, dayMonthYear, isWin, monthYear, prism, project, rangeShort, rangeText, share, viewAt } from "./trade-field";
 
 test("the snapshot adds up: every row's ranges sum to its trades, and the rows plus the few make the total", () => {
   const { rows, few, total, wins, edges } = TRADE_FIELD;
@@ -99,4 +99,17 @@ test("the scale: 0 % sits mid-aisle, the other edges between two ranges", () => 
   assert.equal(edgeX(3), 4.25);
   assert.equal(edgeX(2), 3);
   assert.equal(edgeX(4), 5.5);
+});
+
+test("a hidden rule is left out of the field: its row, its note, the total and its wins (ADR-086)", () => {
+  const live = ["ma200_trend", "sma_trend", "supertrend_breakout", "secular_trend"];
+  const f = visibleField(TRADE_FIELD, live);
+  assert.deepEqual(f.rows.map((r) => r.key).sort(), ["ma200_trend", "sma_trend", "supertrend_breakout"]);
+  assert.deepEqual(f.few.map((r) => r.key), ["secular_trend"]);
+  assert.equal(f.total, f.rows.reduce((a, r) => a + r.n, 0) + f.few.reduce((a, r) => a + r.n, 0));
+  const rowWins = f.rows.reduce((a, r) => a + r.counts.reduce((s, c, i) => s + (isWin(i) ? c : 0), 0), 0);
+  assert.ok(f.wins >= rowWins && f.wins <= f.total);
+  assert.ok(!fieldRows(f).some((r) => r.key === "strong_trend" || r.key === "rsi_dip" || r.key === "kk_dip"));
+  assert.equal(visibleField(TRADE_FIELD, []).total, 0);
+  assert.equal(visibleField(TRADE_FIELD, RULE_KEYS).total, TRADE_FIELD.total);
 });

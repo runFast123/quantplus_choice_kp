@@ -1,6 +1,10 @@
 -- market_snapshot works the value check out once per read (migration 71, ADR-078): the same value numbers as
 -- market_valuation, null for a stock without financials, the Dry Run filter still answers, members only. Rolled back.
 begin;
+-- [078] fixture signals stand for ones the signal checker confirmed (see supabase_shim.sql)
+create trigger qp_confirm before insert on public.trading_signals for each row execute function test_support.auto_verify();
+-- Migration 76: every rule is live for this test (it checks the rules, not which ones members see).
+update public.rule_settings set status = 'live';
 
 create schema qp_t38;
 create function qp_t38.check(p_ok boolean, p_label text) returns void language plpgsql as $$

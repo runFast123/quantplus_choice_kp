@@ -1,7 +1,7 @@
 // Applies the shim, every migration, the dev seed and each tests/*.sql file
 // to a fresh in-memory PGlite database. Exits non-zero on the first failure.
 import { PGlite } from "@electric-sql/pglite";
-import { readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -43,9 +43,14 @@ const counts = await db.query(`
 console.log("      seed rows:", counts.rows[0]);
 
 const testDir = join(root, "tests");
-for (const f of readdirSync(testDir).filter((f) => /^\d+_.*\.sql$/.test(f)).sort()) {
+// ONLY=14,19 runs just those test files (a development shortcut; CI runs them all).
+const only = process.env.ONLY ? process.env.ONLY.split(",") : null;
+for (const f of readdirSync(testDir).filter((f) => /^\d+_.*\.sql$/.test(f) && (!only || only.includes(f.slice(0, f.indexOf("_"))))).sort()) {
   // Capture NOTICEs (PASS lines) for this file
   const lines = [];
+  // A test may ship fixed data: tests/fixtures/<same name>.json is handed to it as the setting test.fixture.
+  const fixture = join(testDir, "fixtures", f.replace(/\.sql$/, ".json"));
+  if (existsSync(fixture)) await db.query("select set_config('test.fixture', $1, false)", [read(fixture)]);
   await db.exec("set client_min_messages = notice").catch(() => {});
   try {
     await db.exec(read(join(testDir, f)), { onNotice: (n) => lines.push(n.message) });

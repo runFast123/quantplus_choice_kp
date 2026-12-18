@@ -1,6 +1,11 @@
--- Price guard and signal conditions (migration 57). A made-up stock with the Secular trend fixture of test 24 (a buy on
--- day 894, out at the 60-session review on day 954), then one bad low that would have hit the safety stop. Rolled back.
+-- Price guard and signal conditions (migration 57). A made-up stock with the Phoenix fixture of test 24 (a buy on day
+-- 894, entry only: no exit, since migration 77), then one bad low. The rules read it as the lower of open and close; a
+-- reviewed "real" low is read as stored and the stock's rules are worked out again. Rolled back.
 begin;
+-- [078] fixture signals stand for ones the signal checker confirmed (see supabase_shim.sql)
+create trigger qp_confirm before insert on public.trading_signals for each row execute function test_support.auto_verify();
+-- Migration 76: every rule is live for this test (it checks the rules, not which ones members see).
+update public.rule_settings set status = 'live';
 
 create schema qp_t26;
 create function qp_t26.check(p_ok boolean, p_label text) returns void language plpgsql as $$
@@ -61,29 +66,29 @@ select qp_t26.check((select count(*) = 0 from private.trusted_candles t
                        and (t.open, t.high, t.low, t.close, t.volume) is distinct from (c.open, c.high, c.low, c.close, c.volume)),
                     'every other day reads as stored');
 
--- 2. The rules: the bad low does not hit the stop.
+-- 2. The rules: the bad low changes nothing.
 select private.refresh_secular_trend(array['QPPG1']);
-select qp_t26.check(qp_t26.exit_reason() = 'REVIEW_60@' || qp_t26.ist(954),
-                    'a suspect low does not hit the safety stop: out at the 60-session review, as without it');
+select qp_t26.check(qp_t26.exit_reason() is null and (select count(*) = 1 from public.trading_signals
+                      where symbol = 'QPPG1' and strategy = 'secular_trend' and signal_type = 'buy'
+                        and (generated_at at time zone 'Asia/Kolkata')::date = qp_t26.ist(894)),
+                    'a suspect low changes nothing: the day-894 buy, no exit');
 
--- 3. An admin calls it real: the stock's rule history is worked out again and the stop is hit.
+-- 3. An admin calls it real: the stock's rule history is worked out again.
 select qp_t26.check((select (r->>'rebuilt')::boolean and r->>'was' = 'suspect'
                      from public.svc_review_candle('QPPG1', 'NSE', qp_t26.ist(900), 'real') r),
                     'review "real": rebuilt');
-select qp_t26.check(qp_t26.exit_reason() = 'STOP_HIT@' || qp_t26.ist(900)
-                    and (select (payload->>'exit_price')::numeric = (select (b.payload->>'stop')::numeric
-                                   from public.trading_signals b where b.symbol = 'QPPG1' and b.strategy = 'secular_trend'
-                                    and b.signal_type = 'buy')
-                         from public.trading_signals where symbol = 'QPPG1' and strategy = 'secular_trend' and signal_type = 'exit'),
-                    'a real low counts: out at the safety stop that day, at the stop');
+select qp_t26.check(qp_t26.exit_reason() is null and (select count(*) = 1 from public.trading_signals
+                      where symbol = 'QPPG1' and strategy = 'secular_trend' and signal_type = 'buy'),
+                    'a real low counts, and an entry-only rule still has its one buy and no exit');
 select qp_t26.check((select status = 'real' and reviewed_at is not null from public.candle_checks where symbol = 'QPPG1'),
                     'the review is kept');
 select qp_t26.check((select not (r->>'rebuilt')::boolean from public.svc_review_candle('QPPG1', 'NSE', qp_t26.ist(900), 'real') r),
                     'the same review again changes nothing the rules read');
 select qp_t26.check((select (r->>'rebuilt')::boolean from public.svc_review_candle('QPPG1', 'NSE', qp_t26.ist(900), 'bad') r),
                     'review "bad": rebuilt');
-select qp_t26.check(qp_t26.exit_reason() = 'REVIEW_60@' || qp_t26.ist(954),
-                    'set aside again: the review exit comes back');
+select qp_t26.check(qp_t26.exit_reason() is null and (select count(*) = 1 from public.trading_signals
+                      where symbol = 'QPPG1' and strategy = 'secular_trend' and signal_type = 'buy'),
+                    'set aside again: the same buy, no exit');
 do $$ begin
   perform public.svc_review_candle('QPPG1', 'NSE', current_date, 'bad');
   raise exception 'FAIL [a day that is not flagged cannot be reviewed]';
@@ -165,7 +170,7 @@ select qp_t26.check(not exists (select 1 from public.signal_conditions where sym
 insert into public.trading_signals (symbol, exchange, strategy, signal_type, payload, generated_at)
 values ('QPPG1', 'NSE', 'sma_trend', 'buy', '{}', qp_t26.day(1000) + interval '15 minutes');
 select private.refresh_signal_conditions(array['QPPG1']);
-select qp_t26.check(not exists (select 1 from public.signal_conditions where symbol = 'QPPG1' and strategy = 'sma_trend'),
+select qp_t26.check(not exists (select 1 from public.signal_conditions where symbol = 'QPPG1' and strategy = 'sma_trend' and signal_day = qp_t26.ist(1000)),
                     'a recent buy without its day''s weather and breadth waits');
 insert into public.market_weather (day, nifty, nifty_sma50, nifty_sma200, vix, state)
 values (qp_t26.ist(1000), 21000, 20000, 19000, 15, 'stormy') on conflict (day) do update set state = 'stormy';
@@ -173,7 +178,7 @@ insert into public.market_breadth (day, breadth50, breadth200, stocks) values (q
 on conflict (day) do update set breadth50 = 0.3;
 select private.refresh_signal_conditions(array['QPPG1']);
 select qp_t26.check((select (features->>'wx')::int = 0 and (features->>'breadth50')::numeric = 0.3
-                     from public.signal_conditions where symbol = 'QPPG1' and strategy = 'sma_trend'),
+                     from public.signal_conditions where symbol = 'QPPG1' and strategy = 'sma_trend' and signal_day = qp_t26.ist(1000)),
                     'then it is written');
 select qp_t26.check(private.refresh_signal_conditions(array['QPPG1']) = 0, 'frozen: re-running writes nothing');
 select qp_t26.check(pg_get_functiondef('public.svc_refresh_signal_checks(boolean)'::regprocedure)

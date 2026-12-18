@@ -8,11 +8,11 @@ import { ChartBand } from "@/components/landing/chart-band";
 import { CountUp } from "@/components/landing/count-up";
 import { FeatureGrid } from "@/components/landing/feature-grid";
 import { CloseScene } from "@/components/landing/close-scene";
-import { MoneyRace } from "@/components/landing/money-race";
 import { ProductVideo } from "@/components/landing/product-video";
 import { TrustPoints, WorksWith } from "@/components/landing/proof";
 import { StepsStory } from "@/components/landing/steps-story";
 import { TradeField } from "@/components/landing/trade-field";
+import { getPublicLiveRuleKeys } from "@/server/privileged/rules";
 import { SITE_URL } from "@/lib/env";
 import { ButtonLink } from "@/components/ui/button";
 
@@ -24,7 +24,7 @@ import { ButtonLink } from "@/components/ui/button";
  */
 const TITLE = "QuantsPulse: rule-based signals for NSE stocks";
 const DESCRIPTION =
-  "Seven published rules check the NSE stocks you follow after every close. Each bullish signal comes with a plan for when it turns bearish and the rule's tested record. Research, not advice; signals on your broker's chart with the Chrome extension.";
+  "Seven published rules check the NSE stocks you follow after every close. Short-term bullish signals come with a plan for when they turn bearish; Apex, Recoil and Springboard show their tested record. Research, not advice; signals on your broker's chart with the Chrome extension.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -34,7 +34,9 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
 };
 
-export default function Home() {
+export default async function Home() {
+  // The trade field draws only the rules switched on (ADR-086); a read that fails draws none, never all.
+  const liveKeys = await getPublicLiveRuleKeys();
   return (
     <>
       <LegacyHashRedirect />
@@ -61,7 +63,7 @@ export default function Home() {
             </span>
           </h1>
           <p className="hero-in mx-auto mt-5 max-w-[34rem] text-[17px] leading-7 text-muted-foreground" style={{ "--d": "320ms" } as React.CSSProperties}>
-            Seven tested rules read every NSE stock each evening. When one fires, you see why, and the way out is set before you act.
+            Seven rules read every NSE stock each evening. When one fires, you see why, and a short-term signal comes with its way out set before you act.
           </p>
           <div className="hero-in mt-8 flex flex-wrap items-center justify-center gap-3" style={{ "--d": "420ms" } as React.CSSProperties}>
             <SessionButtonLink href="/signup" signedInHref="/app" signedInLabel="Open the desk" size="lg">
@@ -93,25 +95,13 @@ export default function Home() {
         </section>
 
         {/* ---------------- ₹1 lakh, followed two ways (the USP, in numbers) ---------------- */}
-        <section aria-labelledby="race" className="mx-auto max-w-[1000px] px-5 pt-24 md:px-8">
-          <h2 id="race" className="reveal display text-center text-[34px] leading-[1.1] md:text-[46px]">
-            Your money, followed two ways.
-          </h2>
-          <p className="reveal mx-auto mt-3 max-w-[36rem] text-center text-[15.5px] text-muted-foreground">
-            Our trend signals against the indicators every chart site shows.
-          </p>
-          <div className="reveal mt-10">
-            <MoneyRace />
-          </div>
-        </section>
-
         {/* ---------------- Numbers ---------------- */}
         <section aria-label="In numbers" className="mx-auto max-w-[1240px] px-5 pt-20 md:px-8">
           <dl className="grid grid-cols-2 gap-y-8 border-y border-border py-10 md:grid-cols-4">
             {(
               [
                 [3600, "+", "NSE listings checked"],
-                [12871, "", "tested trades, 2019–26"],
+                [6136, "", "tested trades, 2019–26"],
                 [7, "", "signal rules"],
                 [5, " pm", "IST, every weekday"],
               ] as const
@@ -154,7 +144,7 @@ export default function Home() {
             Built to be trusted.
           </h2>
           <div className="mt-12">
-            <TradeField />
+            <TradeField liveKeys={liveKeys} />
           </div>
           <div className="mt-16">
             <TrustPoints />

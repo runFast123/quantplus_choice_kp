@@ -2,7 +2,7 @@ import "server-only";
 
 import { isoDaysAgo } from "@/lib/format";
 import { throwIfFailed } from "@/lib/errors";
-import { RULE_KEYS } from "@/lib/rules";
+import { getLiveRuleKeys } from "@/server/live-rules";
 import type { Quote, Signal, WatchlistItem } from "@/lib/types";
 import { getBreadth, getQuotes, getSparks, type HoldingCore } from "@/server/market-data";
 import { getNews, getResearch, type NewsItem, type ResearchNote } from "@/server/news-data";
@@ -47,6 +47,7 @@ export async function loadOverview(s: Session): Promise<OverviewData | null> {
   const holdings = (holdingsRes.data ?? []) as OverviewData["holdings"];
   const tracked = [...new Set([...radarSymbols, ...holdings.map((h) => h.symbol)])];
 
+  const liveKeys = await getLiveRuleKeys(db);
   const [quotes, sparks, signalsRes, notes, headlines] = await Promise.all([
     getQuotes(db, tracked),
     getSparks(db, radarSymbols, 45),
@@ -55,7 +56,7 @@ export async function loadOverview(s: Session): Promise<OverviewData | null> {
           .from("trading_signals")
           .select("id, symbol, exchange, strategy, signal_type, payload, generated_at")
           .in("symbol", tracked)
-          .in("strategy", [...RULE_KEYS])
+          .in("strategy", liveKeys)
           .gte("generated_at", since)
           .order("generated_at", { ascending: false })
           .limit(12)

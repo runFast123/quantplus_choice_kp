@@ -83,8 +83,8 @@ describe("buildTradeLog", () => {
   });
 
   test("an open trend trade enters at the next open and reads the latest close", () => {
-    const signals = [sig("ma200_trend", "buy", "2026-11-02", { close: 100, stop: 90 })];
-    const [row] = buildTradeLog(signals, candles, "ma200_trend");
+    const signals = [sig("strong_trend", "buy", "2026-11-02", { close: 100, stop: 90 })];
+    const [row] = buildTradeLog(signals, candles, "strong_trend");
     assert.equal(row.open, true);
     assert.equal(row.entryPrice, 102);
     assert.equal(row.exitDay, null);
@@ -117,12 +117,56 @@ describe("buildTradeLog", () => {
   });
 
   test("a signal on the latest session waits for its entry", () => {
-    const signals = [sig("supertrend_breakout", "buy", "2026-11-06", { close: 98 })];
-    const [row] = buildTradeLog(signals, candles, "supertrend_breakout");
+    const signals = [sig("strong_trend", "buy", "2026-11-06", { close: 98 })];
+    const [row] = buildTradeLog(signals, candles, "strong_trend");
     assert.equal(row.open, true);
     assert.equal(row.entryPrice, null);
     assert.equal(row.resultPct, null);
     assert.equal(row.peakPct, null);
+  });
+
+  test("the owner's-spec rules enter at the signal close (S), not the next open", () => {
+    // Bedrock: bullish on the 2nd (close 100), closed on the 5th at 96 (under its stop 97): S = 100, E = 96
+    const signals = [
+      sig("ma200_trend", "buy", "2026-11-02", { close: 100, fill: 100, stop: 97 }),
+      sig("ma200_trend", "exit", "2026-11-05", { close: 96, exit_price: 96, entry_fill: 100, pnl_pct: -4, result: "SWING_LOW", bars_held: 3 }),
+    ];
+    const [row] = buildTradeLog(signals, candles, "ma200_trend");
+    assert.equal(row.open, false);
+    assert.equal(row.entryDay, "2026-11-02");
+    assert.equal(row.entryPrice, 100);
+    assert.equal(row.exitPrice, 96);
+    assert.equal(row.resultPct, -4);
+    assert.equal(row.reason, "Safety level broken");
+    assert.equal(row.sessions, 3);
+    // the highest and lowest prices count only the sessions after the signal day (the 2nd's own high of 101 does not)
+    assert.equal(row.peakPct, 13);
+    assert.equal(row.lowPct, -5);
+    // an open trade reads the latest close against S
+    const [open] = buildTradeLog([sig("supertrend_breakout", "buy", "2026-11-03", { close: 103, fill: 103 })], candles, "supertrend_breakout");
+    assert.equal(open.open, true);
+    assert.equal(open.entryPrice, 103);
+    assert.ok(Math.abs((open.resultPct ?? 0) - ((98 - 103) / 103) * 100) < 1e-9);
+    // a signal on the latest session already has its entry: its close
+    const [latest] = buildTradeLog([sig("supertrend_breakout", "buy", "2026-11-06", { close: 98, fill: 98 })], candles, "supertrend_breakout");
+    assert.equal(latest.entryPrice, 98);
+    assert.equal(latest.resultPct, 0);
+  });
+
+  test("long-term rules never close: every trade is open and none counts as a closed result", () => {
+    const signals = [
+      sig("secular_trend", "buy", "2026-11-02", { close: 100, fill: 100 }),
+      sig("secular_trend", "buy", "2026-11-04", { close: 111, fill: 111 }),
+      sig("secular_trend", "exit", "2026-11-05", { close: 96, exit_price: 96, entry_fill: 111, pnl_pct: -13, result: "STOP_HIT" }), // an old row: ignored
+    ];
+    const rows = buildTradeLog(signals, candles, "secular_trend");
+    assert.equal(rows.length, 2);
+    assert.ok(rows.every((r) => r.open && r.exitDay == null && r.reason == null));
+    assert.deepEqual(rows.map((r) => r.entryPrice), [111, 100]);
+    const s = summarizeTradeLog(rows);
+    assert.equal(s.closed, 0);
+    assert.equal(s.open, 2);
+    assert.equal(s.avgPct, null);
   });
 
   test("the IST day of a UTC timestamp", () => {
@@ -133,11 +177,11 @@ describe("buildTradeLog", () => {
 describe("summarizeTradeLog", () => {
   test("closed trades only; open ones counted apart", () => {
     const signals = [
-      sig("sma_trend", "buy", "2026-11-02", { close: 100 }),
-      sig("sma_trend", "exit", "2026-11-04", { entry_fill: 102, exit_price: 111, pnl_pct: 8.82, result: "REVIEW_60" }),
-      sig("sma_trend", "buy", "2026-11-05", { close: 96 }),
+      sig("strong_trend", "buy", "2026-11-02", { close: 100 }),
+      sig("strong_trend", "exit", "2026-11-04", { entry_fill: 102, exit_price: 111, pnl_pct: 8.82, result: "REVIEW_60" }),
+      sig("strong_trend", "buy", "2026-11-05", { close: 96 }),
     ];
-    const s = summarizeTradeLog(buildTradeLog(signals, candles, "sma_trend"));
+    const s = summarizeTradeLog(buildTradeLog(signals, candles, "strong_trend"));
     assert.equal(s.closed, 1);
     assert.equal(s.won, 1);
     assert.equal(s.avgPct, 8.82);
@@ -246,13 +290,13 @@ describe("signal journey (from the signal day, apart from the rule's entry recor
 describe("summarizeTradeLog median", () => {
   test("the median of the closed results", () => {
     const signals = [
-      sig("sma_trend", "buy", "2026-11-02", { close: 100 }),
-      sig("sma_trend", "exit", "2026-11-03", { entry_fill: 100, exit_price: 110, pnl_pct: 10, result: "REVIEW_60" }),
-      sig("sma_trend", "buy", "2026-11-04", { close: 100 }),
-      sig("sma_trend", "exit", "2026-11-05", { entry_fill: 100, exit_price: 101, pnl_pct: 1, result: "REVIEW_60" }),
-      sig("sma_trend", "buy", "2026-11-06", { close: 100 }),
+      sig("strong_trend", "buy", "2026-11-02", { close: 100 }),
+      sig("strong_trend", "exit", "2026-11-03", { entry_fill: 100, exit_price: 110, pnl_pct: 10, result: "REVIEW_60" }),
+      sig("strong_trend", "buy", "2026-11-04", { close: 100 }),
+      sig("strong_trend", "exit", "2026-11-05", { entry_fill: 100, exit_price: 101, pnl_pct: 1, result: "REVIEW_60" }),
+      sig("strong_trend", "buy", "2026-11-06", { close: 100 }),
     ];
-    const s = summarizeTradeLog(buildTradeLog(signals, candles, "sma_trend"));
+    const s = summarizeTradeLog(buildTradeLog(signals, candles, "strong_trend"));
     assert.equal(s.closed, 2);
     assert.equal(s.medianPct, 5.5);
     assert.equal(summarizeTradeLog([]).medianPct, null);

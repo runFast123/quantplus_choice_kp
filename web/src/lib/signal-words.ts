@@ -60,6 +60,7 @@ const CLOSE_REASONS: Record<string, string> = {
   BOUNCE: "Bounced",
   TIME_10: "Time limit",
   ST_RED: "Trend turned down",
+  SWING_LOW: "Safety level broken",
   TIME_EXIT: "Time limit",
   TARGET_1_HIT_TIME_EXIT: `${PULSE_LEVELS[0]}, then time limit`,
   T1_HIT_THEN_TIME_EXIT: `${PULSE_LEVELS[0]}, then time limit`,

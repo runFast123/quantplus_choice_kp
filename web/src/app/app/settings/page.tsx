@@ -9,6 +9,7 @@ import { CONSENT_COPY } from "@/lib/consents";
 import { date, dateTime, relative } from "@/lib/format";
 import { can, requireSession } from "@/server/session";
 import { DEFAULT_EXIT_RULES, isRule } from "@/lib/rules";
+import { getLiveRules } from "@/server/live-rules";
 import { ConsentSwitch, DeleteAccountForm, ExitRulesForm, PasswordForm, ProfileForm } from "./forms";
 import { PushControls } from "./push-controls";
 
@@ -122,9 +123,10 @@ async function PrivacyTab() {
 
 async function NotificationsTab() {
   const s = await requireSession();
-  const [{ data }, prefs] = await Promise.all([
+  const [{ data }, prefs, liveRules] = await Promise.all([
     s.supabase.from("push_subscriptions").select("id, user_agent, created_at, last_success_at").order("created_at"),
     s.supabase.from("notification_prefs").select("exit_rules, stay_in").maybeSingle(),
+    getLiveRules(s.supabase),
   ]);
   const browsers = data ?? [];
   const chosen = prefs.data ? (prefs.data.exit_rules as string[]).filter(isRule) : DEFAULT_EXIT_RULES;
@@ -162,7 +164,7 @@ async function NotificationsTab() {
         info="When a rule closes its trade in a stock you hold, we can tell you. It never changes your holding and it is not advice to sell."
         className="lg:col-span-2"
       >
-        <ExitRulesForm chosen={chosen} stayIn={{ on: Boolean(prefs.data?.stay_in), allowed: can(s, "stay_in") }} />
+        <ExitRulesForm rules={liveRules} chosen={chosen} stayIn={{ on: Boolean(prefs.data?.stay_in), allowed: can(s, "stay_in") }} />
       </Panel>
     </div>
   );

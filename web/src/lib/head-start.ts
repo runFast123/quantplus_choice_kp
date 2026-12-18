@@ -9,7 +9,7 @@
  * It never forecasts and never says "early is better" (AGENTS rule 13).
  */
 import { HEAD_START, type BandStats } from "./head-start-data";
-import { RULES, type RuleKey } from "./rules";
+import { hasTestedRecord, RULES, type RuleKey } from "./rules";
 
 export const MIN_TRADES = 30;
 /** Medians closer than this (percentage points) read as "about the same". */
@@ -65,9 +65,12 @@ export interface RuleRow {
   steady: Exclude<Verdict, "too few"> | null;
 }
 
-/** One row per live rule for the stock's band, in the rules' display order. */
+/**
+ * One row per rule with a tested record for the stock's band, in the rules' display order. The four rules rewritten to the
+ * owner's spec (migration 77, ADR-086) have none yet: the study was run on their old definitions, so they are left out.
+ */
 export function rowsFor(band: BandKey): RuleRow[] {
-  return RULES.map((r) => {
+  return RULES.filter((r) => hasTestedRecord(r.key)).map((r) => {
     const rec = HEAD_START[r.key];
     const periods = PERIODS.map((p) => {
       const b = rec.bands[band][p.key];
@@ -102,7 +105,8 @@ export function summaryOf(rows: RuleRow[]): string {
 }
 
 /**
- * The same ₹10 lakh through one 10-slot portfolio (research/strategies/portfolio_plain.py, 27 Nov 2026): the five trend
+ * NOT SHOWN since migration 77 (ADR-086): "ours" is the five trend rules of their old definitions, four of which were
+ * rewritten. Kept for the re-test. The same ₹10 lakh through one 10-slot portfolio (research/strategies/portfolio_plain.py, 27 Nov 2026): the five trend
  * rules against the plain indicators chart sites show, each year's 300 most traded NSE stocks, 0.5 % round-trip cost.
  * `end` = what ₹10 lakh became (₹ lakh), `fall` = worst fall (%). The trend rules beat every plain indicator in both
  * periods (the decision written before the run); the dip rules alone did not, so they are not claimed here.

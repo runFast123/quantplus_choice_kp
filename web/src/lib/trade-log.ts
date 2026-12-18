@@ -1,4 +1,5 @@
 import { isDipRule } from "./dip-rules";
+import { entersAtSignalClose, isLongTermRule } from "./rules";
 import { closeReason, milestoneReached } from "./signal-words";
 import type { Candle, Signal } from "./types";
 
@@ -8,7 +9,9 @@ import type { Candle, Signal } from "./types";
  * price went in between, and how long it lasted. Pure, so the page and the tests agree.
  *
  * Prices: the entry is the price the rule entered at (the closing signal's stored entry fill; for a trade still open,
- * the dip rules' limit fill or the next session's open for the trend rules, which enter at the next open). The highest
+ * the dip rules' limit fill, the signal close for the four rules of the owner's spec (ADR-086), or the next session's
+ * open for the other trend rules, which enter at the next open). Phoenix and Vanguard are entry-only: they never send a
+ * closing signal, so every one of their trades is open and none counts as a closed result. The highest
  * and lowest prices are the sessions' highs and lows from the entry session to the closing session, starting at the
  * entry price, so nothing before the entry counts. Before costs; the closed result is the rule's own stored result.
  */
@@ -181,8 +184,10 @@ export function buildTradeLog(signals: Signal[], candles: Candle[], strategy: st
   const indexOn = (day: string) => days.indexOf(day);
   /** The first session on or after `day`. */
   const indexFrom = (day: string) => days.findIndex((d) => d >= day);
+  const closeEntry = entersAtSignalClose(strategy);
+  const longTerm = isLongTermRule(strategy);
   const mine = signals
-    .filter((s) => s.strategy === strategy)
+    .filter((s) => s.strategy === strategy && !(longTerm && s.signal_type !== "buy"))
     .sort((a, b) => a.generated_at.localeCompare(b.generated_at) || a.id - b.id);
 
   const pairs: { buy: Signal; exit: Signal | null }[] = [];
@@ -202,13 +207,18 @@ export function buildTradeLog(signals: Signal[], candles: Candle[], strategy: st
     const signalDay = setupDay ?? session;
     const dip = isDipRule(strategy);
     // A later bullish signal with no bearish one between: this trade's close was never stored, so it is not "open".
-    const open = !exit && i === pairs.length - 1;
+    const open = !exit && (longTerm || i === pairs.length - 1);
     const sessionIdx = indexOn(session);
-    // Dip rules enter during their stamped session (a limit fill); the others at the next session's open.
-    const entryIdx = dip ? (sessionIdx >= 0 ? sessionIdx : indexFrom(session)) : sessionIdx >= 0 ? sessionIdx + 1 : indexFrom(session);
+    // Dip rules enter during their stamped session (a limit fill) and the owner's-spec rules at that session's close;
+    // the others at the next session's open.
+    const entryIdx =
+      dip || closeEntry ? (sessionIdx >= 0 ? sessionIdx : indexFrom(session)) : sessionIdx >= 0 ? sessionIdx + 1 : indexFrom(session);
     const entryCandle = entryIdx >= 0 && entryIdx < candles.length ? candles[entryIdx] : null;
     const entryPrice =
-      num(exit?.payload.entry_fill) ?? (dip ? num(buy.payload.fill) : null) ?? (entryCandle ? entryCandle.open : null);
+      num(exit?.payload.entry_fill) ??
+      (dip || closeEntry ? num(buy.payload.fill) : null) ??
+      (closeEntry ? num(buy.payload.close) : null) ??
+      (entryCandle ? (closeEntry ? entryCandle.close : entryCandle.open) : null);
     const exitDay = exit ? istDay(exit.generated_at) : null;
     const exitPrice = exit ? (num(exit.payload.exit_price) ?? num(exit.payload.close)) : null;
 
@@ -222,7 +232,8 @@ export function buildTradeLog(signals: Signal[], candles: Candle[], strategy: st
       const last = endIdx >= 0 ? Math.min(endIdx, candles.length - 1) : candles.length - 1;
       let hi = entryPrice;
       let lo = entryPrice;
-      for (let k = entryIdx; k <= last; k++) {
+      // Entered at the signal close: only the sessions after it count for the highest and lowest prices.
+      for (let k = closeEntry ? entryIdx + 1 : entryIdx; k <= last; k++) {
         if (candles[k].high > hi) {
           hi = candles[k].high;
           peakDay = days[k];
@@ -234,7 +245,7 @@ export function buildTradeLog(signals: Signal[], candles: Candle[], strategy: st
       }
       peakPct = pctOf(hi, entryPrice);
       lowPct = pctOf(lo, entryPrice);
-      sessions = last >= entryIdx ? last - entryIdx + 1 : null;
+      sessions = closeEntry ? (last >= entryIdx ? last - entryIdx : null) : last >= entryIdx ? last - entryIdx + 1 : null;
     }
     const held = num(exit?.payload.bars_held);
     if (held != null) sessions = held;

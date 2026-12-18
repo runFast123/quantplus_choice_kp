@@ -55,3 +55,14 @@ language sql as $$
 $$;
 
 create publication supabase_realtime;
+
+-- [078, signal gate] Test support. Since migration 78 a member sees, and the notifier and the derived tables use, only
+-- signals the independent checker confirmed (verify_status = 'ok'). Older tests insert made-up signals as if it had:
+-- they add the trigger below (rolled back with the test). 44_signal_gate.sql is the test of the gate itself and does not.
+create schema test_support;
+create function test_support.auto_verify() returns trigger language plpgsql as $$
+begin
+  new.verify_status := coalesce(new.verify_status, 'ok');
+  new.verified_at   := coalesce(new.verified_at, now());
+  return new;
+end $$;

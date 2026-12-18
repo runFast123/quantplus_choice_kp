@@ -1,6 +1,10 @@
 -- Only the rules in use speak for a stock today (migration 68, ADR-077): a replaced rule's newer signal does not become
 -- the stock's last signal; a stock with only replaced-rule signals has none; a live rule's signal does. Rolled back.
 begin;
+-- [078] fixture signals stand for ones the signal checker confirmed (see supabase_shim.sql)
+create trigger qp_confirm before insert on public.trading_signals for each row execute function test_support.auto_verify();
+-- Migration 76: every rule is live for this test (it checks the rules, not which ones members see).
+update public.rule_settings set status = 'live';
 
 create schema qp_t36;
 create function qp_t36.check(p_ok boolean, p_label text) returns void language plpgsql as $$

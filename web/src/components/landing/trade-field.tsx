@@ -11,6 +11,7 @@ import {
   fieldRows,
   edgeX,
   fieldTotals,
+  visibleField,
   isWin,
   prism,
   rangeShort,
@@ -36,12 +37,14 @@ const ZERO = TRADE_FIELD.edges.indexOf(0);
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.webdriver;
 const pctOf = (v: number, start: number, size: number) => `${(((v - start) / size) * 100).toFixed(2)}%`;
 
-export function TradeField() {
-  const backToFront = useMemo(() => fieldRows(), []);
+export function TradeField({ liveKeys }: { liveKeys: readonly string[] }) {
+  // Only the rules switched on (ADR-086): the snapshot holds every rule, a hidden one is left out here.
+  const field = useMemo(() => visibleField(TRADE_FIELD, liveKeys), [liveKeys]);
+  const backToFront = useMemo(() => fieldRows(field), [field]);
   const frontToBack = useMemo(() => [...backToFront].reverse(), [backToFront]);
   const box = useMemo(() => fieldBox(frontToBack), [frontToBack]);
-  const few = fewRules();
-  const totals = fieldTotals();
+  const few = fewRules(field);
+  const totals = fieldTotals(field);
 
   const [grow, setGrow] = useState<"done" | "armed" | "go">("done");
   const [view, setView] = useState<View>(VIEW);

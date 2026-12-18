@@ -1,6 +1,8 @@
 -- Longer history and the rule rebuild (migration 43, ADR-041). Rolled back.
 begin;
 
+-- [078] fixture signals stand for ones the signal checker confirmed (see supabase_shim.sql)
+create trigger qp_confirm before insert on public.trading_signals for each row execute function test_support.auto_verify();
 create schema qp_t17;
 create function qp_t17.check(p_ok boolean, p_label text) returns void language plpgsql as $$
 begin
@@ -25,19 +27,21 @@ update public.market_symbols set history_days = 900 where symbol = 'QPRH1';
 select qp_t17.check((select history_days = 1300 from public.market_symbols where symbol = 'QPRH1'),
                     'history: never lowered under 1,300 for the 500 largest');
 
--- 2. the rebuild: QPRH1 flat at 100 for 300 sessions, then up 0.5 a day (200-day trend buys on day 312, see test 15)
+-- 2. the rebuild: QPRH1 flat at 100 for 300 sessions, then up 0.5 a day with dips to 98 on days 304 and 310. Bedrock
+-- (migration 77) buys on day 311: the close is back over a rising 200-day average, and the day-304 low (97) is its
+-- latest confirmed swing low. The day-310 low is not confirmed yet.
 insert into public.market_candles (symbol, exchange, interval, ts, open, high, low, close, volume)
 select 'QPRH1', 'NSE', '1d', qp_t17.day(d), c, c + 1, c - 1, c, 1000000
-from (select d, (case when d <= 300 then 100 else 100 + 0.5 * (d - 300) end)::numeric c from generate_series(1, 400) d) x;
+from (select d, (case when d <= 300 then 100 when d in (304, 310) then 98 else 100 + 0.5 * (d - 300) end)::numeric c from generate_series(1, 400) d) x;
 delete from public.trading_signals where symbol = 'QPRH1';
--- What a shorter history had written: a 200-day trend buy on day 330, inside the trade the full history opens on day 312,
+-- What a shorter history had written: a Bedrock buy on day 330, inside the trade the full history opens on day 311,
 -- and an old rule's signal, which is history and must stay.
 insert into public.trading_signals (symbol, exchange, strategy, signal_type, payload, generated_at) values
   ('QPRH1', 'NSE', 'ma200_trend', 'buy', '{"close": 115, "stop": 100, "label": "200-day trend"}', qp_t17.day(330) + interval '15 minutes'),
   ('QPRH1', 'NSE', 'rsi_reversal', 'buy', '{"close": 101}', qp_t17.day(305) + interval '15 minutes');
 
 select qp_t17.check((select (private.rebuild_rule_signals(array['QPRH1']) ->> 'deleted')::int = 1), 'rebuild: the five rules'' signals are removed first');
-select qp_t17.check((select count(*) = 1 and bool_and((generated_at at time zone 'Asia/Kolkata')::date = (qp_t17.day(312) at time zone 'Asia/Kolkata')::date)
+select qp_t17.check((select count(*) = 1 and bool_and((generated_at at time zone 'Asia/Kolkata')::date = (qp_t17.day(311) at time zone 'Asia/Kolkata')::date)
                        from public.trading_signals where symbol = 'QPRH1' and strategy = 'ma200_trend' and signal_type = 'buy'),
                     'rebuild: the buy the full history gives, not the one written on a shorter history');
 select qp_t17.check(exists (select 1 from public.trading_signals where symbol = 'QPRH1' and strategy = 'rsi_reversal'),
@@ -51,7 +55,7 @@ create table qp_t17.live as select count(*)::int as n from public.trading_signal
   where symbol = 'QPRH1' and strategy in (select e.strategy from public.rule_expectations e);
 select qp_t17.check((select (r ->> 'deleted')::int = (select n from qp_t17.live) and (r ->> 'same_id')::int = (select n from qp_t17.live)
                      from (select private.rebuild_rule_signals(array['QPRH1']) r) x)
-                    and (select count(*) = 2 from public.trading_signals where symbol = 'QPRH1' and strategy = 'ma200_trend'),
+                    and (select count(*) = 1 from public.trading_signals where symbol = 'QPRH1' and strategy = 'ma200_trend'),
                     'rebuild: running it again gives the same signals');
 select qp_t17.check((select array_agg(id order by id) from public.trading_signals where symbol = 'QPRH1' and strategy = 'ma200_trend')
                     = (select array_agg(id order by id) from qp_t17.ids),

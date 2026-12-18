@@ -2,6 +2,8 @@
 -- Rolled back. Needs the dev seed (market candles + symbols).
 begin;
 
+-- [078] fixture signals stand for ones the signal checker confirmed (see supabase_shim.sql)
+create trigger qp_confirm before insert on public.trading_signals for each row execute function test_support.auto_verify();
 create schema qp_t4;
 create function qp_t4.check(p_ok boolean, p_label text) returns void language plpgsql as $$
 begin

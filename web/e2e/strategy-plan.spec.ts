@@ -1,5 +1,6 @@
 import { chooseRule, expectRule } from "./helpers/chart";
 import { expect, test } from "./helpers/fixtures";
+import { HIDDEN_RULES, LIVE_RULES } from "./helpers/rules";
 
 test.describe("Strategy-Isolated Signals Chart & KK Breakout Plan", () => {
   test("the chart opens with no signals; a rule chosen there and in the Trade logs is the same rule (ADR-082)", async ({ proPage }) => {
@@ -9,21 +10,23 @@ test.describe("Strategy-Isolated Signals Chart & KK Breakout Plan", () => {
     // 1. The Signals menu: None first (and chosen), the seven rules, then All rules
     await proPage.getByTestId("chart-signals-menu").click();
     const strategyGroup = proPage.getByRole("radiogroup", { name: "Signals to show" });
-    for (const name of [/^None/, /^Apex/, /^Vanguard/, /^Bedrock/, /^Phoenix/, /^Voyager/, /^Recoil/, /^Springboard/, /^All rules/]) {
+    for (const name of [/^None/, /^Vanguard/, /^Bedrock/, /^Phoenix/, /^Voyager/, /^All rules/]) {
       await expect(strategyGroup.getByRole("radio", { name })).toBeVisible();
     }
+    // A hidden rule is not a choice (ADR-086)
+    for (const name of HIDDEN_RULES) await expect(strategyGroup.getByRole("radio", { name: new RegExp(`^${name}`) })).toHaveCount(0);
     await expect(strategyGroup.getByRole("radio").first()).toHaveAccessibleName(/^None/);
     await expect(strategyGroup.getByRole("radio", { name: /^None/ })).toHaveAttribute("aria-checked", "true");
     await proPage.keyboard.press("Escape");
     await expect(strategyGroup).toHaveCount(0);
     await expect(proPage.getByTestId("chart-signals-menu")).toBeFocused();
 
-    // 2. Springboard on the chart: the Trade logs show Springboard too
-    await chooseRule(proPage, /^Springboard/);
-    await expectRule(proPage, "Springboard");
+    // 2. Voyager on the chart: the Trade logs show Voyager too
+    await chooseRule(proPage, /^Voyager/);
+    await expectRule(proPage, "Voyager");
     await proPage.getByRole("tab", { name: "Trade logs" }).click();
     const logRules = proPage.getByTestId("trade-logs").getByRole("radiogroup", { name: "Rule" });
-    await expect(logRules.getByRole("radio", { name: /^Springboard/ })).toHaveAttribute("aria-checked", "true");
+    await expect(logRules.getByRole("radio", { name: /^Voyager/ })).toHaveAttribute("aria-checked", "true");
     await expect(proPage.getByTestId("trade-logs")).not.toContainText("KK"); // members never see the technique's name (ADR-067)
 
     // 3. Bedrock in the Trade logs: the chart shows Bedrock
@@ -51,9 +54,10 @@ test.describe("Strategy-Isolated Signals Chart & KK Breakout Plan", () => {
     const logs = proPage.getByTestId("trade-logs");
     await expect(logs).toBeVisible();
     const rules = logs.getByRole("radiogroup", { name: "Rule" });
-    for (const name of ["Apex", "Vanguard", "Bedrock", "Phoenix", "Voyager", "Recoil", "Springboard"]) {
+    for (const name of LIVE_RULES) {
       await expect(rules.getByRole("radio", { name: new RegExp(`^${name}`) })).toBeAttached();
     }
+    for (const name of HIDDEN_RULES) await expect(rules.getByRole("radio", { name: new RegExp(`^${name}`) })).toHaveCount(0);
     const view = info.project.name === "mobile" ? logs.getByTestId("trade-log-cards") : logs.getByTestId("trade-log-table");
     if (await view.count()) {
       await expect(view).toContainText(/Bullish/);

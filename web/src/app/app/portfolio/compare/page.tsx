@@ -11,7 +11,8 @@ import { Pager, pageParam } from "@/components/ui/pager";
 import { date } from "@/lib/format";
 import { istToday } from "@/lib/ledger";
 import { comparisonCsv, MATCH_SESSIONS, type BuyMatch, type SaleMatch } from "@/lib/rule-compare";
-import { isRule, RULES } from "@/lib/rules";
+import { isRule } from "@/lib/rules";
+import { getLiveRules } from "@/server/live-rules";
 import { loadComparison } from "@/server/rule-compare";
 import { can, requireSession } from "@/server/session";
 
@@ -43,7 +44,8 @@ export default async function ComparePage({ searchParams }: PageProps<"/app/port
 
   const sp = await searchParams;
   const str = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : "");
-  const rule = isRule(str("rule")) ? str("rule") : "";
+  const liveRules = await getLiveRules(s.supabase);
+  const rule = isRule(str("rule")) && liveRules.some((r) => r.key === str("rule")) ? str("rule") : "";
   const stock = SYMBOL.test(str("stock").toUpperCase()) ? str("stock").toUpperCase() : "";
   const show = ["buys", "sales"].includes(str("show")) ? str("show") : "";
   const outcome = ["better", "worse"].includes(str("outcome")) ? str("outcome") : "";
@@ -174,7 +176,7 @@ export default async function ComparePage({ searchParams }: PageProps<"/app/port
           Rule
           <Select name="rule" defaultValue={rule}>
             <option value="">All rules</option>
-            {RULES.map((r) => (
+            {liveRules.map((r) => (
               <option key={r.key} value={r.key}>
                 {r.name}
               </option>

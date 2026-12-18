@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { HEAD_START } from "./head-start-data";
 import { BANDS, MIN_TRADES, rowsFor, stageOf, summaryOf, verdictOf, type RuleRow } from "./head-start";
-import { RULE_KEYS } from "./rules";
+import { hasTestedRecord, RULE_KEYS } from "./rules";
 
 describe("stage of a price against its 1-year range", () => {
   test("bands follow how far the price is above the low", () => {
@@ -56,8 +56,9 @@ describe("rows and summary from the tested record", () => {
     const rows = rowsFor(">=100%");
     for (const k of ["rsi_dip", "kk_dip"]) assert.equal(rows.find((r) => r.rule === k)!.steady, "better", k);
   });
-  test("one row per rule, in display order", () => {
-    assert.deepEqual(rowsFor("<25%").map((r) => r.rule), [...RULE_KEYS]);
+  test("one row per rule with a tested record, in display order (not the four rewritten rules)", () => {
+    assert.deepEqual(rowsFor("<25%").map((r) => r.rule), RULE_KEYS.filter((k) => hasTestedRecord(k)));
+    assert.deepEqual(rowsFor("<25%").map((r) => r.rule), ["strong_trend", "rsi_dip", "kk_dip"]);
   });
   test("the summary names steady rules and counts the rest", () => {
     const row = (name: string, steady: RuleRow["steady"]) => ({ name, steady }) as RuleRow;

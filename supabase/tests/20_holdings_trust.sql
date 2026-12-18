@@ -1,6 +1,10 @@
 -- Holdings you can trust (migration 50): split and bonus adjustments with undo, exit messages that name the rule and
 -- follow each person's choice of rules, and isolation of the two new user tables. Rolled back.
 begin;
+-- [078] fixture signals stand for ones the signal checker confirmed (see supabase_shim.sql)
+create trigger qp_confirm before insert on public.trading_signals for each row execute function test_support.auto_verify();
+-- Migration 76: every rule is live for this test (it checks the rules, not which ones members see).
+update public.rule_settings set status = 'live';
 
 create schema qp_t20;
 create function qp_t20.check(p_ok boolean, p_label text) returns void language plpgsql as $$
