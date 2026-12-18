@@ -97,7 +97,7 @@ export function SymbolAiChat({ symbol, ready, reason }: SymbolAiChatProps) {
 
       {/* Message History */}
       {messages.length > 0 && (
-        <div className="flex flex-col gap-3 rounded-md border border-border bg-background/40 p-3 max-h-80 overflow-y-auto">
+        <div className="flex max-h-80 flex-col gap-3 overflow-y-auto overscroll-contain rounded-md border border-border bg-background/40 p-3 [scrollbar-width:thin]">
           {messages.map((m, idx) => (
             <div
               key={idx}

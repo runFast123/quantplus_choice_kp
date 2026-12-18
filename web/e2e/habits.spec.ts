@@ -47,7 +47,7 @@ test("Am I too late? shows the stage and the rules' tested trades", async ({ pro
   await expect(proPage.getByText(/above its 1-year low/).first()).toBeVisible();
   // the ₹10 lakh comparison is not shown: it was the old definitions of four rules (migration 77, ADR-086)
   await expect(proPage.getByTestId("same-money")).toHaveCount(0);
-  await expect(proPage.getByText("Vanguard, Bedrock, Phoenix and Voyager are not yet tested on their current definitions.")).toBeVisible();
+  await expect(proPage.getByText(/Vanguard, Bedrock, Phoenix and Voyager.*not yet tested on their current definitions/)).toBeVisible();
 });
 
 test("Stay-in Plan: the card on a stock a trend rule bought, and the off-by-default message choice", async ({ proPage }) => {

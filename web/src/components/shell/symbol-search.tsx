@@ -161,7 +161,7 @@ export function SymbolSearch() {
         <div
           id={listId}
           role="listbox"
-          className="absolute left-0 right-0 top-11 z-50 max-h-[380px] overflow-y-auto rounded-lg border border-border bg-popover p-1.5 shadow-pop animate-fade-in"
+          className="absolute left-0 right-0 top-11 z-50 max-h-[min(380px,calc(100dvh-8rem))] overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover p-1.5 shadow-pop [scrollbar-width:thin] animate-fade-in"
         >
           {isQuickPalette ? (
             <div className="flex flex-col gap-2 p-1">

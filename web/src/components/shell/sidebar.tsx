@@ -135,11 +135,11 @@ export function Sidebar({
   };
 
   return (
-    <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar md:flex">
-      <div className="flex h-[52px] items-center px-4">
+    <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col overflow-y-auto overscroll-contain scroll-pt-14 border-r border-sidebar-border bg-sidebar [scrollbar-width:thin] md:flex">
+      <div className="sticky top-0 z-10 flex h-[52px] shrink-0 items-center bg-sidebar px-4">
         <Logo href="/app" />
       </div>
-      <nav aria-label="Primary" className="flex flex-1 flex-col gap-6 overflow-y-auto px-3 pb-4 pt-3">
+      <nav aria-label="Primary" className="flex flex-1 flex-col gap-6 px-3 pb-4 pt-3">
         <div>
           <p className="eyebrow mb-1.5 px-2.5">Research</p>
           {renderGroup(research)}
@@ -149,7 +149,7 @@ export function Sidebar({
           {renderGroup(account)}
         </div>
       </nav>
-      <div className="m-3 rounded-md border border-sidebar-border px-3 py-2.5">
+      <div className="m-3 mt-auto shrink-0 rounded-md border border-sidebar-border px-3 py-2.5">
         <p className="eyebrow">Plan</p>
         <p className="mt-0.5 text-[13px] text-sidebar-foreground">{planLabel}</p>
       </div>
@@ -210,7 +210,7 @@ export function MobileNav({ isPlatformAdmin = false }: { isPlatformAdmin?: boole
           id="mobile-more"
           role="dialog"
           aria-label="More pages"
-          className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-50 rounded-t-xl border-t border-sidebar-border bg-sidebar p-3 md:hidden animate-slide-up"
+          className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-50 max-h-[calc(100dvh-4.5rem-env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain rounded-t-xl border-t border-sidebar-border bg-sidebar p-3 [scrollbar-width:thin] md:hidden animate-slide-up"
         >
           <ul className="grid grid-cols-3 gap-1">
             {more.map((i) => {

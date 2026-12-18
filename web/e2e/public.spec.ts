@@ -163,10 +163,11 @@ test.describe("public site @mobile", () => {
     expect(await scheme()).toBe("dark");
     await page.unroute("**/_next/static/**/*.js");
 
-    // ...and it is still there after a reload, once React has taken over (the period buttons only answer when it has)
+    // ...and it is still there after a reload, once React has taken over
     await page.reload();
-    await page.getByRole("group", { name: "Period" }).getByRole("button", { name: "Jul 2019 – Dec 2023" }).click();
-    await expect(page.locator("main")).toContainText("₹5,95,000");
+    await page.waitForLoadState("networkidle");
+    await page.getByText("See every number as a table").click();
+    await expect(page.getByRole("table", { name: /Share of each rule/ })).toBeVisible();
     await expect(html).toHaveClass(/(^|\s)dark(\s|$)/);
     expect(await scheme()).toBe("dark");
 

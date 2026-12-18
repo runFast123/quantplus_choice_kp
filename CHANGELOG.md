@@ -5,6 +5,13 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Fixed — left sidebar, popovers, modals and Dry Run plan panel scrolling (18 Dec 2026)
+On shorter laptop screens and zoomed viewports, the left sidebar could only scroll over its inner link list (wheeling over the logo header or Plan card scrolled the main page instead, and reaching the bottom chained into page scroll), while several overlay menus, modals, and the Dry Run plan panel lacked height bounds or scroll containment.
+- **Left sidebar & mobile sheet (`components/shell/sidebar.tsx`):** made the `<aside>` itself the `overflow-y-auto overscroll-contain` scroll container with `scroll-pt-14` and a `sticky top-0 z-10 shrink-0 bg-sidebar` logo header plus `mt-auto shrink-0` Plan card so wheeling anywhere in the left section scrolls the sidebar without chaining to the page; bounded `#mobile-more` with `max-h` + `overflow-y-auto overscroll-contain` for landscape phones.
+- **Header menus (`tenant-switcher.tsx`, `notifications.tsx`, `user-menu.tsx`, `symbol-search.tsx`):** bounded menus to viewport height (`max-h-[calc(100dvh-…)]`) with `overflow-y-auto overscroll-contain`.
+- **Dry Run & modals (`dry-run-studio.tsx`, `csv-import.tsx`, `contract-note-modal.tsx`, `symbol-ai-chat.tsx`):** moved the sticky Dry Run plan card from `lg:top-20` to `lg:top-24` (clearing the 85 px sticky header + ticker) with viewport `max-h` and `overflow-y-auto overscroll-contain`; added `max-h-72 overflow-y-auto` to Dry Run's inline symbol suggestions; added `shrink-0` to modal headers and `min-h-0 overscroll-contain` to modal scroll bodies.
+- **e2e:** `navigation.spec.ts` checks that wheeling over the bottom of the left sidebar on a `1024×560` viewport scrolls the sidebar without scrolling the page.
+
 ### Changed — four rules on the owner's spec, Live/Hidden rules, and a sanity gate on every signal (ADR-086, ADR-087, 18 Dec 2026)
 The owner asked to keep only the four strategies of the signal framework PDF (under our names), to let a platform admin
 make any rule live or hidden, and to stop signals that don't match TradingView built the same way.
@@ -27,8 +34,14 @@ make any rule live or hidden, and to stop signals that don't match TradingView b
 - **Sanity gate (migration 78, `eod.py`):** after the signals are made, `verify_signals.py --gate` recomputes each new
   signal independently and checks the candles behind it; only `ok` signals are shown, counted or notified. Mismatches
   and suspect data are held back and listed in Strategies → Signal check. Any error marks nothing and skips the notifier.
-- **Checks:** DB harness 672/672, Python 105, typecheck, ESLint, unit 291/291, `next build`. E2E needs migrations 76–78
-  on the live database first (the suite runs against it). Not applied to production yet.
+- **Checks & go-live (18 Dec 2026):** DB harness 672/672, Python 105, typecheck, ESLint, unit 291/291, `next build`.
+  Migrations 76–78 applied to the live database (`00_verify_rls_and_grants` + `01_isolation` pass live; `02_eod_notifier`
+  requires the PGlite `test_support` shim). Rebuilt the four rewritten rules across 511 top stocks (`ma200_trend`: 2,223,
+  `supertrend_breakout`: 9,280, `sma_trend`: 542, `secular_trend`: 41; 4.5 min), then backfilled the sanity gate
+  (`verify_signals.py --gate --all --write`): 12,086 signals checked on 480 stocks — 11,941 `ok`, 145 `data_suspect`, 0
+  mismatches (15m01s write). Removed lingering hidden-rule names (`Apex`, `Recoil`, `Springboard`) from `HeadStart`
+  and `weatherView` when Apex is hidden, and updated `signals`, `public`, `habits`, and `chart-trade-view` e2e specs for
+  migration 77's rules; all e2e specs green (184 passed in full run + 22/22 `auth`/`a11y` sequential rerun + 11/11 `habits`/`writes`, 10 opt-in skipped).
 
 ### Removed — Pine Script, everywhere: the rules' logic stays on the server (ADR-085, 17 Dec 2026)
 The owner asked that no one can take the signal rules' core logic: a Pine Script carries a rule's exact conditions

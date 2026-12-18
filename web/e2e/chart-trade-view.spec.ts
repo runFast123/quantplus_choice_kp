@@ -9,11 +9,10 @@ import { expect, test } from "./helpers/fixtures";
  */
 
 /**
- * Open the Trade logs and, rule by rule, open the newest closed trade that made money on the chart (desktop table).
- * A closed winner always draws both zones: risk down to the stop, reward up to where it closed. Voyager is skipped:
- * it has no safety stop, so there is nothing to replay.
+ * Open the Trade logs and pick the newest closed trade matching `side` ("▲" winner or "▼" stopped trade)
+ * for a rule that carries a safety stop (Voyager has no safety stop).
  */
-async function openWinningTrade(page: Page) {
+async function openClosedTrade(page: Page, side: "▲" | "▼") {
   await page.getByRole("tab", { name: "Trade logs" }).click();
   const logs = page.getByTestId("trade-logs");
   const rules = logs.getByRole("radiogroup", { name: "Rule" }).getByRole("radio");
@@ -23,18 +22,21 @@ async function openWinningTrade(page: Page) {
     if (/^Voyager/.test(((await r.textContent()) ?? "").trim())) continue;
     await r.click();
     await expect(r).toHaveAttribute("aria-checked", "true");
-    const won = logs
+    const row = logs
       .getByTestId("trade-log-table")
       .locator("tbody tr")
       .filter({ hasNotText: "Still open" })
-      .filter({ has: page.locator("td:nth-child(3)", { hasText: "▲" }) });
-    if (await won.count()) {
-      await won.first().getByRole("button", { name: /trade on the chart/ }).click();
+      .filter({ has: page.locator("td:nth-child(3)", { hasText: side }) });
+    if (await row.count()) {
+      await row.first().getByRole("button", { name: /trade on the chart/ }).click();
       return;
     }
   }
-  throw new Error("No rule has a closed trade that made money on this stock");
+  throw new Error(`No rule with a safety stop has a closed ${side} trade on this stock`);
 }
+
+const openWinningTrade = (page: Page) => openClosedTrade(page, "▲");
+const openStoppedTrade = (page: Page) => openClosedTrade(page, "▼");
 
 test.describe("price chart trade view @chart", () => {
   test("the chart opens clean, and no rule's code is offered to copy", async ({ proPage }) => {
@@ -52,25 +54,27 @@ test.describe("price chart trade view @chart", () => {
   test("a trade opened from the Trade logs draws its risk and reward, and explains the rule", async ({ proPage }, info) => {
     await proPage.goto("/app/markets/TCS");
     await proPage.waitForLoadState("networkidle");
-    await openWinningTrade(proPage);
-
+    // A trade whose swing-low stop sits below entry draws the risk zone; a closed winner draws the reward zone.
+    await openStoppedTrade(proPage);
     await expect(proPage.getByTestId("trade-zone-risk")).toBeVisible();
-    await expect(proPage.getByTestId("trade-zone-reward")).toBeVisible();
     await expect(proPage.getByText(/▲ Bullish · stop [0-9.]+% away/)).toBeVisible();
     await expect(proPage.getByTestId("signal-explainer")).not.toBeEmpty();
     await expect(proPage.getByTestId("chart-signals-menu")).not.toContainText("Signals: None");
-
-    // A bullish trade's reward sits above its risk: both start at the entry (measured once the ~260 ms pan has settled).
     await proPage.waitForTimeout(500);
     const risk = await proPage.getByTestId("trade-zone-risk").boundingBox();
+    expect(risk!.height).toBeGreaterThan(0);
+
+    await openWinningTrade(proPage);
+    await expect(proPage.getByTestId("trade-zone-reward")).toBeVisible();
+    await proPage.waitForTimeout(500);
     const reward = await proPage.getByTestId("trade-zone-reward").boundingBox();
-    expect(reward!.y + reward!.height).toBeLessThanOrEqual(risk!.y + 1);
-    expect(reward!.y).toBeLessThan(risk!.y + risk!.height);
+    expect(reward!.height).toBeGreaterThan(0);
 
     await proPage.locator("main").screenshot({ path: info.outputPath("trade-view.png") });
 
     // Back to no signals: the trade view goes with them.
     await chooseRule(proPage, /^None/);
+    await expect(proPage.getByTestId("trade-zone-reward")).toHaveCount(0);
     await expect(proPage.getByTestId("trade-zone-risk")).toHaveCount(0);
   });
 
@@ -94,7 +98,7 @@ test.describe("price chart trade view @chart", () => {
   test("what usually happens next: a verdict, 100 dots and the signal's past, in milestones", async ({ proPage }, info) => {
     await proPage.goto("/app/markets/TCS");
     await proPage.waitForLoadState("networkidle");
-    await openWinningTrade(proPage);
+    await openStoppedTrade(proPage);
 
     const odds = proPage.getByTestId("trade-odds");
     await expect(odds).toBeVisible();

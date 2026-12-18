@@ -110,7 +110,7 @@ export function CsvImportModal({ portfolios }: CsvImportModalProps) {
             className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-lg border border-border bg-card shadow-xl overflow-hidden animate-scale-in"
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b border-border px-5 py-4">
+            <div className="flex shrink-0 items-center justify-between border-b border-border px-5 py-4">
               <div>
                 <h2 id={dialogTitleId} className="display text-[20px] font-medium leading-none text-foreground">
                   Import Holdings from Broker CSV
@@ -133,7 +133,7 @@ export function CsvImportModal({ portfolios }: CsvImportModalProps) {
             </div>
 
             {/* Body */}
-            <div className="flex flex-col gap-4 overflow-y-auto p-5 text-[13px]">
+            <div className="flex min-h-0 flex-col gap-4 overflow-y-auto overscroll-contain p-5 text-[13px] [scrollbar-width:thin]">
               {/* Portfolio destination */}
               {portfolios.length > 1 && (
                 <div className="flex flex-col gap-1.5">

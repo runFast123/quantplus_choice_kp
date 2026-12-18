@@ -21,9 +21,9 @@ test.describe("signals @mobile", () => {
     await tabs.getByRole("tab", { name: "Rules", exact: true }).click();
     await expect(proPage).toHaveURL(/#rules$/);
     const sma = proPage.getByRole("article", { name: "Vanguard" });
-    await expect(sma).toContainText("turning up");
+    await expect(sma).toContainText("long-term turn up");
     await sma.getByText("Tested record").click();
-    await expect(sma).toContainText("made money after costs");
+    await expect(sma).toContainText("Not yet tested on its current definition");
     for (const rule of LIVE_RULES) await expect(proPage.getByRole("article", { name: rule })).toBeVisible();
     // A hidden rule has no card, and its name is nowhere on the page
     for (const rule of HIDDEN_RULES) await expect(proPage.getByRole("article", { name: rule })).toHaveCount(0);

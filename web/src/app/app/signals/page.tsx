@@ -185,6 +185,7 @@ export default async function SignalsPage({
     sma50: num(wx?.nifty_sma50),
     sma200: num(wx?.nifty_sma200),
     vix: num(wx?.vix),
+    apexLive: ORDER.includes("strong_trend"),
   });
   const WeatherIcon = weather.state === "sunny" ? SunIcon : weather.state === "stormy" ? CloudLightningIcon : CloudSunIcon;
   // The track record lists the rules in use; replaced rules' signals stay in the list below as history.

@@ -30,8 +30,8 @@ export function HeadStart({ lastPrice, low, high }: { lastPrice: number | null; 
       <div className="rounded-md border border-border p-3">
         <p className="text-[14px] font-medium">Not by itself.</p>
         <p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">
-          In testing, Apex, Recoil and Springboard did no worse on stocks that had already risen: for most of them the average
-          trade was higher the further the stock was above its 1-year low. Vanguard, Bedrock, Phoenix and Voyager are not yet tested on their current definitions.
+          Our current rules (Vanguard, Bedrock, Phoenix and Voyager) are not yet tested on their current definitions, so the
+          stage comparison is off until those tests run.
         </p>
       </div>
     </div>

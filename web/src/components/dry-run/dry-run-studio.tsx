@@ -366,7 +366,7 @@ export function DryRunStudio({ candidates, benchmark, health }: { candidates: Ca
                 className="w-full rounded-full border border-border bg-background py-1.5 pl-8 pr-3 text-[12.5px] outline-none focus:ring-2 focus:ring-ring"
               />
               {q && hits.length ? (
-                <ul className="absolute z-20 mt-1 w-full overflow-hidden rounded-lg border border-border bg-card shadow-md">
+                <ul className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto overscroll-contain rounded-lg border border-border bg-card shadow-md [scrollbar-width:thin]">
                   {hits
                     .filter((h) => h.segment !== "index")
                     .map((h) => (
@@ -437,7 +437,7 @@ export function DryRunStudio({ candidates, benchmark, health }: { candidates: Ca
         </section>
 
         {/* ---------------------------------------------------------------- plan */}
-        <section ref={planRef} aria-labelledby="dr-plan" className="scroll-mt-24 rounded-xl border border-border bg-card p-4 md:p-5 lg:sticky lg:top-20">
+        <section ref={planRef} aria-labelledby="dr-plan" className="scroll-mt-24 rounded-xl border border-border bg-card p-4 md:p-5 lg:sticky lg:top-24 lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto lg:overscroll-contain [scrollbar-width:thin]">
           <div className="mb-3 flex items-baseline justify-between gap-2">
             <h2 id="dr-plan" className="display text-[20px] leading-tight">
               Your plan

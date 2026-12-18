@@ -96,7 +96,7 @@ Requirement IDs refer to `docs/BRD.md`.
       restore their tested records, the Stay-in Plan record, the landing trade field (`npm run trade-field`) and head-start.
 - [ ] The blog's Vanguard and 200-day notes describe the old rules; the method page and marketing copy still name
       hidden rules in places. `signal_watch` and `rule_expectations` are not gated (ADR-087).
-- [ ] Measure the gate's backfill and nightly runtime on the full history.
+- [ ] Measure the gate's nightly incremental runtime (backfill measured 18 Dec 2026: 12,086 signals across 480 stocks took 12m20s dry run, 15m01s write).
 - [ ] The landing page's product tour video (ADR-074) still shows the older stock page (Signals Chart, five answers, buy/exit marks); record it again.
 
 ## Known limitations (by design for now)

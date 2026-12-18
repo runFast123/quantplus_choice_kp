@@ -85,6 +85,27 @@ test.describe("shell", () => {
     await proPage.getByRole("button", { name: /^Notifications/ }).click();
     await expect(proPage.getByRole("dialog", { name: "Notifications" })).toBeVisible();
   });
+
+  test("left sidebar scrolls independently on short viewports without scrolling the page", async ({ proPage }) => {
+    await proPage.setViewportSize({ width: 1024, height: 560 });
+    await proPage.goto("/app");
+    const box = await proPage.locator("aside").boundingBox();
+    expect(box).not.toBeNull();
+    // Wheeling near the bottom of the sidebar (over the Plan card) and over nav links must scroll the sidebar, not the page.
+    await proPage.mouse.move(box!.x + box!.width / 2, box!.y + box!.height - 24);
+    await proPage.mouse.wheel(0, 300);
+    await proPage.waitForTimeout(100);
+    const afterPlanWheel = await proPage.evaluate(() => ({
+      asideTop: document.querySelector("aside")?.scrollTop ?? 0,
+      winY: window.scrollY,
+    }));
+    expect(afterPlanWheel.asideTop).toBeGreaterThan(0);
+    expect(afterPlanWheel.winY).toBe(0);
+    // Keep wheeling past the bottom of the sidebar: overscroll-contain must keep the page from scrolling.
+    await proPage.mouse.wheel(0, 400);
+    await proPage.waitForTimeout(100);
+    expect(await proPage.evaluate(() => window.scrollY)).toBe(0);
+  });
 });
 
 test.describe("phone navigation @mobile", () => {

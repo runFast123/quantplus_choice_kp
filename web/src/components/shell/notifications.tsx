@@ -89,7 +89,7 @@ export function Notifications({ userId, initial }: { userId: string; initial: No
               Nothing yet. Signals on your stocks and research changes land here.
             </p>
           ) : (
-            <ul className="max-h-[360px] overflow-y-auto">
+            <ul className="max-h-[min(360px,calc(100dvh-8rem))] overflow-y-auto overscroll-contain [scrollbar-width:thin]">
               {/* Each one opens the page it is about (lib/push-payload.ts, the same place a browser notification opens). */}
               {items.map((n) => (
                 <li key={n.id} className="border-b border-border/70 last:border-0">

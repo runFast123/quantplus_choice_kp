@@ -4,14 +4,17 @@ import { reviewDate, STRONG_TREND_TESTED, strongTrendStatus, weatherView } from 
 import { ruleSentence } from "./signal-trade";
 import { defaultHorizon } from "./trade-odds";
 
-test("weather: each state says whether Apex is on, without defining the weather", () => {
-  const sunny = weatherView({ state: "sunny" });
+test("weather: each state explains the backdrop, and names Apex only when it is live", () => {
+  const sunny = weatherView({ state: "sunny", apexLive: true });
   assert.match(sunny.sentence, /signals are on/);
   assert.doesNotMatch(sunny.sentence, /200|VIX|Nifty/);
-  assert.match(weatherView({ state: "mixed" }).sentence, /wait for a sunny market/);
-  const stormy = weatherView({ state: "stormy" });
+  assert.match(weatherView({ state: "mixed", apexLive: true }).sentence, /wait for a sunny market/);
+  const stormy = weatherView({ state: "stormy", apexLive: true });
   assert.match(stormy.sentence, /pause/);
   assert.doesNotMatch(stormy.sentence, /200|VIX|Nifty/);
+  assert.doesNotMatch(weatherView({ state: "sunny" }).sentence, /Apex/);
+  assert.doesNotMatch(weatherView({ state: "mixed" }).sentence, /Apex/);
+  assert.doesNotMatch(weatherView({ state: "stormy" }).sentence, /Apex/);
   assert.equal(weatherView({ state: null }).label, "Unknown");
 });
 

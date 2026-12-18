@@ -19,25 +19,30 @@ export interface WeatherInput {
   sma50?: number | null;
   sma200?: number | null;
   vix?: number | null;
+  apexLive?: boolean;
 }
 
 /** Today's market weather (public.market_weather) as a label and one sentence that names the actual reason. */
-export function weatherView({ state }: WeatherInput): WeatherView {
+export function weatherView({ state, apexLive = false }: WeatherInput): WeatherView {
   switch (state) {
     case "sunny":
       return {
         state,
         label: "Sunny",
-        sentence: "The market backdrop is healthy. Apex signals are on.",
+        sentence: apexLive ? "The market backdrop is healthy. Apex signals are on." : "The market backdrop is healthy.",
       };
     case "mixed":
       return {
         state,
         label: "Mixed",
-        sentence: "The market backdrop is unclear. Apex signals wait for a sunny market.",
+        sentence: apexLive ? "The market backdrop is unclear. Apex signals wait for a sunny market." : "The market backdrop is unclear.",
       };
     case "stormy":
-      return { state, label: "Stormy", sentence: "The market is falling or nervous. Apex signals pause until it clears." };
+      return {
+        state,
+        label: "Stormy",
+        sentence: apexLive ? "The market is falling or nervous. Apex signals pause until it clears." : "The market is falling or nervous.",
+      };
     default:
       return { state: null, label: "Unknown", sentence: "Not enough market history yet to read the backdrop." };
   }

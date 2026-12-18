@@ -87,7 +87,7 @@ export function UserMenu({
           role="menu"
           aria-label="Account menu"
           data-testid="user-menu"
-          className="absolute right-0 top-11 z-40 max-h-[calc(100dvh-4.5rem)] w-[min(360px,calc(100vw-24px))] overflow-y-auto rounded-lg border border-border bg-popover p-1.5 shadow-pop animate-scale-in"
+          className="absolute right-0 top-11 z-40 max-h-[calc(100dvh-4.5rem)] w-[min(360px,calc(100vw-24px))] overflow-y-auto overscroll-contain rounded-lg border border-border bg-popover p-1.5 shadow-pop [scrollbar-width:thin] animate-scale-in"
         >
           <div className="px-2.5 py-2">
             <p className="truncate text-[13px] font-medium">{name}</p>
