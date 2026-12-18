@@ -4,7 +4,7 @@ import { Badge, Sparkline } from "@/components/ui/data";
 import { InfoTip } from "@/components/ui/info-tip";
 import { date } from "@/lib/format";
 import { CAUSE, HEALTH_STATUS, healthSentence, mistakeSentence, pos, type Cause, type HealthRow, type HealthStatus } from "@/lib/rule-health";
-import { hasTestedRecord, NOT_TESTED_YET } from "@/lib/rules";
+import { hasTestedRecord, isLongTermRule } from "@/lib/rules";
 
 const ICON: Record<HealthStatus, typeof CheckCircleIcon> = {
   within: CheckCircleIcon,
@@ -15,8 +15,8 @@ const ICON: Record<HealthStatus, typeof CheckCircleIcon> = {
 
 /** The rule's status in a few words; the hover text explains it. */
 export function HealthChip({ row, prefix }: { row: HealthRow | undefined; prefix?: string }) {
-  // The four rules rewritten in migration 77 have no tested record on their current definition: nothing to compare with.
-  if (!row || !hasTestedRecord(row.strategy)) return null;
+  // Entry-only long-term rules have no closing signal to measure closed-trade health against.
+  if (!row || !hasTestedRecord(row.strategy) || isLongTermRule(row.strategy)) return null;
   const s = HEALTH_STATUS[row.status];
   const Icon = ICON[row.status];
   return (
@@ -58,11 +58,11 @@ export function HealthTrack({ row }: { row: HealthRow }) {
 
 /** One rule's health: status, the record against its tested range, the trend and what its losses had in common. */
 export function RuleHealthCard({ title, row, history, label, strategy }: { title: string; row: HealthRow | undefined; history: number[]; label?: string; strategy?: string }) {
-  if (strategy && !hasTestedRecord(strategy)) {
+  if (strategy && (!hasTestedRecord(strategy) || isLongTermRule(strategy))) {
     return (
       <section aria-label={`${title} health`} className="flex min-w-0 flex-col gap-3 rounded-lg border border-border p-3.5">
         <p className="text-[13px] font-semibold">{label ?? title}</p>
-        <p className="text-[12px] text-muted-foreground">{NOT_TESTED_YET} Its recent trades are not compared with a record until it is.</p>
+        <p className="text-[12px] text-muted-foreground">Entry-only long-term rule: it has no closing signal, so recent closed-trade tracking does not apply. See Tested record above for 1-year forward outcomes.</p>
       </section>
     );
   }

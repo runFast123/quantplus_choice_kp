@@ -57,6 +57,16 @@ describe("tradeFor", () => {
     assert.equal(t.stop, null);
     assert.deepEqual(t.targets, [{ label: "Pulse 1", price: 110 }]);
   });
+
+  test("an unclosed entry does not pair across a later entry of the same rule (RECLTD pattern)", () => {
+    const b1 = m({ ts: "2024-05-24", kind: "buy", action: "buy", strategy: "ma200_trend", price: 500 });
+    const b2 = m({ ts: "2026-07-27", kind: "buy", action: "buy", strategy: "ma200_trend", price: 550 });
+    const e2 = m({ ts: "2026-09-01", kind: "exit", action: "exit", strategy: "ma200_trend", price: 520 });
+    const seq = [b1, b2, e2];
+    assert.equal(tradeFor(b1, seq)!.exit, null);
+    assert.equal(tradeFor(b2, seq)!.exit, e2);
+    assert.equal(tradeFor(e2, seq)!.entry, b2);
+  });
 });
 
 describe("plainLabel", () => {

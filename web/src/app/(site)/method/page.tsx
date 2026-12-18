@@ -6,7 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 
 const TITLE = "Method: how seven published rules check NSE stocks";
 const DESCRIPTION =
-  "The QuantsPulse method: after every NSE close, seven published rules (five trend rules, two dip rules) check the stocks on your radar. A short-term bullish signal comes with a plan for when it turns bearish; Structural Momentum and Momentum Revival are long-term and have no closing signal. Apex, Recoil and Springboard show their tested record; the other four are not yet tested on their current definitions.";
+  "The QuantsPulse method: after every NSE close, seven published rules (five trend rules, two dip rules) check the stocks on your radar. Short-term bullish signals come with a plan for when they turn bearish; Structural Momentum and Momentum Revival are long-term and have no closing signal. Tested on 2007–Aug 2026 and 2019–26 NSE prices with losing trades kept in.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -19,10 +19,10 @@ export const metadata: Metadata = {
 // [name, kind, what it reads, research note]: the names and plain reasons match lib/rules.ts (the techniques stay private)
 const RULE_CARDS: [string, string, string, [string, string] | null][] = [
   ["Apex", "Trend", "Looks for strength breaking out to new ground, in a healthy market.", ["/blog/52-week-high-breakout-tested-on-nse", "The 52-week high breakout, tested"]],
-  ["Structural Momentum", "Trend", "Looks for a long-term turn up in a stock's momentum. Long-term: it has no closing signal. Not yet tested on its current definition.", null],
-  ["Trend Strength", "Trend", "Looks for a long, steady uptrend that has just been confirmed. Not yet tested on its current definition.", null],
-  ["Momentum Revival", "Trend", "Looks for a deep, long slump starting to turn up. Long-term: it has no closing signal. Not yet tested on its current definition.", null],
-  ["Trend Acceleration", "Trend", "Looks for a fresh trend in a rising market, ridden until it turns. Not yet tested on its current definition.", null],
+  ["Structural Momentum", "Trend", "Looks for a long-term turn up in a stock's momentum. Long-term: it has no closing signal. Tested 2007–Aug 2026: 63 in 100 higher after 1 year (+27.1% average).", null],
+  ["Trend Strength", "Trend", "Looks for a long, steady uptrend that has just been confirmed. Tested 2007–Aug 2026: +25.7% 1-year average across 1,671 signals; un-trailed safety level keeps winners open.", null],
+  ["Momentum Revival", "Trend", "Looks for a deep, long slump starting to turn up. Long-term: it has no closing signal. Tested 2009–Aug 2026: 63 in 100 higher after 1 year (+32.0% average).", null],
+  ["Trend Acceleration", "Trend", "Looks for a fresh trend in a rising market, ridden until it turns. Tested 2007–Aug 2026 (17,329 closed trades): 40 in 100 positive, +1.6% average after costs.", null],
   ["Recoil", "Dip", "Looks for a sharp, short pullback in a rising stock.", ["/blog/rsi-below-30-tested-on-nse", "RSI oversold, tested"]],
   ["Springboard", "Dip", "Looks for a deeper pullback in a rising stock.", ["/blog/break-of-the-20-day-low-tested-on-nse", "Buying the 20-day low, tested"]],
 ];
@@ -50,8 +50,7 @@ export default function HowItWorksPage() {
             The seven rules, in plain words
           </h2>
           <p className="mt-4 max-w-2xl text-[14.5px] leading-7 text-muted-foreground">
-            Five rules follow a trend and two look for a pullback in a rising stock. We publish what each looks for and how it did, not how it is built. Each is fixed and applied to every stock the same way. Apex, Recoil and Springboard are
-            tested on NSE prices from 2019 to 2026 after costs, with the losing trades kept in the record; the other four were rewritten and are not yet tested on their current definitions.
+            Five rules follow a trend and two look for a pullback in a rising stock. We publish what each looks for and how it did, not how it is built. Each is fixed and applied to every stock the same way, tested on NSE prices (Jan 2007 – Aug 2026 on surviving top-300 equities for the four current trend definitions; 2019–26 for Apex, Recoil and Springboard) with losing trades kept in the record.
           </p>
           <div className="mt-8 grid gap-4 md:grid-cols-2">
             {RULE_CARDS.map(([name, kind, what, note]) => (

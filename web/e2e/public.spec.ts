@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { seriousViolations } from "./helpers/axe";
 import { expectNoHorizontalOverflow, test as signedInTest } from "./helpers/fixtures";
 import { TRADE_FIELD } from "../src/lib/trade-field-data";
-import { visibleField } from "../src/lib/trade-field";
+import { fieldRows, visibleField } from "../src/lib/trade-field";
 import { HIDDEN_RULES, LIVE_RULE_KEYS } from "./helpers/rules";
 
 /** The <html> tag the server sent, straight from the response (before any script has run), and its class list. */
@@ -119,14 +119,14 @@ test.describe("public site @mobile", () => {
     await expect(field.locator(".tf-col")).toHaveCount(shown.rows.length * (TRADE_FIELD.edges.length + 1));
 
     // the front tray's last column is drawn on top of everything: its note names the rule and the count
-    const front = shown.rows.find((r) => r.key === "sma_trend")!; // the front tray (fieldRows puts it last)
+    const front = fieldRows(shown).at(-1)!;
     await field.locator(".tf-win").last().hover();
     await expect(field.getByText(`${n(front.counts[8])} of ${n(front.n)} trades`)).toBeVisible();
     await expect(field.getByText("made more than 50%")).toBeVisible();
 
     await field.getByText("See every number as a table").click();
     await expect(field.getByRole("table").locator("tbody tr")).toHaveCount(shown.rows.length);
-    await expect(field.getByRole("rowheader", { name: "Structural Momentum" })).toBeVisible();
+    await expect(field.getByRole("rowheader", { name: front.name })).toBeVisible();
     for (const name of HIDDEN_RULES) await expect(field.getByRole("rowheader", { name })).toHaveCount(0);
     await page.setViewportSize({ width: 375, height: 812 });
     await expectNoHorizontalOverflow(page);

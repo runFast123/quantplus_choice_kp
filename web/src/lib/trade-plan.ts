@@ -1,3 +1,5 @@
+import { istDay } from "./trade-log";
+
 /**
  * Quantitative Trade Plan & Capital-Constrained Position Sizing Calculations.
  * Conforms to industry-standard asymmetric R-multiples and fixed-fractional sizing
@@ -406,33 +408,40 @@ export function deduplicateChartSignals(
   // Sort ascending by timestamp
   const sorted = [...markers].sort((a, b) => new Date(a.ts).getTime() - new Date(b.ts).getTime());
 
-  // 1. Group multiple signals on the same day
+  // 1. Group multiple signals on the same IST session day
   const byDay = new Map<string, RawChartMarker[]>();
   for (const m of sorted) {
-    const day = m.ts.slice(0, 10);
+    const day = istDay(m.ts);
     if (!byDay.has(day)) byDay.set(day, []);
     byDay.get(day)!.push(m);
   }
 
-  // Combine multiple signals on the same day into one consolidated marker
+  // Combine same-direction signals on the same day while keeping opposite directions distinct
   const dailyConsolidated: RawChartMarker[] = [];
+  const mergeKind = (group: RawChartMarker[]): RawChartMarker => {
+    const uniqueLabels = Array.from(new Set(group.map((m) => m.label)));
+    return group.length === 1 && uniqueLabels.length === 1 ? group[0] : { ...group[0], label: uniqueLabels.join(" + ") };
+  };
   for (const [, dayMarkers] of byDay.entries()) {
     if (dayMarkers.length === 1) {
       dailyConsolidated.push(dayMarkers[0]);
-    } else {
-      // Multiple on the same day: merge labels
-      const buy = dayMarkers.find((m) => m.kind === "buy");
-      const exit = dayMarkers.find((m) => m.kind === "exit");
-      if (buy && exit) {
-        dailyConsolidated.push(dayMarkers[dayMarkers.length - 1]);
+      continue;
+    }
+    const buys = dayMarkers.filter((m) => m.kind === "buy");
+    const exits = dayMarkers.filter((m) => m.kind === "exit");
+    const buyMarker = buys.length ? mergeKind(buys) : null;
+    const exitMarker = exits.length ? mergeKind(exits) : null;
+    if (buyMarker && exitMarker) {
+      // Preserve chronological tie-breaker while showing both sides on the candle
+      if (new Date(buyMarker.ts).getTime() <= new Date(exitMarker.ts).getTime()) {
+        dailyConsolidated.push(buyMarker, exitMarker);
       } else {
-        const primary = dayMarkers[0];
-        const uniqueLabels = Array.from(new Set(dayMarkers.map((m) => m.label)));
-        dailyConsolidated.push({
-          ...primary,
-          label: uniqueLabels.join(" + "),
-        });
+        dailyConsolidated.push(exitMarker, buyMarker);
       }
+    } else if (buyMarker) {
+      dailyConsolidated.push(buyMarker);
+    } else if (exitMarker) {
+      dailyConsolidated.push(exitMarker);
     }
   }
 

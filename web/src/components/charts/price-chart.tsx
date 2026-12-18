@@ -143,8 +143,8 @@ function barFor(visible: Candle[], ts: string): Candle | null {
 function focusRange(visible: Candle[], signal: ChartMarker | null, trade: TradeView | null): LogicalRange | null {
   if (!signal || !visible.length) return null;
   const index = (ts: string) => {
-    const day = ts.slice(0, 10);
-    const exact = visible.findIndex((c) => c.ts.slice(0, 10) === day);
+    const day = istDay(ts);
+    const exact = visible.findIndex((c) => istDay(c.ts) === day);
     return exact !== -1 ? exact : visible.findIndex((c) => toTime(c.ts) >= toTime(ts));
   };
   const at = index(signal.ts);
@@ -409,7 +409,10 @@ export function PriceChart({
     if (share) selectRule(symbol, RULE_OF_FILTER[k] ?? null);
     const list = markersFor(k);
     if (!list.length || !candles.length) return;
-    fitRangeTo(Math.max(...list.map((m) => new Date(m.ts).getTime())));
+    const firstCandleTs = new Date(candles[0].ts).getTime();
+    const inWindow = list.map((m) => new Date(m.ts).getTime()).filter((t) => t >= firstCandleTs);
+    if (!inWindow.length) return;
+    fitRangeTo(Math.min(...inWindow));
   };
 
   // A rule chosen in the Trade logs, or a trade opened from them with "See on chart" (adjusted while rendering, as
@@ -428,6 +431,7 @@ export function PriceChart({
     const hit = markers.find((m) => m.strategy === f.strategy && signalAction(m) === "buy" && istDay(m.ts) === day);
     if (hit) {
       setStrategyFilter(FILTER_OF_RULE[f.strategy] ?? "all");
+      setSignalFilter("all");
       setSelectedSignal(hit);
       fitRangeTo(new Date(hit.ts).getTime());
     }
@@ -446,13 +450,20 @@ export function PriceChart({
     [rawStrategyMarkers],
   );
 
-  // Filtered and deduplicated markers
+  // Filtered and deduplicated markers (proximity merge only applies when viewing all rules together)
   const activeMarkers = useMemo(() => {
     let list = rawStrategyMarkers;
     if (signalFilter === "buy") list = rawStrategyMarkers.filter((m) => m.kind === "buy");
     if (signalFilter === "exit") list = rawStrategyMarkers.filter((m) => m.kind === "exit");
-    return deduplicateChartSignals(list, signalDensity);
-  }, [rawStrategyMarkers, signalFilter, signalDensity]);
+    const mode = strategyFilter === "all" && signalDensity === "clean" ? "clean" : "all";
+    return deduplicateChartSignals(list, mode);
+  }, [rawStrategyMarkers, signalFilter, signalDensity, strategyFilter]);
+
+  const visibleMarkerCount = useMemo(() => {
+    if (strategyFilter === "none" || !visible.length) return 0;
+    const firstDay = istDay(visible[0].ts);
+    return activeMarkers.filter((m) => istDay(m.ts) >= firstDay).length;
+  }, [strategyFilter, visible, activeMarkers]);
 
   // Trade view: the round trip the selected signal belongs to (paired within its own strategy).
   const trade = useMemo(
@@ -665,11 +676,11 @@ export function PriceChart({
     panes.forEach((p, i) => p.setStretchFactor(i === 0 ? 3 : 1));
 
     // Clean Strategy-Filtered Buy/Exit Signal Markers directly on candles
-    const first = new Date(visible[0].ts).getTime();
+    const firstDay = istDay(visible[0].ts);
     createSeriesMarkers(
       mainSeries,
       activeMarkers
-        .filter((m) => new Date(m.ts).getTime() >= first)
+        .filter((m) => istDay(m.ts) >= firstDay)
         .map((m) => {
           const bar = barFor(visible, m.ts) ?? visible[0];
           // Bullish below the bar pointing up, bearish above it pointing down (ADR-082: never buy, sell or target).
@@ -855,8 +866,8 @@ export function PriceChart({
 
   const selectedCandle = useMemo(() => {
     if (!selectedSignal) return null;
-    const day = selectedSignal.ts.slice(0, 10);
-    return candles.find((c) => c.ts.slice(0, 10) === day) ?? null;
+    const day = istDay(selectedSignal.ts);
+    return candles.find((c) => istDay(c.ts) === day) ?? null;
   }, [selectedSignal, candles]);
 
   const shown = hover ?? selectedCandle ?? visible[visible.length - 1];
@@ -868,8 +879,8 @@ export function PriceChart({
   const activeSignal = useMemo(() => {
     if (selectedSignal) return selectedSignal;
     if (!shown) return null;
-    const candleDay = new Date(shown.ts).toISOString().slice(0, 10);
-    return activeMarkers.find((m) => m.ts.slice(0, 10) === candleDay) ?? null;
+    const candleDay = istDay(shown.ts);
+    return activeMarkers.find((m) => istDay(m.ts) === candleDay) ?? null;
   }, [shown, selectedSignal, activeMarkers]);
 
   // The control bar's lists (ADR-072): the rules members can show (none at first, ADR-082), and every indicator with
@@ -923,7 +934,13 @@ export function PriceChart({
                 Signals: <span className="font-semibold">{ruleNow.label}</span>
               </span>
             }
-            count={strategyFilter === "none" ? null : rawStrategyMarkers.length}
+            count={
+              strategyFilter === "none"
+                ? null
+                : visibleMarkerCount < rawStrategyMarkers.length
+                  ? `${visibleMarkerCount}/${rawStrategyMarkers.length}`
+                  : rawStrategyMarkers.length
+            }
           >
             {(close) => (
               <>

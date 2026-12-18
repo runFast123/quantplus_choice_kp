@@ -3,7 +3,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CandleCheck } from "@/lib/price-checks";
 import type { HealthRow } from "@/lib/rule-health";
-import type { Rule } from "@/lib/rules";
+import { RULES, type Rule } from "@/lib/rules";
 import type { Candle, Quote, RetiredSymbol, Signal } from "@/lib/types";
 import { getCandles, getCloses, getLatestRuleHealth, getRetired } from "@/server/market-data";
 import { getLiveRules } from "@/server/live-rules";
@@ -64,8 +64,9 @@ export async function loadStockPage(s: Session, symbol: string): Promise<StockPa
         .from("trading_signals")
         .select("id, symbol, exchange, strategy, signal_type, payload, generated_at")
         .eq("symbol", symbol)
+        .in("strategy", RULES.map((r) => r.key))
         .order("generated_at", { ascending: false })
-        .limit(200),
+        .limit(500),
       db.from("watchlist_items").select("id").eq("symbol", symbol).limit(1),
       portfolio ? db.from("holdings").select("quantity, avg_price").eq("symbol", symbol) : Promise.resolve({ data: [] as { quantity: number | string; avg_price: number | string }[] }),
       db.from("signal_watch").select("strategy, signal_day, limit_price, stop").eq("symbol", symbol),

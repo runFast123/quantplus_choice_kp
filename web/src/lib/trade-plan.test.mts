@@ -279,6 +279,29 @@ describe("deduplicateChartSignals", () => {
     assert.equal(clean[1].ts, "2026-03-15T09:15:00Z");
   });
 
+  test("keeps both bullish and bearish markers when different strategies emit opposite sides on the same IST day", () => {
+    const raw = [
+      { ts: "2026-03-10T10:00:00Z", kind: "buy" as const, label: "Trend Strength", price: 100 },
+      { ts: "2026-03-10T10:00:00Z", kind: "exit" as const, label: "Trend Acceleration", price: 100 },
+    ];
+    const res = deduplicateChartSignals(raw, "all");
+    assert.equal(res.length, 2);
+    assert.deepEqual(
+      res.map((m) => `${m.kind}:${m.label}`),
+      ["buy:Trend Strength", "exit:Trend Acceleration"],
+    );
+  });
+
+  test("groups same-day IST timestamps across UTC date boundary", () => {
+    const raw = [
+      { ts: "2026-03-09T18:30:00Z", kind: "buy" as const, label: "A", price: 100 }, // 2026-03-10 00:00 IST
+      { ts: "2026-03-10T10:00:00Z", kind: "buy" as const, label: "B", price: 100 }, // 2026-03-10 15:30 IST
+    ];
+    const res = deduplicateChartSignals(raw, "all");
+    assert.equal(res.length, 1);
+    assert.equal(res[0].label, "A + B");
+  });
+
   test("allows alternating buy and exit signals even within close proximity", () => {
     const raw = [
       { ts: "2026-03-01T09:15:00Z", kind: "buy" as const, label: "MA", price: 150 },

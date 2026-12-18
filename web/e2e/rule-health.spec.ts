@@ -12,11 +12,15 @@ test.describe("rule health @mobile", () => {
     const cards = proPage.getByTestId("rule-health");
     await expect(cards.getByRole("region")).toHaveCount(LIVE_RULES.length); // one per live rule (ADR-086), none for a hidden one
     for (const name of HIDDEN_RULES) await expect(cards.getByRole("region", { name: `${name} health` })).toHaveCount(0);
-    // the live rules were rewritten to the owner's spec (migration 77): no tested record to compare with yet
-    for (const name of LIVE_RULES) {
+    // Closed-trade live rules show live tracking vs tested record; entry-only long-term rules explain why they do not.
+    for (const name of ["Trend Strength", "Trend Acceleration"]) {
+      const card = cards.getByRole("region", { name: `${name} health` });
+      await expect(card).toContainText(/finished trades|Too few trades/);
+    }
+    for (const name of ["Structural Momentum", "Momentum Revival"]) {
       const card = cards.getByRole("region", { name: `${name} health` });
       await expect(card.locator("[data-health]")).toHaveCount(0);
-      await expect(card).toContainText("Not yet tested on its current definition.");
+      await expect(card).toContainText("Entry-only long-term rule");
     }
     await expect(proPage.getByText("never changed or switched off on its own", { exact: false })).toBeVisible();
     await expectNoHorizontalOverflow(proPage);

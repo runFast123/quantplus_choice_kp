@@ -24,7 +24,7 @@ import { ButtonLink } from "@/components/ui/button";
  */
 const TITLE = "QuantsPulse: rule-based signals for NSE stocks";
 const DESCRIPTION =
-  "Seven published rules check the NSE stocks you follow after every close. Short-term bullish signals come with a plan for when they turn bearish; Apex, Recoil and Springboard show their tested record. Research, not advice; signals on your broker's chart with the Chrome extension.";
+  "Seven published rules check the NSE stocks you follow after every close. Short-term bullish signals come with a plan for when they turn bearish, and every rule carries its tested record. Research, not advice; signals on your broker's chart with the Chrome extension.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -101,7 +101,7 @@ export default async function Home() {
             {(
               [
                 [3600, "+", "NSE listings checked"],
-                [6136, "", "tested trades, 2019–26"],
+                [18684, "", "tested closed trades, 2007–26"],
                 [7, "", "signal rules"],
                 [5, " pm", "IST, every weekday"],
               ] as const

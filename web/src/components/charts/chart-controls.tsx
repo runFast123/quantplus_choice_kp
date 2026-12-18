@@ -41,7 +41,7 @@ export function ChartMenu({
   children,
 }: {
   label: ReactNode;
-  count?: number | null;
+  count?: number | string | null;
   testId: string;
   title: string;
   children: (close: () => void) => ReactNode;

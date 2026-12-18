@@ -69,10 +69,8 @@ export function strongTrendStatus(stop: number | null, last: number | null): { l
 export const isTrendRule = (s: string | null | undefined) => ruleOf(s)?.kind === "trend";
 
 /**
- * No tested records for Bedrock, Phoenix, Voyager or Vanguard: the owner's spec rewrote all four (migration 77,
- * ADR-086), and the records that stood here (200-day trend, Secular trend, SuperTrend breakout, SMA 20/50 trend)
- * described the old definitions. They return, one rule at a time, from a test of the current rule
- * (lib/rules.ts: hasTestedRecord, NOT_TESTED_YET).
+ * Tested records for the trend rules (ADR-035, ADR-088): Apex (2019–26), and the four rules rewritten to the
+ * owner's spec in migration 77 (verified on 2007–Aug 2026 PIT-top-300 NSE prices, surviving 500 equities ex-glitch).
  */
 
 /**
@@ -92,3 +90,80 @@ export const STRONG_TREND_TESTED = {
   randomHigher20Pct: 51,
   recent: { period: "2024 – Oct 2026", madeMoneyPct: 48, avgTradePct: 3.3 },
 } as const;
+
+export const TREND_STRENGTH_TESTED = {
+  period: "Jan 2007 – Aug 2026",
+  signals: 1671,
+  closedTrades: 1355,
+  openTrades: 316,
+  openPositivePct: 97.8,
+  madeMoneyPct: 3.4,
+  avgClosedPct: -10.02,
+  medianClosedPct: -8.21,
+  avgWinPct: 1.3,
+  avgLossPct: -10.4,
+  medianHoldSessions: 27,
+  avgPeakGainPct: 25.9,
+  forward: { m1AvgPct: 2.09, m3AvgPct: 7.12, m6AvgPct: 12.95, y1AvgPct: 25.68, y1MedianPct: 11.94 },
+  recentClosed: { period: "2024–26", trades: 72, madeMoneyPct: 2.8, avgClosedPct: -7.59 },
+} as const;
+
+export const TREND_ACCELERATION_TESTED = {
+  period: "Jan 2007 – Aug 2026",
+  trades: 17329,
+  madeMoneyPct: 39.9,
+  avgTradePct: 1.62,
+  medianTradePct: -2.37,
+  avgWinPct: 13.1,
+  avgLossPct: -6.0,
+  medianHoldSessions: 18,
+  recent: { period: "2024–26", trades: 3053, madeMoneyPct: 33.9, avgTradePct: -0.42 },
+} as const;
+
+export const STRUCTURAL_MOMENTUM_TESTED = {
+  period: "Jan 2007 – Aug 2026",
+  signals: 2778,
+  m1: { n: 2752, posPct: 53.6, avgPct: 1.5, medPct: 0.8, beatNiftyPct: 47.6 },
+  m3: { n: 2710, posPct: 57.2, avgPct: 5.5, medPct: 3.0 },
+  m6: { n: 2622, posPct: 59.4, avgPct: 10.9, medPct: 6.6, beatNiftyPct: 50.3 },
+  y1: { n: 2562, posPct: 63.2, avgPct: 27.1, medPct: 13.6, beatNiftyPct: 51.7 },
+  recent: { period: "2019–26", y1N: 1002, y1PosPct: 72.8, y1AvgPct: 34.9, y1MedPct: 20.5, y1BeatNiftyPct: 56.2 },
+} as const;
+
+export const MOMENTUM_REVIVAL_TESTED = {
+  period: "Jan 2009 – Aug 2026",
+  signals: 1351,
+  m1: { n: 1338, posPct: 52.9, avgPct: 2.1, medPct: 1.0, beatNiftyPct: 45.2 },
+  m3: { n: 1328, posPct: 56.4, avgPct: 6.1, medPct: 2.6 },
+  m6: { n: 1309, posPct: 54.2, avgPct: 10.5, medPct: 3.3, beatNiftyPct: 44.0 },
+  y1: { n: 1296, posPct: 62.6, avgPct: 32.0, medPct: 16.5, beatNiftyPct: 46.6 },
+  recent: { period: "2019–26", y1N: 564, y1PosPct: 73.8, y1AvgPct: 42.4, y1MedPct: 28.4, y1BeatNiftyPct: 52.1 },
+} as const;
+
+/** Plain tested-record sentence for each trend rule (honest scope, costs and caveats included). */
+export function trendTestedSentence(
+  key: "strong_trend" | "sma_trend" | "ma200_trend" | "secular_trend" | "supertrend_breakout",
+): string {
+  switch (key) {
+    case "strong_trend": {
+      const t = STRONG_TREND_TESTED;
+      return `Tested on past prices (${t.period}, ${t.trades.toLocaleString("en-IN")} trades): ${t.madeMoneyPct} in 100 made money after costs, the average trade +${t.avgTradePct}% (winners about +${t.avgWinPct}%, losers about ${t.avgLossPct}%). ${t.recent.period}: ${t.recent.madeMoneyPct} in 100, +${t.recent.avgTradePct}%.`;
+    }
+    case "sma_trend": {
+      const s = STRUCTURAL_MOMENTUM_TESTED;
+      return `Entry-only rule tested on NSE prices (${s.period}, surviving 500 equities, PIT top 300, ${s.signals.toLocaleString("en-IN")} signals): no closing signal; 1 year after a signal (${s.y1.n.toLocaleString("en-IN")} signals), ${Math.round(s.y1.posPct)} in 100 were higher, +${s.y1.avgPct.toFixed(1)}% average (+${s.y1.medPct.toFixed(1)}% median; ${Math.round(s.y1.beatNiftyPct)} in 100 beat Nifty 500). ${s.recent.period}: ${Math.round(s.recent.y1PosPct)} in 100 higher after 1 year, +${s.recent.y1AvgPct.toFixed(1)}% average.`;
+    }
+    case "ma200_trend": {
+      const m = TREND_STRENGTH_TESTED;
+      return `Tested on NSE prices (${m.period}, surviving 500 equities, PIT top 300, ${m.signals.toLocaleString("en-IN")} signals): ${m.closedTrades.toLocaleString("en-IN")} closed trades (3 in 100 positive, −10.0% average after costs) because its initial safety level does not trail upward, keeping winners open (${m.openTrades} open at Aug 2026, 98% ahead). Across all ${m.signals.toLocaleString("en-IN")} signals, 1-year average return was +25.7% (+11.9% median).`;
+    }
+    case "secular_trend": {
+      const v = MOMENTUM_REVIVAL_TESTED;
+      return `Entry-only rule tested on NSE prices (${v.period}, surviving 500 equities, PIT top 300, ${v.signals.toLocaleString("en-IN")} signals): no closing signal; 1 year after a signal (${v.y1.n.toLocaleString("en-IN")} signals), ${Math.round(v.y1.posPct)} in 100 were higher, +${v.y1.avgPct.toFixed(1)}% average (+${v.y1.medPct.toFixed(1)}% median; ${Math.round(v.y1.beatNiftyPct)} in 100 beat Nifty 500). ${v.recent.period}: ${Math.round(v.recent.y1PosPct)} in 100 higher after 1 year, +${v.recent.y1AvgPct.toFixed(1)}% average.`;
+    }
+    case "supertrend_breakout": {
+      const a = TREND_ACCELERATION_TESTED;
+      return `Tested on NSE prices (${a.period}, surviving 500 equities, PIT top 300, ${a.trades.toLocaleString("en-IN")} closed trades): ${Math.round(a.madeMoneyPct)} in 100 made money after costs, +${a.avgTradePct.toFixed(2)}% average trade (−2.4% median, winners +${a.avgWinPct.toFixed(1)}%, losers ${a.avgLossPct.toFixed(1)}%). ${a.recent.period}: ${Math.round(a.recent.madeMoneyPct)} in 100, −0.4%.`;
+    }
+  }
+}

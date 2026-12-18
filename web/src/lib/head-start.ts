@@ -9,7 +9,7 @@
  * It never forecasts and never says "early is better" (AGENTS rule 13).
  */
 import { HEAD_START, type BandStats } from "./head-start-data";
-import { hasTestedRecord, RULES, type RuleKey } from "./rules";
+import { hasTestedRecord, isLongTermRule, RULES, type RuleKey } from "./rules";
 
 export const MIN_TRADES = 30;
 /** Medians closer than this (percentage points) read as "about the same". */
@@ -24,7 +24,7 @@ export const BANDS = [
 export type BandKey = (typeof BANDS)[number]["key"];
 export const PERIODS = [
   { key: "2019-23", label: "Jul 2019 – Dec 2023", short: "2019–23" },
-  { key: "2024-26", label: "Jan 2024 – Oct 2026", short: "2024–26" },
+  { key: "2024-26", label: "Jan 2024 – Aug 2026", short: "2024–26" },
 ] as const;
 export type PeriodKey = (typeof PERIODS)[number]["key"];
 
@@ -66,11 +66,11 @@ export interface RuleRow {
 }
 
 /**
- * One row per rule with a tested record for the stock's band, in the rules' display order. The four rules rewritten to the
- * owner's spec (migration 77, ADR-086) have none yet: the study was run on their old definitions, so they are left out.
+ * One row per closed-trade rule with a tested record for the stock's band, in display order.
+ * Entry-only long-term rules (`isLongTermRule`) have no closing signal so they are not measured as closed trades here.
  */
-export function rowsFor(band: BandKey): RuleRow[] {
-  return RULES.filter((r) => hasTestedRecord(r.key)).map((r) => {
+export function rowsFor(band: BandKey, keys?: readonly RuleKey[]): RuleRow[] {
+  return RULES.filter((r) => hasTestedRecord(r.key) && !isLongTermRule(r.key) && (!keys || keys.includes(r.key))).map((r) => {
     const rec = HEAD_START[r.key];
     const periods = PERIODS.map((p) => {
       const b = rec.bands[band][p.key];

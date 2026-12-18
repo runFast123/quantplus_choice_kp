@@ -162,22 +162,44 @@ export async function getLatestRuleHealth(db: SupabaseClient): Promise<Map<strin
   return latest;
 }
 
+const CANDLE_PAGE_SIZE = 1000;
+
+async function fetchCandlePages<Row, Out>(
+  db: SupabaseClient,
+  select: string,
+  symbol: string,
+  exchange: string,
+  days: number,
+  mapRow: (row: Row) => Out,
+): Promise<Out[]> {
+  const since = new Date(Date.now() - days * 86400000).toISOString();
+  const out: Out[] = [];
+  for (let offset = 0; ; offset += CANDLE_PAGE_SIZE) {
+    const { data } = await db
+      .from("market_candles")
+      .select(select)
+      .eq("symbol", symbol)
+      .eq("exchange", exchange)
+      .eq("interval", "1d")
+      .gte("ts", since)
+      .order("ts", { ascending: true })
+      .range(offset, offset + CANDLE_PAGE_SIZE - 1);
+    const rows = (data ?? []) as Row[];
+    for (const row of rows) out.push(mapRow(row));
+    if (rows.length < CANDLE_PAGE_SIZE) break;
+  }
+  return out;
+}
+
 /**
- * Daily candles, oldest → newest. The default covers everything stored (history_days is at most 1,250 for the 500
- * largest, ADR-041: about 860 sessions, under the 1,000-row cap), so the chart's ALL range holds every past signal.
+ * Daily candles, oldest → newest. The default covers everything stored (paginating past PostgREST's 1,000-row cap),
+ * so the chart's ALL range holds every past signal even as history grows past 1,000 sessions.
  */
 export async function getCandles(db: SupabaseClient, symbol: string, exchange = "NSE", days = 1300): Promise<Candle[]> {
-  const since = new Date(Date.now() - days * 86400000).toISOString();
-  const { data } = await db
-    .from("market_candles")
-    .select("ts, open, high, low, close, volume")
-    .eq("symbol", symbol)
-    .eq("exchange", exchange)
-    .eq("interval", "1d")
-    .gte("ts", since)
-    .order("ts", { ascending: true })
-    .limit(1000);
-  return (data ?? []).map((c) => ({
+  return fetchCandlePages<
+    { ts: string; open: number | string; high: number | string; low: number | string; close: number | string; volume: number | string },
+    Candle
+  >(db, "ts, open, high, low, close, volume", symbol, exchange, days, (c) => ({
     ts: c.ts,
     open: Number(c.open),
     high: Number(c.high),
@@ -189,20 +211,10 @@ export async function getCandles(db: SupabaseClient, symbol: string, exchange = 
 
 /**
  * Daily closes only (an index to measure a stock against), as candles with open = high = low = close and no volume, so
- * they pair with `buildTradeLog`'s benchmark. Same window and cap as `getCandles`; an unreadable index gives [].
+ * they pair with `buildTradeLog`'s benchmark. Same window and pagination as `getCandles`; an unreadable index gives [].
  */
 export async function getCloses(db: SupabaseClient, symbol: string, exchange = "NSE", days = 1300): Promise<Candle[]> {
-  const since = new Date(Date.now() - days * 86400000).toISOString();
-  const { data } = await db
-    .from("market_candles")
-    .select("ts, close")
-    .eq("symbol", symbol)
-    .eq("exchange", exchange)
-    .eq("interval", "1d")
-    .gte("ts", since)
-    .order("ts", { ascending: true })
-    .limit(1000);
-  return (data ?? []).map((c) => {
+  return fetchCandlePages<{ ts: string; close: number | string }, Candle>(db, "ts, close", symbol, exchange, days, (c) => {
     const close = Number(c.close);
     return { ts: c.ts, open: close, high: close, low: close, close, volume: 0 };
   });

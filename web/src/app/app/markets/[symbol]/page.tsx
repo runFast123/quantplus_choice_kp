@@ -226,8 +226,8 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
         ) : null}
         {q.segment !== "index" ? (
           can(s, "head_start") ? (
-            <Panel title="Am I too late?" info="How far the stock has already run, and why following our signals has paid better than following the common indicators.">
-              <HeadStart lastPrice={q.last_price} low={q.low_52w} high={q.high_52w} />
+            <Panel title="Am I too late?" info="How far the stock has moved above its 1-year low, and how closed-trade rules performed starting from this stage in 2007–Aug 2026 testing.">
+              <HeadStart lastPrice={q.last_price} low={q.low_52w} high={q.high_52w} liveKeys={rules.map((r) => r.key)} />
             </Panel>
           ) : (
             <PlanGate feature="Am I too late?" />

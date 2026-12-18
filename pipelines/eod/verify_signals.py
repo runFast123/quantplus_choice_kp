@@ -238,13 +238,25 @@ def spec_phoenix(days, o, h, l, c, p=DEFAULTS) -> list[dict]:
             and sk[i] > sig[i] and sk[i - 1] <= sig[i - 1] and sk[i] < line and sig[i] < line]
 
 
-def spec_structural(days, o, h, l, c, p=DEFAULTS) -> list[dict]:
+def spec_structural(days, o, h, l, c, p=DEFAULTS, monthly_history=None) -> list[dict]:
     bars = monthly_closes(days, c)
     done = [b for b in bars if b["complete"]]
-    r = rsi([b["close"] for b in done], p["rsi_len"])
+    if not done:
+        return []
+    min_ym = done[0]["ym"]
+    warmup = []
+    for item in (monthly_history or []):
+        raw_ym = item["ym"]
+        ym = (raw_ym.year, raw_ym.month) if isinstance(raw_ym, date) else tuple(int(x) for x in str(raw_ym)[:7].split("-"))
+        if ym < min_ym:
+            warmup.append(dict(ym=ym, close=float(item["close"]), from_candles=False))
+    warmup.sort(key=lambda w: w["ym"])
+    series = warmup + [dict(b, from_candles=True) for b in done]
+    r = rsi([b["close"] for b in series], p["rsi_len"])
     idx = {d: i for i, d in enumerate(days)}
-    return [ev("buy", idx[done[m]["last_day"]], days, rsi=float(r[m]), month="%d-%02d" % done[m]["ym"])
-            for m in range(1, len(done)) if not (math.isnan(r[m]) or math.isnan(r[m - 1])) and r[m] > 50 >= r[m - 1]]
+    return [ev("buy", idx[series[m]["last_day"]], days, rsi=float(r[m]), month="%d-%02d" % series[m]["ym"])
+            for m in range(1, len(series))
+            if series[m]["from_candles"] and not (math.isnan(r[m]) or math.isnan(r[m - 1])) and r[m] > 50 >= r[m - 1]]
 
 
 SPEC = dict(bedrock=spec_bedrock, voyager=spec_voyager, phoenix=spec_phoenix, structural=spec_structural)
@@ -254,7 +266,7 @@ APP = dict(DEFAULTS, sk_passes=2)
 STORED = dict(bedrock="ma200_trend", voyager="supertrend_breakout", phoenix="secular_trend", structural="sma_trend")
 
 
-def expected_events(days, o, h, l, c, p=APP) -> list[dict]:
+def expected_events(days, o, h, l, c, p=APP, monthly_history=None) -> list[dict]:
     """What the app's four rules store from these candles, as the rule text states it (migration 77): the spec events plus
     the two rules the plain spec does not spell out.
       Bedrock  one trade at a time (a buy while a trade is open is dropped; a trade closed on a session blocks a buy on it);
@@ -288,7 +300,7 @@ def expected_events(days, o, h, l, c, p=APP) -> list[dict]:
                             pnl=round((float(c[e["idx"]]) / float(c[buy["idx"]]) - 1) * 100, 2)))
     for e in spec_phoenix(days, o, h, l, c, p):
         out.append(dict(rule=STORED["phoenix"], type="buy", idx=e["idx"], price=float(c[e["idx"]])))
-    for e in spec_structural(days, o, h, l, c, p):
+    for e in spec_structural(days, o, h, l, c, p, monthly_history=monthly_history):
         out.append(dict(rule=STORED["structural"], type="buy", idx=e["idx"], price=float(c[e["idx"]])))
     for e in out:
         e["day"] = days[e["idx"]]
@@ -486,9 +498,12 @@ def load_symbol(db, sym: str, raw: bool) -> dict:
         flags = {r["ts"]: r for r in db.get_all(
             f"candle_checks?select=ts,status,bad_open,bad_high,bad_low&symbol=eq.{s}&exchange=eq.NSE&order=ts")}
     rows, n_sub = apply_checks(rows, flags)
+    hist_rows = db.rpc("svc_get_monthly_history", {"p_symbol": sym, "p_exchange": "NSE"}) if hasattr(db, "rpc") else []
+    monthly_history = [dict(ym=date.fromisoformat(r["ym"]), close=float(r["close"])) for r in (hist_rows or [])]
     return dict(symbol=sym, days=[to_day(r["ts"]) for r in rows], o=np.array([r["open"] for r in rows]),
                 h=np.array([r["high"] for r in rows]), l=np.array([r["low"] for r in rows]),
-                c=np.array([r["close"] for r in rows]), substituted=n_sub, flagged=len(flags))
+                c=np.array([r["close"] for r in rows]), monthly_history=monthly_history,
+                substituted=n_sub, flagged=len(flags))
 
 
 def load_stored(db, sym: str, strategy: str, days: list[date]) -> list[dict]:
@@ -567,7 +582,7 @@ def why_extra(rule: str, e: dict, spec_state: dict) -> str:
 # ------------------------------------------------------------------ the comparison for one stock and rule
 def compare_symbol(db, data: dict, rule: str, since: date | None, p=DEFAULTS, stored_cache=None) -> dict:
     days, o, h, l, c = data["days"], data["o"], data["h"], data["l"], data["c"]
-    spec = SPEC[rule](days, o, h, l, c, p)
+    spec = spec_structural(days, o, h, l, c, p, monthly_history=data.get("monthly_history")) if rule == "structural" else SPEC[rule](days, o, h, l, c, p)
     res = dict(symbol=data["symbol"], bars=len(days), spec_buys=sum(e["type"] == "buy" for e in spec))
     key = RULES[rule]
     if key is None or db is None:
@@ -714,7 +729,7 @@ def judge_symbol(rows: list[dict], data: dict, calendar: list, split_days: set, 
     asked / not available). Returns {id: (status, note)}; the note is None for ok."""
     days, o, h, l, c = data["days"], data["o"], data["h"], data["l"], data["c"]
     idx = {d: i for i, d in enumerate(days)}
-    exp = {(e["rule"], e["type"], e["day"]): e for e in expected_events(days, o, h, l, c, p)} if len(days) else {}
+    exp = {(e["rule"], e["type"], e["day"]): e for e in expected_events(days, o, h, l, c, p, monthly_history=data.get("monthly_history"))} if len(days) else {}
     exp_days: dict[tuple[str, str], list] = {}
     for (rule, typ, day) in exp:
         exp_days.setdefault((rule, typ), []).append(day)

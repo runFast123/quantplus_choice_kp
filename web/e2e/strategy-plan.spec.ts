@@ -40,13 +40,24 @@ test.describe("Strategy-Isolated Signals Chart & KK Breakout Plan", () => {
     await expectRule(proPage, "All rules");
   });
 
-  test("choosing Trend Strength shows only that rule", async ({ proPage }) => {
+  test("choosing Trend Strength shows every signal of that rule (never clipped behind a short default range)", async ({ proPage }) => {
     await proPage.goto("/app/markets/TCS");
     await proPage.waitForLoadState("networkidle");
     await chooseRule(proPage, /^Trend Strength/);
     await expectRule(proPage, "Trend Strength");
+    const menuText = ((await proPage.getByTestId("chart-signals-menu").textContent()) ?? "").trim();
+    const countMatch = menuText.match(/Trend Strength\s*(\d+(?:\/\d+)?)/);
+    expect(countMatch).not.toBeNull();
+    // Auto-fitting frames the earliest stored signal on TCS, so all 8 signals render uncropped (never "1/8").
+    expect(countMatch![1]).not.toContain("/");
+    const shownCount = Number(countMatch![1]);
+    expect(shownCount).toBeGreaterThanOrEqual(8);
+
+    await proPage.getByRole("tab", { name: "Trade logs" }).click();
+    const logRules = proPage.getByTestId("trade-logs").getByRole("radiogroup", { name: "Rule" });
+    await expect(logRules.getByRole("radio", { name: /^Trend Strength/ })).toHaveAttribute("aria-checked", "true");
     await proPage.getByTestId("chart-signals-menu").click();
-    await expect(proPage.getByRole("radio", { name: /^Trend Strength/ })).toHaveAttribute("aria-checked", "true");
+    await expect(proPage.getByTestId("chart-controls").getByRole("radio", { name: /^Trend Strength/ })).toHaveAttribute("aria-checked", "true");
   });
 
   test("the Trade logs list every rule in use, with bullish and bearish signals and how high the price went", async ({ proPage }, info) => {

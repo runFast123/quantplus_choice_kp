@@ -115,6 +115,19 @@ class Monthly(unittest.TestCase):
         for e in evs:
             self.assertEqual(e["day"], last_of_month[(e["day"].year, e["day"].month)])
 
+    def test_monthly_history_warmup_triggers_in_short_candle_window_and_never_emits_warmup_months(self):
+        # 4 completed months + 1 day in next month (too short for 14-month RSI alone, crosses >50 with warm-up)
+        ds = self.days(D(2026, 7, 1), 95)  # Jul..Nov 2026
+        by_ym = {}
+        for d in ds:
+            by_ym[(d.year, d.month)] = d
+        px = np.array([105.0 if d <= by_ym[(2026, 7)] else 100.0 if d <= by_ym[(2026, 8)] else 95.0 if d <= by_ym[(2026, 9)] else 150.0 for d in ds])
+        self.assertEqual(v.spec_structural(ds, px, px, px, px), [])
+        warmup = [dict(ym=D(2025 + (m // 12), (m % 12) + 1, 1), close=150.0 - m * 2.0) for m in range(18)]
+        evs = v.spec_structural(ds, px, px, px, px, monthly_history=warmup)
+        self.assertEqual([e["month"] for e in evs], ["2026-10"])
+        self.assertEqual(evs[0]["day"], by_ym[(2026, 10)])
+
 
 class SpecRules(unittest.TestCase):
     def test_bedrock_enters_when_both_conditions_turn_true_and_exits_below_the_swing_low(self):
@@ -413,6 +426,8 @@ class FakeDb:
         raise AssertionError("not expected: " + str(a))
 
     def rpc(self, fn, args=None):
+        if fn == "svc_get_monthly_history":
+            return getattr(self, "monthly_history", [])
         if fn == "svc_set_signal_verification":
             if self.fail_on == "write":
                 raise RuntimeError("write refused")

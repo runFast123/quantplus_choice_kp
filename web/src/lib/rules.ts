@@ -54,16 +54,13 @@ export const strategyName = (key: string) => ruleOf(key)?.name ?? key;
 export const ruleTag = (s: string | null | undefined) => ruleOf(s)?.tag ?? OLD_RULES.find((r) => r.key === s)?.tag ?? "Signal";
 
 /**
- * The four rules rewritten to the owner's spec (migration 77, ADR-086). Each enters at the close of its signal session
- * (the signal price S), not at the next open. Their old tested records describe the old definitions, so none is shown
- * until the new ones are tested (hasTestedRecord).
+ * Four rules enter at the close of their signal session (the signal price S) instead of the next open (migration 77,
+ * ADR-086). Verified on 2007–Aug 2026 PIT-top-300 NSE prices (migration 80, ADR-088).
  */
 export const SIGNAL_CLOSE_RULES: readonly RuleKey[] = ["ma200_trend", "supertrend_breakout", "secular_trend", "sma_trend"];
 export const entersAtSignalClose = (s: string | null | undefined) => SIGNAL_CLOSE_RULES.includes(s as RuleKey);
 /** Long-term rules (Momentum Revival, Structural Momentum): an entry only. They never send a closing signal, so their trades stay open. */
 export const LONG_TERM_RULES: readonly RuleKey[] = ["secular_trend", "sma_trend"];
 export const isLongTermRule = (s: string | null | undefined) => LONG_TERM_RULES.includes(s as RuleKey);
-/** False for the rewritten rules: their record on the current definition has not been tested yet. */
-export const hasTestedRecord = (s: string | null | undefined) => !entersAtSignalClose(s);
-/** What members read where a tested record would be. */
-export const NOT_TESTED_YET = "Not yet tested on its current definition.";
+/** True for every rule in use: each now carries a verified tested record (ADR-088). */
+export const hasTestedRecord = (s: string | null | undefined) => isRule(s);

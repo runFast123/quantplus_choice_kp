@@ -147,11 +147,22 @@ export function tradeFor(selected: RawChartMarker, markers: RawChartMarker[]): T
   if (action === "buy" || action === "sell") {
     entry = selected;
     const closing = action === "buy" ? "exit" : "cover";
-    exit = same.find((m) => time(m) > time(selected) && signalAction(m) === closing) ?? null;
+    const nextOpen = same.find((m) => time(m) > time(selected) && signalAction(m) === action);
+    exit =
+      same.find(
+        (m) => time(m) > time(selected) && (!nextOpen || time(m) < time(nextOpen)) && signalAction(m) === closing,
+      ) ?? null;
   } else {
     exit = selected;
     const opening = action === "exit" ? "buy" : "sell";
-    entry = [...same].reverse().find((m) => time(m) < time(selected) && signalAction(m) === opening) ?? null;
+    const prevClose = [...same].reverse().find((m) => time(m) < time(selected) && signalAction(m) === action);
+    entry =
+      [...same]
+        .reverse()
+        .find(
+          (m) =>
+            time(m) < time(selected) && (!prevClose || time(m) > time(prevClose)) && signalAction(m) === opening,
+        ) ?? null;
   }
   if (!entry?.price) return null;
 

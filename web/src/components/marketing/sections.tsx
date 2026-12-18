@@ -83,7 +83,7 @@ export function HowSteps() {
       <Step
         n="02"
         title="Seven simple rules, in plain words"
-        body="Seven rules, each with a plain name: Apex, Structural Momentum, Trend Strength, Momentum Revival and Trend Acceleration follow a trend; Recoil and Springboard look for a pullback in a rising stock. Each is fixed and run after every close, and the Signals page shows what it looks for in plain words, with the tested record of Apex, Recoil and Springboard (the other four are not yet tested on their current definitions). A short-term bullish signal comes with its way out planned; Structural Momentum and Momentum Revival are long-term and have no closing signal. A one-word read of how stretched the price is, from Beaten down to Very stretched, comes with each."
+        body="Seven rules, each with a plain name: Apex, Structural Momentum, Trend Strength, Momentum Revival and Trend Acceleration follow a trend; Recoil and Springboard look for a pullback in a rising stock. Each is fixed and run after every close, and the Signals page shows what it looks for along with its tested record (2007–Aug 2026 for the four current trend definitions, 2019–26 for Apex, Recoil and Springboard). Short-term bullish signals come with their way out planned; Structural Momentum and Momentum Revival are long-term and have no closing signal. A one-word read of how stretched the price is, from Beaten down to Very stretched, comes with each."
       >
         <RuleSketch />
       </Step>

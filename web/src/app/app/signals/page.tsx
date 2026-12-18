@@ -21,13 +21,13 @@ import {
 import { date, isoDaysAgo, price, strategyLabel } from "@/lib/format";
 import { markerFromSignal, signalAction, tradeFor, type SignalAction } from "@/lib/signal-trade";
 import { DIP_EXIT, dipStatus, dipTestedSentence, isDipRule } from "@/lib/dip-rules";
-import { hasSuperTrendExit, keyOfSlug, NOT_TESTED_YET, slugOf } from "@/lib/rules";
+import { hasSuperTrendExit, isLongTermRule, keyOfSlug, slugOf } from "@/lib/rules";
 import { getLiveRules } from "@/server/live-rules";
 import {
   isTrendRule,
   reviewDate,
-  STRONG_TREND_TESTED as TESTED,
   strongTrendStatus,
+  trendTestedSentence,
   weatherView,
 } from "@/lib/strong-trend";
 import {
@@ -58,7 +58,7 @@ const ALL_STRATEGIES: { key: string; title: string; short: string; rule: string;
     short: "Strength breaking out to new ground, in a healthy market.",
     rule: "Follows strong stocks as they break out, only while the market is healthy.",
     reads: "Comes with a safety stop below the price and a planned review date. No fixed price level.",
-    tested: `Tested on past prices (${TESTED.period}, ${TESTED.trades.toLocaleString("en-IN")} trades): ${TESTED.madeMoneyPct} in 100 made money after costs, the average trade ${TESTED.avgTradePct > 0 ? "+" : ""}${TESTED.avgTradePct}% (winners about +${TESTED.avgWinPct}%, losers about ${TESTED.avgLossPct}%). ${TESTED.recent.period}: ${TESTED.recent.madeMoneyPct} in 100, +${TESTED.recent.avgTradePct}%.`,
+    tested: trendTestedSentence("strong_trend"),
   },
   {
     key: "sma_trend",
@@ -66,7 +66,7 @@ const ALL_STRATEGIES: { key: string; title: string; short: string; rule: string;
     short: "A long-term turn up in a stock's momentum.",
     rule: "Follows a long-term turn up in a stock's momentum.",
     reads: "A long-term signal: it has no closing signal, no safety stop and no planned review date. Few signals.",
-    tested: NOT_TESTED_YET,
+    tested: trendTestedSentence("sma_trend"),
   },
   {
     key: "ma200_trend",
@@ -74,7 +74,7 @@ const ALL_STRATEGIES: { key: string; title: string; short: string; rule: string;
     short: "A long, steady uptrend that has just been confirmed.",
     rule: "Follows a stock whose long-term trend has turned up and is climbing steadily.",
     reads: "Closes when the price ends a session under its safety level. No planned review date.",
-    tested: NOT_TESTED_YET,
+    tested: trendTestedSentence("ma200_trend"),
   },
   {
     key: "secular_trend",
@@ -82,7 +82,7 @@ const ALL_STRATEGIES: { key: string; title: string; short: string; rule: string;
     short: "A deep, long slump starting to turn up.",
     rule: "Waits for a stock that has fallen for a long time to start turning up. Few signals.",
     reads: "A long-term signal: it has no closing signal, no safety stop and no planned review date.",
-    tested: NOT_TESTED_YET,
+    tested: trendTestedSentence("secular_trend"),
   },
   {
     key: "supertrend_breakout",
@@ -90,7 +90,7 @@ const ALL_STRATEGIES: { key: string; title: string; short: string; rule: string;
     short: "A fresh trend in a rising market, ridden until it turns.",
     rule: "Enters a fresh trend in a rising market.",
     reads: "Rides the trend until it turns. No safety stop and no time limit, so a trade can fall a long way before it closes.",
-    tested: NOT_TESTED_YET,
+    tested: trendTestedSentence("supertrend_breakout"),
   },
   {
     key: "rsi_dip",
@@ -285,9 +285,10 @@ export default async function SignalsPage({
   const current = new Set(STRATEGIES.map((x) => x.key));
   const weekAgo = isoDaysAgo(7);
   const fresh = evaluatedSignals.filter((x) => x.own && current.has(x.sg.strategy) && x.sg.generated_at >= weekAgo);
-  const statuses = STRATEGIES.map((st) => health.latest.get(st.key)?.status);
+  const healthTracked = STRATEGIES.filter((st) => !isLongTermRule(st.key));
+  const statuses = healthTracked.map((st) => health.latest.get(st.key)?.status);
   const onTrack = statuses.filter((x) => x === "within" || x === "above").length;
-  const weaker = STRATEGIES.filter((st) => health.latest.get(st.key)?.status === "below").map((st) => st.title);
+  const weaker = healthTracked.filter((st) => health.latest.get(st.key)?.status === "below").map((st) => st.title);
 
   const displayedSignals = evaluatedSignals.filter((item) =>
     statusFilter === "open" ? !item.closed && item.action === "buy" : statusFilter === "closed" ? item.closed : true,
@@ -849,7 +850,7 @@ export default async function SignalsPage({
           <span className="eyebrow">Rules lately</span>
           <span className="num text-[22px] leading-7">
             {onTrack}
-            <span className="text-[14px] text-muted-foreground">/{STRATEGIES.length}</span>
+            <span className="text-[14px] text-muted-foreground">/{healthTracked.length}</span>
             <span className="ml-1.5 font-sans text-[12px] text-muted-foreground">on track</span>
           </span>
           <span className="text-[11.5px] text-muted-foreground">{weaker.length ? `Weaker: ${weaker.join(", ")}` : "None weaker than usual"}</span>

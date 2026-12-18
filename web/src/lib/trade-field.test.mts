@@ -104,8 +104,14 @@ test("the scale: 0 % sits mid-aisle, the other edges between two ranges", () => 
 test("a hidden rule is left out of the field: its row, its note, the total and its wins (ADR-086)", () => {
   const live = ["ma200_trend", "sma_trend", "supertrend_breakout", "secular_trend"];
   const f = visibleField(TRADE_FIELD, live);
-  assert.deepEqual(f.rows.map((r) => r.key).sort(), ["ma200_trend", "sma_trend", "supertrend_breakout"]);
-  assert.deepEqual(f.few.map((r) => r.key), ["secular_trend"]);
+  assert.deepEqual(f.rows.map((r) => r.key).sort(), ["ma200_trend", "supertrend_breakout"]);
+  assert.deepEqual(f.few.map((r) => r.key), []);
+  const withFew = {
+    ...TRADE_FIELD,
+    few: [{ key: "secular_trend", n: 4 }, { key: "strong_trend", n: 3 }],
+    total: TRADE_FIELD.total + 7,
+  };
+  assert.deepEqual(visibleField(withFew, live).few.map((r) => r.key), ["secular_trend"]);
   assert.equal(f.total, f.rows.reduce((a, r) => a + r.n, 0) + f.few.reduce((a, r) => a + r.n, 0));
   const rowWins = f.rows.reduce((a, r) => a + r.counts.reduce((s, c, i) => s + (isWin(i) ? c : 0), 0), 0);
   assert.ok(f.wins >= rowWins && f.wins <= f.total);

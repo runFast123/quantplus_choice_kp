@@ -43,10 +43,10 @@ test("tested record: internally consistent", () => {
   assert.ok(t.higher20Pct > t.randomHigher20Pct);
 });
 
-test("Structural Momentum: a long-term, entry-only rule with no tested record yet", async () => {
-  const { isTrendRule } = await import("./strong-trend");
+test("Structural Momentum and the 20y trend rules carry their tested records", async () => {
+  const { isTrendRule, trendTestedSentence, TREND_STRENGTH_TESTED, TREND_ACCELERATION_TESTED, STRUCTURAL_MOMENTUM_TESTED, MOMENTUM_REVIVAL_TESTED } = await import("./strong-trend");
   const { strategyLabel } = await import("./format");
-  const { hasTestedRecord, isLongTermRule, NOT_TESTED_YET, ruleOf } = await import("./rules");
+  const { hasTestedRecord, isLongTermRule, ruleOf, RULES } = await import("./rules");
   assert.ok(isTrendRule("sma_trend") && isTrendRule("strong_trend") && isTrendRule("ma200_trend") && !isTrendRule("sma_20_50_cross"));
   assert.equal(strategyLabel.sma_trend, "Structural Momentum");
   assert.equal(strategyLabel.sma_20_50_cross, "Earlier rule 1 (old rule)");
@@ -54,11 +54,16 @@ test("Structural Momentum: a long-term, entry-only rule with no tested record ye
   assert.match(ruleSentence("sma_trend", "buy"), /no closing signal/);
   assert.match(ruleOf("sma_trend")!.why, /long-term turn up/);
   assert.equal(defaultHorizon("sma_trend"), 20);
-  // the old SMA 20/50 record is not shown for the rewritten rule (migration 77, ADR-086)
   assert.ok(isLongTermRule("sma_trend") && isLongTermRule("secular_trend") && !isLongTermRule("ma200_trend"));
-  assert.ok(!hasTestedRecord("sma_trend") && !hasTestedRecord("secular_trend") && !hasTestedRecord("ma200_trend") && !hasTestedRecord("supertrend_breakout"));
-  assert.ok(hasTestedRecord("strong_trend") && hasTestedRecord("rsi_dip") && hasTestedRecord("kk_dip"));
-  assert.match(NOT_TESTED_YET, /Not yet tested/);
+  for (const r of RULES) assert.ok(hasTestedRecord(r.key), r.key);
+  assert.equal(TREND_STRENGTH_TESTED.closedTrades, 1355);
+  assert.equal(TREND_ACCELERATION_TESTED.trades, 17329);
+  assert.equal(STRUCTURAL_MOMENTUM_TESTED.signals, 2778);
+  assert.equal(MOMENTUM_REVIVAL_TESTED.signals, 1351);
+  assert.match(trendTestedSentence("sma_trend"), /\+27\.1% average/);
+  assert.match(trendTestedSentence("ma200_trend"), /316 open/);
+  assert.match(trendTestedSentence("secular_trend"), /\+32\.0% average/);
+  assert.match(trendTestedSentence("supertrend_breakout"), /17,329 closed trades/);
 });
 
 test("Trend Strength: its own sentence, and the safety level that closes it", async () => {
