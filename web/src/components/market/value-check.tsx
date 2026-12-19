@@ -133,7 +133,7 @@ export function ValueCheck({ v, years }: { v: Valuation | null; years: Financial
                 <tbody>
                   {years.map((y) => (
                     <tr key={y.fiscal_year_end} className={tr}>
-                      <td className={td + " num"}>{new Date(y.fiscal_year_end).toLocaleDateString("en-IN", { month: "short", year: "numeric" })}</td>
+                      <td className={td + " num"}>{new Date(y.fiscal_year_end).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}</td>
                       <td className={tdNum}>{y.revenue != null ? cr(y.revenue) : "—"}</td>
                       <td className={clsx(tdNum, (y.net_income ?? 0) < 0 && "text-loss")}>{y.net_income != null ? cr(y.net_income) : "—"}</td>
                       <td className={tdNum}>{y.eps != null ? `₹${price(y.eps)}` : "—"}</td>

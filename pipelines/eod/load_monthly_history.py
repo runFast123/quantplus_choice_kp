@@ -70,6 +70,14 @@ def prepare_symbol_monthly_rows(
     raw_ratio = float(anchor_live) / float(anchor_accord)
     scale = 1.0 if abs(raw_ratio - 1.0) <= 1e-6 else raw_ratio
 
+    # Late-starting live series (e.g. post-demerger TMPV 2025-10, VEDL 2026-04) can share the anchor month with Accord
+    # after the break, making scale ~1.0 while leaving a phantom drop between pre_yms[-1] and live_min_ym.
+    if live_min_ym > "2023-06":
+        prev_scaled = float(accord_monthly[pre_yms[-1]]) * scale
+        seam_return = float(anchor_live) / prev_scaled - 1.0
+        if seam_return <= -0.30 or seam_return >= 0.50:
+            return []
+
     return [
         {
             "symbol": symbol,

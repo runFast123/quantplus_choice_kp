@@ -1300,7 +1300,7 @@ export function PriceChart({
           Trade view: {trade.direction} entry ₹{fmtPrice(trade.entryPrice)}
           {trade.stop != null ? `, stop ₹${fmtPrice(trade.stop)}` : ""}
           {trade.targets.map((t, i) => `, ${PULSE_LEVELS[i] ?? t.label} ₹${fmtPrice(t.price)}`).join("")}
-          {trade.exit ? `, closed ${new Date(trade.exit.ts).toLocaleDateString("en-IN")}` : ", still open"}.
+          {trade.exit ? `, closed ${new Date(trade.exit.ts).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}` : ", still open"}.
         </p>
       ) : null}
       {trade && journeyView ? <SignalJourneyCard key={`journey-${markerKey(trade.entry)}`} symbol={symbol} view={journeyView} candles={candles} /> : null}
@@ -1335,7 +1335,7 @@ export function PriceChart({
                 {visible.slice(-20).reverse().map((c) => (
                   <tr key={c.ts} className="hover:bg-foreground/[0.03]">
                     <td className="py-1.5 text-muted-foreground">
-                      {new Date(c.ts).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" })}
+                      {new Date(c.ts).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" })}
                     </td>
                     <td className="py-1.5 text-right">₹{fmtPrice(c.open)}</td>
                     <td className="py-1.5 text-right">₹{fmtPrice(c.high)}</td>

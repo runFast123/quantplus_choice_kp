@@ -5,6 +5,16 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Fixed — Double-check audit: demerger seam guard, new top-500 monthly warm-up, unchecked signal verification & IST date formatting (19 Dec 2026)
+- **Demerger seam guard (`pipelines/eod/load_monthly_history.py`, `pipelines/eod/test_load_monthly_history.py`):**
+  - `prepare_symbol_monthly_rows` now rejects pre-candle Accord history for late-starting live series (`live_min_ym > "2023-06"`) when the month-to-month move across the seam is `<= -30%` or `>= +50%`, preventing pre-demerger price histories (`TMPV` `−39.7%` at `2025-09 → 2025-10`, `VEDL` `−58.5%` at `2026-03 → 2026-04`) from corrupting Wilder Monthly RSI(14) while preserving clean late starts (`ABREL`, `CYIENT`, `DOMS`, `SOBHA`, `TRIDENT`) and `2023-06` rallies (`MAZDOCK`, `FORCEMOT`).
+  - Removed the `443` corrupted pre-demerger rows for `TMPV` (`237`) and `VEDL` (`206`) from `private.market_monthly_history` on the live DB (neither had emitted `sma_trend` signals).
+- **Newly top-500 monthly history & live signal verification (`private.market_monthly_history`, `public.trading_signals`):**
+  - Loaded `529` clean Accord monthly rows for newly top-500 equities `ARE&M`, `CCL`, and `DCMSHRIRAM` (`VGUARD` is absent from Accord) and rebuilt `sma_trend` for `ARE&M`, `CCL`, `DCMSHRIRAM`, `TMPV`, and `VEDL` (replacing `ARE&M`'s un-warmed `2026-07` entry with its 4 warmed-up crossings and restoring `DCMSHRIRAM`'s 3 earlier crossings).
+  - Verified all `32` previously unchecked (`verify_status is null`) live signals via `verify_signals.py --gate --write` (`10 ok`) and `--gate --all --symbols … --write` (`22 ok`), bringing all 4 live rules to **`12,247 ok`, `147 data_suspect`, `0 mismatch`, `0 unchecked`** (`51,843` monthly rows across `364` symbols).
+- **IST timezone formatting (`web/src/components/charts/price-chart.tsx`, `web/src/components/charts/trade-odds.tsx`, `web/src/components/market/value-check.tsx`):**
+  - Added explicit `timeZone: "Asia/Kolkata"` to the remaining `toLocaleDateString("en-IN", …)` calls (chart `sr-only` exit date, Daily OHLCV table date column, `TradeOdds` entry date, and `ValueCheck` fiscal year end) so midnight-IST timestamps never shift to the previous day on non-IST browsers.
+
 ### Fixed & Changed — Chart vs Trade Logs alignment, 20-year Monthly RSI warm-up & verified 20-year records (ADR-088, 18 Dec 2026)
 - **Chart vs Trade Logs parity (`components/charts/price-chart.tsx`, `chart-controls.tsx`, `lib/trade-plan.ts`, `lib/signal-trade.ts`, `server/data/stock-page.ts`, `server/market-data.ts`):**
   - `chooseRule` now widens the chart range (`fitRangeTo`) to the **earliest** signal within stored candles instead of only the newest, preventing older signals (such as 7 of `Trend Strength`'s 8 signals on `TCS`) from disappearing behind `1Y`/`2Y`. When zoomed or filtered below the rule's total count, `ChartMenu` displays `shown/total`.

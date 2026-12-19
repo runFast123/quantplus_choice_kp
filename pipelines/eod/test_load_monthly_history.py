@@ -28,6 +28,22 @@ class PrepareMonthlyRows(unittest.TestCase):
             [],
         )
 
+    def test_drops_late_starting_demerger_seam_but_keeps_2023_06_rallies(self):
+        # TMPV-like demerger: live starts after 2023-06 with a -39.7% jump from pre-candle month
+        tmpv_acc = {"2025-08": 669.0, "2025-09": 680.2, "2025-10": 410.0}
+        tmpv_live = {"2025-10": 410.0, "2025-11": 356.8}
+        self.assertEqual(lmh.prepare_symbol_monthly_rows("TMPV", tmpv_acc, tmpv_live), [])
+
+        # ABREL-like modest move on a late start stays stitched
+        abrel_acc = {"2025-09": 1689.4, "2025-10": 1876.7}
+        abrel_live = {"2025-10": 1876.7}
+        self.assertEqual(len(lmh.prepare_symbol_monthly_rows("ABREL", abrel_acc, abrel_live)), 1)
+
+        # MAZDOCK-like real June 2023 rally (+54.2%) starts at 2023-06 and stays stitched
+        maz_acc = {"2023-05": 404.1, "2023-06": 623.2}
+        maz_live = {"2023-06": 623.2}
+        self.assertEqual(len(lmh.prepare_symbol_monthly_rows("MAZDOCK", maz_acc, maz_live)), 1)
+
     def test_live_monthly_closes_uses_ist_day(self):
         # 2023-06-30T18:30Z is 2023-07-01 IST -> belongs to 2023-07, not 2023-06!
         candles = [

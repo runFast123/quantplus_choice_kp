@@ -131,7 +131,7 @@ export function TradeOdds({
   }, [plan, sim, markers, trade, candles, days]);
   const goal = target?.label ?? "the milestone";
   const odds = sim ? plainOdds(sim, goal) : null;
-  const entryDay = new Date(trade.entry.ts).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  const entryDay = new Date(trade.entry.ts).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
   const tone = odds ? TONE[odds.tone] : null;
   const Icon = tone?.icon ?? Scales;
 
