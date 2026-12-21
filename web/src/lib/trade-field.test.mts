@@ -89,7 +89,8 @@ test("the summary reads the date without a time zone", () => {
 });
 
 test("nothing hides a loss: from every view, each tray's deepest loss stays clear of the tray in front", () => {
-  const front = [...fieldRows(TRADE_FIELD)].reverse();
+  // The field visitors see: the live rules only (ADR-086). Hidden rules' trays are never drawn; re-check if one goes live.
+  const front = [...fieldRows(visibleField(TRADE_FIELD, ["ma200_trend", "sma_trend", "supertrend_breakout", "secular_trend"]))].reverse();
   for (const v of [VIEW, ...CORNER_VIEWS])
     for (const { row, lowest, frontTrayBack } of hangClearance(front, v))
       assert.ok(lowest < frontTrayBack, `tray ${row} at ${JSON.stringify(v)}: ${lowest} vs ${frontTrayBack}`);

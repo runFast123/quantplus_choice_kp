@@ -4,7 +4,7 @@
 //   node apply.mjs migrate    apply pending migrations, each in its own transaction
 //   node apply.mjs seed ref   run supabase/seed/ref_*.sql (reference data — safe for production)
 //   node apply.mjs seed dev   run every seed incl. dev_*.sql (SYNTHETIC prices — dev/staging only)
-//   node apply.mjs test       run supabase/tests/NN_*.sql (each rolls itself back)
+//   node apply.mjs test       run supabase/tests/NN_*.sql (each rolls itself back; see test-run.mjs)
 //
 // Credentials come from supabase/.env (gitignored) and are never printed.
 // Applied versions are recorded in supabase_migrations.schema_migrations — the
@@ -14,6 +14,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
 import { installTestSupport, removeTestSupport } from "./test-support.mjs";
+import { runTestFile } from "./test-run.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -97,20 +98,14 @@ try {
     const madeSupport = await installTestSupport(c);
     try {
       for (const f of readdirSync(join(root, "tests")).filter((f) => /^\d+_.*\.sql$/.test(f)).sort()) {
-        const notices = [];
-        const onNotice = (n) => notices.push(n.message);
-        c.on("notice", onNotice);
         try {
-          await c.query(readFileSync(join(root, "tests", f), "utf8"));
+          const notices = await runTestFile(c, join(root, "tests"), f);
           console.log(`ok       ${f}`);
           notices.forEach((n) => console.log(`         ${n}`));
         } catch (e) {
-          await c.query("rollback").catch(() => {});
           console.error(`FAILED   ${f}\n         ${redact(e.message)}`);
-          notices.forEach((n) => console.error(`         ${n}`));
+          (e.notices ?? []).forEach((n) => console.error(`         ${n}`));
           process.exitCode = 1;
-        } finally {
-          c.off("notice", onNotice);
         }
       }
     } finally {

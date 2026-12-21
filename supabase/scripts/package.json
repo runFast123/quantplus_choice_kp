@@ -9,7 +9,7 @@
     "seed:dev": "node apply.mjs seed dev",
     "test:remote": "node apply.mjs test",
     "status": "node apply.mjs status",
-    "test:scripts": "node --test test-support.test.mjs",
+    "test:scripts": "node --test test-support.test.mjs test-run.test.mjs",
     "rebuild:rules": "node rebuild-rules.mjs",
     "trade-field": "node trade-field.mjs"
   },

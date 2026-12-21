@@ -53,7 +53,8 @@ test.describe("stock page", () => {
     const note = proPage.locator("#research");
     await expect(note.getByTestId("factor")).toHaveCount(6);
     for (const label of ["Trend", "Momentum", "52-week range", "Signals", "News tone", "Exchange filings"]) {
-      await expect(note.getByTestId("factor").filter({ hasText: label })).toHaveCount(1);
+      // match the factor's own label (a rule name such as "Trend Strength" can appear inside the Signals factor)
+      await expect(note.getByTestId("factor").filter({ hasText: new RegExp(`^\\s*${label}`) })).toHaveCount(1);
     }
     // Factor values are rounded, never raw floats.
     const values = await note.locator('[aria-label$="of ±2"]').allTextContents();

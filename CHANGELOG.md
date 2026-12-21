@@ -24,7 +24,13 @@ building something; it may already exist (then check `docs/CODEMAP.md`).
   rules are hidden (the nightly 57014 timeout); `audit.py` price-flag float boundary (INDIAVIX 15 Dec).
 - **Data (live, 21 Dec):** CHOICEIN 15 Jan 2024 and 18 Mar 2025 replaced with NSE bhavcopy prices adjusted for the two 1:1
   bonuses (`candle_overrides`, source `nse`); its signals rebuilt and re-checked (data-suspect holds 27 → 0).
-- **Checks:** DB harness 709/709, Python 130, scripts 4, typecheck, ESLint, unit 318/318, build. Migration 81 not applied live.
+- **Live, 21 Dec:** migration 81 applied; Trend Strength replayed (2,218 → 5,869 stored signals); all 16,036 live
+  signals re-checked (15,846 ok, 189 data suspect, 1 mismatch held back: MAHABANK Trend Strength 9 Oct 2025, one day apart
+  from the recompute); landing trade field regenerated. Remote DB tests: the runner now passes fixtures and isolates the
+  count-based tests 43/44 from live rows (`supabase/scripts/test-run.mjs`).
+- **Checks:** DB harness 709/709, Python 130, scripts 12, typecheck, ESLint, unit 318/318, build; e2e 176 passed against the
+  live DB, 4 failed: 2 test fixes (research factor label after the rename; trade-field clearance checked on the live field),
+  the others passed on rerun.
 
 ### Fixed — Live post-split `CHOICEIN` signal rebuild & agent handoff log (19–21 Dec 2026)
 - **Live DB (`CHOICEIN`, `trading_signals`, `private.market_monthly_history`):** Following `CHOICEIN`'s `2026-12-18` `2:1` split/bonus, all `36` stored live signals (`6` `ma200_trend` + `30` `supertrend_breakout`) still carried `2.0000×` pre-split prices (the only top-500 stock out of sync with `market_candles`). Ran `private.refresh_market_analytics(1300, array['CHOICEIN'])`, rebuilt all 4 live rules (`0` signal-vs-candle mismatches), loaded `14` rescaled (`0.5×`) Accord monthly rows, and re-verified (`9 ok`, `27 data_suspect` — catching two unadjusted `2×` Yahoo bars on `2024-01-15` and `2025-03-18`).
