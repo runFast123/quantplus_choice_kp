@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { readAllPages } from "@/lib/paginate";
 import type { HealthRow } from "@/lib/rule-health";
 import type { Candle, Holding, Quote, RetiredSymbol } from "@/lib/types";
 
@@ -173,22 +174,22 @@ async function fetchCandlePages<Row, Out>(
   mapRow: (row: Row) => Out,
 ): Promise<Out[]> {
   const since = new Date(Date.now() - days * 86400000).toISOString();
-  const out: Out[] = [];
-  for (let offset = 0; ; offset += CANDLE_PAGE_SIZE) {
-    const { data } = await db
-      .from("market_candles")
-      .select(select)
-      .eq("symbol", symbol)
-      .eq("exchange", exchange)
-      .eq("interval", "1d")
-      .gte("ts", since)
-      .order("ts", { ascending: true })
-      .range(offset, offset + CANDLE_PAGE_SIZE - 1);
-    const rows = (data ?? []) as Row[];
-    for (const row of rows) out.push(mapRow(row));
-    if (rows.length < CANDLE_PAGE_SIZE) break;
-  }
-  return out;
+  // An error on any page throws (lib/paginate.ts): a failed later page must not look like the end of the data.
+  const rows = await readAllPages<Row>(
+    (from, to) =>
+      db
+        .from("market_candles")
+        .select(select)
+        .eq("symbol", symbol)
+        .eq("exchange", exchange)
+        .eq("interval", "1d")
+        .gte("ts", since)
+        .order("ts", { ascending: true })
+        .range(from, to) as unknown as PromiseLike<{ data: Row[] | null; error: { message: string } | null }>,
+    CANDLE_PAGE_SIZE,
+    `market_candles ${symbol}`,
+  );
+  return rows.map(mapRow);
 }
 
 /**
@@ -214,10 +215,16 @@ export async function getCandles(db: SupabaseClient, symbol: string, exchange = 
  * they pair with `buildTradeLog`'s benchmark. Same window and pagination as `getCandles`; an unreadable index gives [].
  */
 export async function getCloses(db: SupabaseClient, symbol: string, exchange = "NSE", days = 1300): Promise<Candle[]> {
-  return fetchCandlePages<{ ts: string; close: number | string }, Candle>(db, "ts, close", symbol, exchange, days, (c) => {
-    const close = Number(c.close);
-    return { ts: c.ts, open: close, high: close, low: close, close, volume: 0 };
-  });
+  try {
+    return await fetchCandlePages<{ ts: string; close: number | string }, Candle>(db, "ts, close", symbol, exchange, days, (c) => {
+      const close = Number(c.close);
+      return { ts: c.ts, open: close, high: close, low: close, close, volume: 0 };
+    });
+  } catch (e) {
+    // The whole benchmark or none of it: never a series cut short by a failed page.
+    console.error("benchmark closes unreadable:", (e as Error).message);
+    return [];
+  }
 }
 
 /** The part of a holding the money maths reads (pages that only total a portfolio select just these). */

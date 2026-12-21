@@ -92,7 +92,7 @@ select qp_t45.check(not has_table_privilege('authenticated', 'private.market_mon
                     'grants: monthly history table and RPCs are closed to members and anon');
 
 -- 20-year empirical rule_expectations values.
-select qp_t45.check((select made_pct = 3.4 and avg_pct = -10.02 and trades = 1355
+select qp_t45.check((select made_pct = 3.0 and avg_pct = -7.99 and trades = 10483
                      from public.rule_expectations where strategy = 'ma200_trend')
                 and (select made_pct = 39.9 and avg_pct = 1.62 and trades = 17329
                      from public.rule_expectations where strategy = 'supertrend_breakout'),

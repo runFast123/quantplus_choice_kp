@@ -67,6 +67,49 @@ describe("tradeFor", () => {
     assert.equal(tradeFor(b2, seq)!.exit, e2);
     assert.equal(tradeFor(e2, seq)!.entry, b2);
   });
+
+  describe("Trend Strength trades overlap (ADR-089)", () => {
+    const base = { kind: "buy" as const, action: "buy" as const, strategy: "ma200_trend" };
+    const x = { kind: "exit" as const, action: "exit" as const, strategy: "ma200_trend" };
+    const b1 = m({ ...base, ts: "2026-02-01T18:45:00.000Z", price: 50, stop: 47 }); // IST 2 Feb
+    const b2 = m({ ...base, ts: "2026-02-15T18:45:00.000Z", price: 52, stop: 50 }); // IST 16 Feb
+    const b3 = m({ ...base, ts: "2026-03-01T18:45:00.000Z", price: 55, stop: 51 }); // IST 2 Mar
+    // b2 ends first (20 Feb), b1 and b3 end on the same close (10 Mar, a second apart), b1's exit is stored after b2's
+    const e2 = m({ ...x, ts: "2026-02-19T18:45:00.000Z", price: 49, entryDay: "2026-02-16" });
+    const e1 = m({ ...x, ts: "2026-03-09T18:45:00.000Z", price: 46, entryDay: "2026-02-02" });
+    const e3 = m({ ...x, ts: "2026-03-09T18:45:01.000Z", price: 46, entryDay: "2026-03-02" });
+    const b4 = m({ ...base, ts: "2026-03-31T18:45:00.000Z", price: 60, stop: 56 }); // still open
+    const seq = [b1, b2, e2, b3, e1, e3, b4];
+
+    test("each entry pairs with the exit that names it, over the entries in between", () => {
+      assert.equal(tradeFor(b1, seq)!.exit, e1);
+      assert.equal(tradeFor(b2, seq)!.exit, e2);
+      assert.equal(tradeFor(b3, seq)!.exit, e3);
+    });
+
+    test("an exit finds the entry it names, never the entry before it", () => {
+      assert.equal(tradeFor(e1, seq)!.entry, b1);
+      assert.equal(tradeFor(e2, seq)!.entry, b2);
+      assert.equal(tradeFor(e3, seq)!.entry, b3);
+    });
+
+    test("an entry no exit names is open, and takes no other trade's exit", () => {
+      assert.equal(tradeFor(b4, seq)!.exit, null);
+      assert.equal(tradeFor(b4, [b1, e1, b4])!.exit, null);
+    });
+
+    test("an exit naming an entry that is not there pairs with nothing", () => {
+      const orphan = m({ ...x, ts: "2026-03-09T18:45:00.000Z", price: 46, entryDay: "2025-01-01" });
+      assert.equal(tradeFor(orphan, [b1, b2, orphan]), null);
+    });
+
+    test("exits stored before the link existed still pair by position", () => {
+      const old = m({ ...x, ts: "2026-02-19T18:45:00.000Z", price: 49 });
+      assert.equal(tradeFor(b2, [b1, b2, old])!.exit, old);
+      assert.equal(tradeFor(old, [b1, b2, old])!.entry, b2);
+      assert.equal(tradeFor(b1, [b1, b2, old])!.exit, null);
+    });
+  });
 });
 
 describe("plainLabel", () => {

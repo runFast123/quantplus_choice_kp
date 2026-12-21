@@ -84,8 +84,8 @@ Requirement IDs refer to `docs/BRD.md`.
 - [ ] Signal Explorer and strategy dashboard (owner's UI reference PDF): tabs Fresh / Short-term active / Short-term closed /
       Long-term history / My watchlist, sort by peak upside or current return, and per rule 1M/3M/6M/1Y forward returns vs
       NIFTY 500. Needs per-signal highs and lows across the market in SQL (a view or nightly table). Journey per trade exists (ADR-084).
-- [ ] The PDFs' Structural Momentum (monthly RSI crossing 50) matches no current rule; Phoenix has an exit where the PDF's
-      Momentum Revival has none. Rule changes are the owner's call and need a test first.
+- [x] The PDFs' rules are live as written (ADR-086, ADR-088): Structural Momentum is the monthly RSI 14 crossing 50 and
+      Momentum Revival is entry only, with no exit (the old Phoenix exit is gone). Their 2007–Aug 2026 records are published.
 - [ ] Pages not yet on `server/data/` loaders (ADR-084): Portfolio, a holding's page, Dry Run, Watchlist, News, Settings.
 - [ ] Rule confidentiality (ADR-085): the GitHub repository is public, so every rule's SQL, the research scripts, the
       decision log and the old Pine generator (git history) can be read. Make it private (owner's call; scheduled Actions
@@ -94,9 +94,15 @@ Requirement IDs refer to `docs/BRD.md`.
       them if even that hint is too much. `lib/blog/data.ts` is generated: regenerating it brings back older wording.
 - [ ] Re-test Bedrock, Voyager, Phoenix and Vanguard on their ADR-086 definitions (the owner's 20-year data), then
       restore their tested records, the Stay-in Plan record, the landing trade field (`npm run trade-field`) and head-start.
-- [ ] The blog's Vanguard and 200-day notes describe the old rules; the method page and marketing copy still name
-      hidden rules in places. `signal_watch` and `rule_expectations` are not gated (ADR-087).
+- [ ] The blog's Structural Momentum and 200-day notes (and the three notes on hidden rules) test the old definitions; the
+      blog index and sitemap still list notes on hidden rules (the method page, llms.txt and the landing copy now name live rules only). `signal_watch` and `rule_expectations` are not gated (ADR-087).
 - [ ] Measure the gate's nightly incremental runtime (backfill measured 18 Dec 2026: 12,086 signals across 480 stocks took 12m20s dry run, 15m01s write).
+- [ ] Trend Strength exit (ADR-089): the entry-day swing low never moves, so only losers close (3.0 % of closed trades made
+      money in 20 years). A trailing level is the owner's call.
+- [ ] Blog: posts on hidden rules remain; the Trend Strength / Structural Momentum posts test older definitions
+      (`blog/data.ts`, `compare_blog.py`); retire or re-run. `trade-field-data.ts` needs `npm run trade-field` after the replay.
+- [ ] Daily history is 2.5 years in the database (owner, 21 Dec: keep for now); 20 years would need ~300 MB more and the
+      database is already 521 MB (Supabase free plan cap 500 MB).
 - [ ] The landing page's product tour video (ADR-074) still shows the older stock page (Signals Chart, five answers, buy/exit marks); record it again.
 
 ## Known limitations (by design for now)

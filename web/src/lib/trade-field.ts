@@ -1,5 +1,4 @@
-import { RULES } from "./rules";
-import { TRADE_FIELD } from "./trade-field-data";
+import { RULES, slugOf } from "./rules";
 
 /**
  * "Every closed trade" on the landing page (ADR-080): the rules' closed trades as a 3D field. Ranges of result run
@@ -7,6 +6,12 @@ import { TRADE_FIELD } from "./trade-field-data";
  * column's height is that rule's share of its trades in that range: wins rise above the floor, losses hang below it.
  * Pure: the projection and the words, so the drawing and the table agree and both can be tested.
  */
+
+/**
+ * The result ranges (%), the same as the snapshot's `edges` (a test checks). Kept here so the client bundle does not
+ * pull in the snapshot, which holds every rule's row under its internal key.
+ */
+export const EDGES: readonly number[] = [-20, -10, -5, 0, 5, 10, 20, 50];
 
 export type FieldData = {
   asOf: string;
@@ -26,7 +31,7 @@ export type FieldRow = { key: string; name: string; n: number; counts: readonly 
 const nameOf = (key: string): string => RULES.find((r) => r.key === key)?.name ?? key;
 
 /** Rows from the back of the field to the front. A rule missing from the order goes to the front. */
-export function fieldRows(field: FieldData = TRADE_FIELD): FieldRow[] {
+export function fieldRows(field: FieldData): FieldRow[] {
   const rank = (k: string) => {
     const i = BACK_TO_FRONT.indexOf(k);
     return i === -1 ? BACK_TO_FRONT.length : i;
@@ -37,12 +42,12 @@ export function fieldRows(field: FieldData = TRADE_FIELD): FieldRow[] {
 }
 
 /** Rules with too few closed trades for a row, by name. */
-export function fewRules(field: FieldData = TRADE_FIELD): { name: string; n: number }[] {
+export function fewRules(field: FieldData): { name: string; n: number }[] {
   return field.few.map((r) => ({ name: nameOf(r.key), n: r.n }));
 }
 
 /** Range i in plain words: 0 = "lost more than 20%", the last = "made more than 50%". */
-export function rangeText(i: number, edges: readonly number[] = TRADE_FIELD.edges): string {
+export function rangeText(i: number, edges: readonly number[] = EDGES): string {
   const lo = i === 0 ? null : edges[i - 1];
   const hi = i >= edges.length ? null : edges[i];
   if (lo === null) return `lost more than ${Math.abs(hi as number)}%`;
@@ -52,7 +57,7 @@ export function rangeText(i: number, edges: readonly number[] = TRADE_FIELD.edge
 }
 
 /** Range i as a short table heading: "below −20%", "−20 to −10%", …, "above 50%". */
-export function rangeShort(i: number, edges: readonly number[] = TRADE_FIELD.edges): string {
+export function rangeShort(i: number, edges: readonly number[] = EDGES): string {
   const s = (v: number) => (v < 0 ? `−${Math.abs(v)}` : `${v}`);
   if (i === 0) return `below ${s(edges[0])}%`;
   if (i >= edges.length) return `above ${s(edges[edges.length - 1])}%`;
@@ -60,7 +65,7 @@ export function rangeShort(i: number, edges: readonly number[] = TRADE_FIELD.edg
 }
 
 /** Whether range i holds trades that made money (above 0 %). */
-export function isWin(i: number, edges: readonly number[] = TRADE_FIELD.edges): boolean {
+export function isWin(i: number, edges: readonly number[] = EDGES): boolean {
   return i > edges.indexOf(0);
 }
 
@@ -114,12 +119,12 @@ export function project(x: number, y: number, z: number, v: View = VIEW): Point 
 }
 
 /** Where range c starts across the tray: the wins sit an aisle to the right of the losses. */
-export function colX(c: number, edges: readonly number[] = TRADE_FIELD.edges): number {
+export function colX(c: number, edges: readonly number[] = EDGES): number {
   return c + (c > edges.indexOf(0) ? GEOM.AISLE : 0);
 }
 
 /** Where edge i of the scale sits across the front tray: between two ranges, or mid-aisle for 0 %. */
-export function edgeX(i: number, edges: readonly number[] = TRADE_FIELD.edges): number {
+export function edgeX(i: number, edges: readonly number[] = EDGES): number {
   return i === edges.indexOf(0) ? colX(i, edges) + 1 + GEOM.AISLE / 2 : colX(i, edges) + 1;
 }
 
@@ -176,7 +181,7 @@ export const CORNER_VIEWS: View[] = VIEW_RANGE.dx.flatMap((dx) => VIEW_RANGE.dy.
  * One box that holds the field from every view in VIEW_RANGE, so the figure never jumps as it turns. `rows` from the
  * front; room is left on the right for the rules' names and below for the scale.
  */
-export function fieldBox(rows: Pick<FieldRow, "n" | "counts">[], edges: readonly number[] = TRADE_FIELD.edges) {
+export function fieldBox(rows: Pick<FieldRow, "n" | "counts">[], edges: readonly number[] = EDGES) {
   const zero = edges.indexOf(0);
   let [minX, maxX, minY, maxY] = [0, 0, 0, 0];
   for (const v of CORNER_VIEWS)
@@ -199,7 +204,7 @@ export function fieldBox(rows: Pick<FieldRow, "n" | "counts">[], edges: readonly
  * The lowest point of a row's losses and the back edge of the tray in front of it, in screen units, for a view: the
  * drawing keeps every loss in view when the first is above the second (a larger y is lower on screen).
  */
-export function hangClearance(rows: Pick<FieldRow, "n" | "counts">[], v: View, edges: readonly number[] = TRADE_FIELD.edges) {
+export function hangClearance(rows: Pick<FieldRow, "n" | "counts">[], v: View, edges: readonly number[] = EDGES) {
   const zero = edges.indexOf(0);
   return rows.slice(1).map((r, k) => {
     const row = k + 1;
@@ -226,6 +231,33 @@ export function visibleField(field: FieldData, liveKeys: readonly string[]): Fie
 }
 
 /** The summary sentence's numbers. */
-export function fieldTotals(field: FieldData = TRADE_FIELD) {
+export function fieldTotals(field: Pick<FieldData, "total" | "wins" | "since" | "asOf">) {
   return { total: field.total, wins: field.wins, rest: field.total - field.wins, since: monthYear(field.since), asOf: dayMonthYear(field.asOf) };
+}
+
+/**
+ * What the landing page sends to the browser: only the live rules, already ranked and named, each row keyed by its
+ * display slug (never an internal rule key), so the page source says nothing about how a rule is built (ADR-085).
+ */
+export type PublicField = {
+  asOf: string;
+  since: string;
+  edges: readonly number[];
+  total: number;
+  wins: number;
+  rows: FieldRow[];
+  few: { name: string; n: number }[];
+};
+
+export function publicField(field: FieldData, liveKeys: readonly string[]): PublicField {
+  const v = visibleField(field, liveKeys);
+  return {
+    asOf: v.asOf,
+    since: v.since,
+    edges: v.edges,
+    total: v.total,
+    wins: v.wins,
+    rows: fieldRows(v).map((r) => ({ ...r, key: slugOf(r.key) })),
+    few: fewRules(v),
+  };
 }

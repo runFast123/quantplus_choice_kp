@@ -106,6 +106,13 @@ const signedNum = (v: unknown): number | null => {
 };
 const pctOf = (to: number, from: number) => ((to - from) / from) * 100;
 
+/** The entry day (YYYY-MM-DD) a bearish signal says it closes (payload.entry_day), or null when it names none. */
+const entryDayOf = (s: Signal): string | null =>
+  typeof s.payload.entry_day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s.payload.entry_day) ? s.payload.entry_day : null;
+
+/** Rules whose trades overlap: every fresh bullish signal is its own trade, whether or not an earlier one is open (ADR-089). */
+export const allowsOverlap = (strategy: string) => strategy === "ma200_trend";
+
 const DAY_MS = 86400000;
 const calendarDays = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
 
@@ -190,14 +197,23 @@ export function buildTradeLog(signals: Signal[], candles: Candle[], strategy: st
     .filter((s) => s.strategy === strategy && !(longTerm && s.signal_type !== "buy"))
     .sort((a, b) => a.generated_at.localeCompare(b.generated_at) || a.id - b.id);
 
+  // Each bearish signal closes its own bullish one. Trend Strength's exits name the day of the entry they close
+  // (payload.entry_day, ADR-089), so overlapping trades never pair across entries; an exit that names none (every other
+  // rule, and Trend Strength rows stored before the link) closes the bullish signal right before it.
   const pairs: { buy: Signal; exit: Signal | null }[] = [];
+  const byDay = new Map<string, { buy: Signal; exit: Signal | null }>();
   for (const s of mine) {
-    if (s.signal_type === "buy") pairs.push({ buy: s, exit: null });
-    else {
-      const last = pairs[pairs.length - 1];
-      if (last && !last.exit) last.exit = s;
+    if (s.signal_type === "buy") {
+      const pair = { buy: s, exit: null };
+      pairs.push(pair);
+      byDay.set(istDay(s.generated_at), pair);
+      continue;
     }
+    const named = entryDayOf(s);
+    const target = named ? byDay.get(named) : pairs[pairs.length - 1];
+    if (target && !target.exit && Date.parse(target.buy.generated_at) < Date.parse(s.generated_at)) target.exit = s;
   }
+  const overlapping = allowsOverlap(strategy);
 
   const rows = pairs.map(({ buy, exit }, i): TradeLogRow => {
     // A signal is stamped with the session it acts on: a trend rule's signal close, a dip rule's fill session (its
@@ -206,8 +222,9 @@ export function buildTradeLog(signals: Signal[], candles: Candle[], strategy: st
     const setupDay = typeof buy.payload.signal_day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(buy.payload.signal_day) ? buy.payload.signal_day : null;
     const signalDay = setupDay ?? session;
     const dip = isDipRule(strategy);
-    // A later bullish signal with no bearish one between: this trade's close was never stored, so it is not "open".
-    const open = !exit && (longTerm || i === pairs.length - 1);
+    // Trades that overlap (Trend Strength) are open until their own exit comes. For the others, a later bullish signal
+    // with no bearish one between means this trade's close was never stored, so it is not "open".
+    const open = !exit && (longTerm || overlapping || i === pairs.length - 1);
     const sessionIdx = indexOn(session);
     // Dip rules enter during their stamped session (a limit fill) and the owner's-spec rules at that session's close;
     // the others at the next session's open.

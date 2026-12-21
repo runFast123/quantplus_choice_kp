@@ -390,6 +390,11 @@ export interface RawChartMarker {
   barsHeld?: number | null;
   action?: "buy" | "sell" | "exit" | "cover";
   direction?: "buy" | "sell" | "long" | "short";
+  /**
+   * An exit that names the entry it closes: the IST day (YYYY-MM-DD) of that bullish signal. Trend Strength trades
+   * overlap (ADR-089), so its exit pairs with the entry of this day, not the one before it. Absent on every other signal.
+   */
+  entryDay?: string | null;
 }
 
 /**
@@ -430,18 +435,24 @@ export function deduplicateChartSignals(
     const buys = dayMarkers.filter((m) => m.kind === "buy");
     const exits = dayMarkers.filter((m) => m.kind === "exit");
     const buyMarker = buys.length ? mergeKind(buys) : null;
-    const exitMarker = exits.length ? mergeKind(exits) : null;
-    if (buyMarker && exitMarker) {
+    // Exits that name different entries are different trades (two stops broken by one close): never merged into one.
+    const byEntry = new Map<string, RawChartMarker[]>();
+    for (const m of exits) {
+      const key = m.entryDay ?? "";
+      byEntry.set(key, [...(byEntry.get(key) ?? []), m]);
+    }
+    const exitMarkers = [...byEntry.values()].map(mergeKind);
+    if (buyMarker && exitMarkers.length) {
       // Preserve chronological tie-breaker while showing both sides on the candle
-      if (new Date(buyMarker.ts).getTime() <= new Date(exitMarker.ts).getTime()) {
-        dailyConsolidated.push(buyMarker, exitMarker);
+      if (new Date(buyMarker.ts).getTime() <= new Date(exitMarkers[0].ts).getTime()) {
+        dailyConsolidated.push(buyMarker, ...exitMarkers);
       } else {
-        dailyConsolidated.push(exitMarker, buyMarker);
+        dailyConsolidated.push(...exitMarkers, buyMarker);
       }
     } else if (buyMarker) {
       dailyConsolidated.push(buyMarker);
-    } else if (exitMarker) {
-      dailyConsolidated.push(exitMarker);
+    } else {
+      dailyConsolidated.push(...exitMarkers);
     }
   }
 

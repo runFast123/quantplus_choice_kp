@@ -52,6 +52,17 @@ describe("Stay-in Plan state", () => {
     assert.equal(s.signal.strategy, "secular_trend");
     assert.equal(s.status, "running"); // the dip on day 220 was before this buy
   });
+  test("overlapping Trend Strength buys: the newest one is followed, with its own safety level", () => {
+    // Day 235 low 70 is under the newer buy's stop (75) but above the older one's (50): the plan has ended.
+    const low = (i: number) => (i === 235 ? 70 : 150);
+    const s = stayInState(candles(260, () => 150, low), [buy(200, "ma200_trend", 50), buy(230, "ma200_trend", 75)])!;
+    assert.equal(s.signal.id, 230);
+    assert.equal(s.stop, 75);
+    assert.equal(s.how, "stop");
+    assert.equal(s.endedOn, "2025-08-24"); // day 235
+    // Followed from the older buy alone, the same prices would still be running.
+    assert.equal(stayInState(candles(260, () => 150, low), [buy(200, "ma200_trend", 50)])!.status, "running");
+  });
   test("under 200 closes there is no average, so only the stop can end it", () => {
     const s = stayInState(candles(120, (i) => (i === 100 ? 60 : 150)), [buy(50, "sma_trend", null)])!;
     assert.equal(s.sma200, null);

@@ -49,7 +49,7 @@ export function ChartBand() {
         <div className="relative overflow-hidden rounded-xl border border-background/15 bg-background/[0.04] p-3" aria-hidden>
           <div className="cb-bar mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-md bg-background px-3 py-2 text-[12px] text-foreground">
             <span className="font-semibold">QuantsPulse</span>
-            <span className="rounded bg-gain-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-gain">▲ Apex · Bullish</span>
+            <span className="rounded bg-gain-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-gain">▲ Trend Strength · Bullish</span>
             <span className="num">Stop ₹94.80</span>
             <span className="num text-muted-foreground">Review in 60 days</span>
           </div>

@@ -685,7 +685,8 @@ const ma200 = (): Post => {
       },
       ...method(
         `The usual 200 day trade was tested as it is usually taught: buy at the next open after the close crosses above the 200 ` +
-          `day average, sell at the next open after it closes back under, no stop. One trade per stock at a time for both.`,
+          `day average, sell at the next open after it closes back under, no stop. In this test both held one trade per stock at a time; ` +
+          `Trend Strength now follows every signal on its own, and its current record is on the Method page.`,
       ),
       { type: "h2", id: "results", text: "The results" },
       {
@@ -785,7 +786,6 @@ export function postText(p: Post): string[] {
     if (b.type === "list") out.push(...b.items);
     if (b.type === "chart") out.push(b.title, b.caption);
     if (b.type === "table") out.push(b.title);
-    if (b.type === "diagram") out.push(b.caption);
     if (b.type === "callout") out.push(b.title, b.text);
   }
   return out;

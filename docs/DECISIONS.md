@@ -354,6 +354,22 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-090 · The browser never receives rule keys; public copy names live rules only
+**Date** 2026-12-21 · **Status** accepted (extends ADR-085)
+- **Decision:** internal keys (`ma200_trend`, `supertrend_breakout`…) name the technique, so public pages get display
+  slugs mapped on the server; public copy (method, `llms.txt`, blog, landing) describes the live rules only, with records
+  from one source (`lib/method-rules.ts` over `strong-trend.ts`). Old `?strategy=` slugs stay as aliases.
+
+### ADR-089 · Trend Strength follows every signal on its own
+**Date** 2026-12-21 · **Status** accepted (changes ADR-086's one-trade-at-a-time for Trend Strength)
+- **Context:** the owner compared with TradingView, which draws every crossing; we skipped new Trend Strength signals
+  while an earlier one on the same stock was open (HDFCBANK 22 crossings vs our 2).
+- **Decision:** migration 81: every fresh signal stands alone with its own safety level and exit; exits carry
+  `payload.entry_day` and everything pairs by it. Trend Acceleration keeps its form (flips alternate, so nothing changes).
+  Rules never block each other; they never did.
+- **Consequences:** overlapping open trades on one stock; the 20-year record changes (3.0 % of closed trades made money):
+  the un-trailed entry-day swing low closes only losers while winners stay open. Changing that exit is the owner's call.
+
 ### ADR-088 · Stitched 20-year monthly warm-up history, 2007–2026 empirical records, and chart/trade-log parity
 **Date** 2026-12-18 · **Status** accepted (extends ADR-086, ADR-087)
 - **Context:** Daily `market_candles` only begin in June 2023 (~870 bars / ~42 months), so `Structural Momentum` (`sma_trend` — Monthly RSI 14 crossing 50) agreed with a 20-year TradingView chart only ~33% of the time at 760 bars and ~72% at 1,250 bars (reaching 100.0% at 2,500+ bars). Separately, evaluating the four rewritten ADR-086 rules across the owner's 20-year Accord dataset (`2006–Aug 2026`, 500 companies) provided verified numbers to replace `NOT_TESTED_YET`, and inspection on `TCS` / `RECLTD` revealed chart auto-range and proximity-dedupe bugs hiding historical signals shown in `Trade logs`.

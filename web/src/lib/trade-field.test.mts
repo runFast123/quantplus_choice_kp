@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { RULE_KEYS } from "./rules";
 import { TRADE_FIELD } from "./trade-field-data";
-import { CORNER_VIEWS, VIEW, VIEW_RANGE, edgeX, fieldBox, hangClearance, fieldRows, fieldTotals, fewRules, visibleField, dayMonthYear, isWin, monthYear, prism, project, rangeShort, rangeText, share, viewAt } from "./trade-field";
+import { CORNER_VIEWS, VIEW, VIEW_RANGE, edgeX, fieldBox, hangClearance, fieldRows, fieldTotals, fewRules, visibleField, publicField, EDGES, dayMonthYear, isWin, monthYear, prism, project, rangeShort, rangeText, share, viewAt } from "./trade-field";
 
 test("the snapshot adds up: every row's ranges sum to its trades, and the rows plus the few make the total", () => {
   const { rows, few, total, wins, edges } = TRADE_FIELD;
@@ -40,12 +40,12 @@ test("ranges in words: losses left of 0, wins right, the ends open", () => {
 });
 
 test("rows run back to front with the rules' member names, and a one-trade rule is only counted", () => {
-  const rows = fieldRows();
+  const rows = fieldRows(TRADE_FIELD);
   assert.equal(rows[0].key, "rsi_dip");
   assert.equal(rows.at(-1)?.key, "strong_trend");
   assert.equal(rows.at(-1)?.name, "Apex");
   for (const r of rows) assert.ok(r.n >= 30 && !r.name.includes("_"), r.key);
-  for (const f of fewRules()) assert.ok(f.n < 30 && !f.name.includes("_"));
+  for (const f of fewRules(TRADE_FIELD)) assert.ok(f.n < 30 && !f.name.includes("_"));
 });
 
 test("a win's column rises from its tray and a loss's hangs from it, 1.55 units per percent", () => {
@@ -64,7 +64,7 @@ test("the pointer turns the view within its range, and the box holds every view"
   assert.deepEqual(viewAt(0.5, 0.5), VIEW);
   assert.deepEqual(viewAt(-1, 2), { dx: VIEW_RANGE.dx[0], dy: VIEW_RANGE.dy[0] });
   assert.deepEqual(viewAt(9, -9), { dx: VIEW_RANGE.dx[1], dy: VIEW_RANGE.dy[1] });
-  const front = [...fieldRows()].reverse();
+  const front = [...fieldRows(TRADE_FIELD)].reverse();
   const box = fieldBox(front);
   for (const v of [VIEW, viewAt(0, 0), viewAt(1, 0), viewAt(0, 1), viewAt(1, 1)]) {
     front.forEach((row, r) =>
@@ -83,13 +83,13 @@ test("the summary reads the date without a time zone", () => {
   assert.equal(monthYear("2023-12-07"), "Dec 2023");
   assert.equal(monthYear("2026-01-31"), "Jan 2026");
   assert.equal(dayMonthYear("2026-12-11"), "11 Dec 2026");
-  const t = fieldTotals();
+  const t = fieldTotals(TRADE_FIELD);
   assert.equal(t.total, t.wins + t.rest);
   assert.equal(t.since, monthYear(TRADE_FIELD.since));
 });
 
 test("nothing hides a loss: from every view, each tray's deepest loss stays clear of the tray in front", () => {
-  const front = [...fieldRows()].reverse();
+  const front = [...fieldRows(TRADE_FIELD)].reverse();
   for (const v of [VIEW, ...CORNER_VIEWS])
     for (const { row, lowest, frontTrayBack } of hangClearance(front, v))
       assert.ok(lowest < frontTrayBack, `tray ${row} at ${JSON.stringify(v)}: ${lowest} vs ${frontTrayBack}`);
@@ -118,4 +118,15 @@ test("a hidden rule is left out of the field: its row, its note, the total and i
   assert.ok(!fieldRows(f).some((r) => r.key === "strong_trend" || r.key === "rsi_dip" || r.key === "kk_dip"));
   assert.equal(visibleField(TRADE_FIELD, []).total, 0);
   assert.equal(visibleField(TRADE_FIELD, RULE_KEYS).total, TRADE_FIELD.total);
+});
+
+test("the browser gets live rules only, named and keyed by display slug: no internal rule key anywhere in what the page sends", () => {
+  assert.deepEqual([...EDGES], [...TRADE_FIELD.edges]);
+  const pub = publicField(TRADE_FIELD, ["ma200_trend", "supertrend_breakout"]);
+  assert.deepEqual(pub.rows.map((r) => r.key).sort(), ["trend-acceleration", "trend-strength"]);
+  assert.deepEqual(pub.rows.map((r) => r.name).sort(), ["Trend Acceleration", "Trend Strength"]);
+  const json = JSON.stringify(pub);
+  for (const k of RULE_KEYS) assert.ok(!json.includes(k), k);
+  for (const hidden of ["Apex", "Recoil", "Springboard"]) assert.ok(!json.includes(hidden), hidden);
+  assert.equal(publicField(TRADE_FIELD, []).rows.length, 0);
 });

@@ -4,7 +4,6 @@ import { Fragment } from "react";
 import { InfoIcon } from "@phosphor-icons/react/ssr";
 import { ExampleChart, PeriodsChart, SpreadChart, YearsChart } from "@/components/blog/charts";
 import { CountUp } from "@/components/blog/motion";
-import { RuleDiagram } from "@/components/blog/rule-diagram";
 import { BLOG_DATA } from "@/lib/blog/data";
 import { count, pct, signed } from "@/lib/blog/format";
 import type { Block, Post, Stats } from "@/lib/blog/types";
@@ -172,8 +171,6 @@ function BlockView({ b, post }: { b: Block; post: Post }) {
       return d.example ? <ExampleChart example={d.example} title={b.title} caption={b.caption} {...names} /> : null;
     case "table":
       return <CompareTable post={post} title={b.title} />;
-    case "diagram":
-      return <RuleDiagram rule={post.rule} caption={b.caption} />;
     case "callout":
       return (
         <aside className="my-6 flex gap-3 rounded-xl border border-border bg-card px-4 py-3.5">

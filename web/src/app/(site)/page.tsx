@@ -12,6 +12,8 @@ import { ProductVideo } from "@/components/landing/product-video";
 import { TrustPoints, WorksWith } from "@/components/landing/proof";
 import { StepsStory } from "@/components/landing/steps-story";
 import { TradeField } from "@/components/landing/trade-field";
+import { publicField } from "@/lib/trade-field";
+import { TRADE_FIELD } from "@/lib/trade-field-data";
 import { getPublicLiveRuleKeys } from "@/server/privileged/rules";
 import { SITE_URL } from "@/lib/env";
 import { ButtonLink } from "@/components/ui/button";
@@ -24,7 +26,7 @@ import { ButtonLink } from "@/components/ui/button";
  */
 const TITLE = "QuantsPulse: rule-based signals for NSE stocks";
 const DESCRIPTION =
-  "Seven published rules check the NSE stocks you follow after every close. Short-term bullish signals come with a plan for when they turn bearish, and every rule carries its tested record. Research, not advice; signals on your broker's chart with the Chrome extension.";
+  "Four published rules check the NSE stocks you follow after every close. Short-term bullish signals come with a plan for when they turn bearish, and every rule carries its tested record. Research, not advice; signals on your broker's chart with the Chrome extension.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -63,7 +65,7 @@ export default async function Home() {
             </span>
           </h1>
           <p className="hero-in mx-auto mt-5 max-w-[34rem] text-[17px] leading-7 text-muted-foreground" style={{ "--d": "320ms" } as React.CSSProperties}>
-            Seven rules read every NSE stock each evening. When one fires, you see why, and a short-term signal comes with its way out set before you act.
+            Four rules read every NSE stock each evening. When one fires, you see why, and a short-term signal comes with its way out set before you act.
           </p>
           <div className="hero-in mt-8 flex flex-wrap items-center justify-center gap-3" style={{ "--d": "420ms" } as React.CSSProperties}>
             <SessionButtonLink href="/signup" signedInHref="/app" signedInLabel="Open the desk" size="lg">
@@ -102,7 +104,7 @@ export default async function Home() {
               [
                 [3600, "+", "NSE listings checked"],
                 [18684, "", "tested closed trades, 2007–26"],
-                [7, "", "signal rules"],
+                [4, "", "signal rules"],
                 [5, " pm", "IST, every weekday"],
               ] as const
             ).map(([n, suf, label]) => (
@@ -144,7 +146,7 @@ export default async function Home() {
             Built to be trusted.
           </h2>
           <div className="mt-12">
-            <TradeField liveKeys={liveKeys} />
+            <TradeField field={publicField(TRADE_FIELD, liveKeys)} />
           </div>
           <div className="mt-16">
             <TrustPoints />

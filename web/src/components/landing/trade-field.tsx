@@ -3,15 +3,12 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import clsx from "clsx";
 import { qty } from "@/lib/format";
-import { TRADE_FIELD } from "@/lib/trade-field-data";
 import {
+  EDGES,
   VIEW,
-  fewRules,
   fieldBox,
-  fieldRows,
   edgeX,
   fieldTotals,
-  visibleField,
   isWin,
   prism,
   rangeShort,
@@ -20,6 +17,7 @@ import {
   trayCells,
   trayEnd,
   viewAt,
+  type PublicField,
   type View,
 } from "@/lib/trade-field";
 import "./landing.css";
@@ -31,19 +29,19 @@ import "./landing.css";
  * "reduce motion" and under test it is one still, finished drawing, and on touch it does not turn. The numbers are a generated snapshot (supabase/scripts/trade-field.mjs) and open as a table.
  */
 
-const COLS = TRADE_FIELD.edges.length + 1;
-const ZERO = TRADE_FIELD.edges.indexOf(0);
+
+const COLS = EDGES.length + 1; // the same ranges as the snapshot (trade-field.test.mts checks)
+const ZERO = EDGES.indexOf(0);
 
 const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches || navigator.webdriver;
 const pctOf = (v: number, start: number, size: number) => `${(((v - start) / size) * 100).toFixed(2)}%`;
 
-export function TradeField({ liveKeys }: { liveKeys: readonly string[] }) {
-  // Only the rules switched on (ADR-086): the snapshot holds every rule, a hidden one is left out here.
-  const field = useMemo(() => visibleField(TRADE_FIELD, liveKeys), [liveKeys]);
-  const backToFront = useMemo(() => fieldRows(field), [field]);
+export function TradeField({ field }: { field: PublicField }) {
+  // Only the rules switched on (ADR-086), ranked and named on the server; the browser never gets a rule's internal key.
+  const backToFront = field.rows;
   const frontToBack = useMemo(() => [...backToFront].reverse(), [backToFront]);
   const box = useMemo(() => fieldBox(frontToBack), [frontToBack]);
-  const few = fewRules(field);
+  const few = field.few;
   const totals = fieldTotals(field);
 
   const [grow, setGrow] = useState<"done" | "armed" | "go">("done");
@@ -191,7 +189,7 @@ export function TradeField({ liveKeys }: { liveKeys: readonly string[] }) {
             </span>
           );
         })}
-        {TRADE_FIELD.edges.map((edge, i) => (
+        {field.edges.map((edge, i) => (
           <span
             key={edge}
             aria-hidden

@@ -465,6 +465,79 @@ class Rest:
         return self.call("POST", f"rpc/{fn}", args or {})
 
 
+# The trend and RSI checks inside svc_refresh_signal_checks (migrations 39, 40) serve only these two rules, both hidden
+# now. The call also runs the breadth, the conditions and the rule health, which the database cron repeats after every
+# load (migration 49), and it has been timing out (57014) at the API's 8 s limit every evening.
+SIGNAL_CHECK_RULES = frozenset({"strong_trend", "rsi_dip"})
+TOP_RULE_SYMBOLS = 500                  # rules are built for the largest companies only (market_symbols.mcap_rank)
+
+
+def live_rule_keys(db) -> set[str] | None:
+    """Keys of the rules switched on (public.rule_settings, ADR-086); None when they cannot be read."""
+    try:
+        return {r["key"] for r in (db.call("GET", "rule_settings?select=key&status=eq.live") or [])}
+    except RuntimeError as e:
+        print("eod: rule settings not readable:", str(e)[:120])
+        return None
+
+
+def signal_checks_wanted(live: set[str] | None) -> bool:
+    """False only when the settings were read and neither Strong trend nor RSI dip is live. An unreadable setting runs them."""
+    return live is None or bool(live & SIGNAL_CHECK_RULES)
+
+
+def split_rule_symbols(symbols, meta: dict) -> list[str]:
+    """The stocks among `symbols` that carry rules: active equities in the top 500 by market cap."""
+    return sorted(s for s in symbols
+                  if meta.get(s, {}).get("segment") == "equity" and (meta[s].get("mcap_rank") or 10**9) <= TOP_RULE_SYMBOLS)
+
+
+def refresh_after_split(db, symbols: list[str], live: set[str] | None, *, load_monthly=None, rebuild=None, verify=None) -> bool:
+    """A split or bonus rescales a stock's whole history, so what was derived from the old prices is wrong: the pre-candle
+    monthly history (Structural Momentum's RSI warm-up, ADR-088), the stored signals of the live rules, and the verdicts
+    on them. For each such top-500 stock, in this order: reload the monthly history (rescaled to the new candles), rebuild
+    the live rules' signals (private.rebuild_rule_signals through svc_rebuild_rule_signals), and check them again against
+    the independent recompute (verify_signals.verify_symbols, written to the database). True when every step worked;
+    a step that fails is a ::warning:: and fails the run, never a crash: the rest of the night goes on. The steps are
+    injected by the tests."""
+    if not symbols:
+        return True
+    print(f"eod: split/bonus in {', '.join(symbols)} — reloading monthly history, rebuilding the live rules, checking them again")
+    ok = True
+
+    def step(name: str, fn) -> bool:
+        try:
+            res = fn()
+        except (Exception, SystemExit) as e:        # noqa: BLE001 — load_monthly_history exits when its data files are missing
+            print(f"::warning::split refresh: {name} failed for {', '.join(symbols)}: {str(e)[:300]}")
+            return False
+        if isinstance(res, dict) and res.get("ok") is False:
+            print(f"::warning::split refresh: {name} reported errors for {', '.join(symbols)}: {'; '.join(res.get('errors') or [])[:300]}")
+            return False
+        return True
+
+    if load_monthly is None:
+        def load_monthly(syms):
+            import load_monthly_history
+            code = load_monthly_history.run(["--symbols", ",".join(syms)])
+            if code:
+                raise RuntimeError(f"load_monthly_history exited with {code}")
+    if rebuild is None:
+        def rebuild(syms):
+            strategies = sorted(live) if live is not None else None
+            run_split(db, "svc_rebuild_rule_signals", syms, {"p_strategies": strategies}, lambda out: print("eod: rebuilt", out))
+    if verify is None:
+        def verify(syms):
+            from verify_signals import verify_symbols
+            return verify_symbols(db, syms, write=True)
+
+    # Each step runs even when an earlier one failed: a missing data file for the monthly history should not stop the
+    # rebuild of the daily rules, and the check must look at whatever is stored now.
+    for name, fn in (("monthly history", load_monthly), ("rule rebuild", rebuild), ("signal check", verify)):
+        ok = step(name, lambda fn=fn: fn(symbols)) and ok
+    return ok
+
+
 def run_signal_gate(db, days: int = GATE_DAYS, gate=None) -> bool:
     """The signal sanity gate (ADR-087): an independent recompute (verify_signals.py) must agree with each new signal on
     rule, type, day and price, and the candles behind it must pass data checks, before a member sees it or a message goes
@@ -670,12 +743,19 @@ def main(argv: list[str] | None = None) -> int:
         for part in chunks(group, ANALYTICS_CHUNK if days < 100 else ANALYTICS_CHUNK // 2):
             run_analytics(db, part, days, totals)
     print("eod: analytics", totals)
+    # A split or bonus rescaled these stocks' history: their monthly history, rules and verdicts follow (before the checks and the gate).
+    live = live_rule_keys(db)
+    split_ok = refresh_after_split(db, split_rule_symbols([s for s in resync if s in touched], meta), live)
     # After every batch: the checks need the whole day's signals (ADR-038). Not fatal: the database cron runs them
     # after every load (migration 49; they outgrew the API's 8 s limit), and research notes and alerts must not wait.
-    try:
-        print("eod: signal checks", db.rpc("svc_refresh_signal_checks"))
-    except RuntimeError as e:
-        print("eod: signal checks failed (the database cron runs them):", e)
+    # Skipped while neither rule they cover is live (SIGNAL_CHECK_RULES): the call timed out every evening for nothing.
+    if signal_checks_wanted(live):
+        try:
+            print("eod: signal checks", db.rpc("svc_refresh_signal_checks"))
+        except RuntimeError as e:
+            print("eod: signal checks failed (the database cron runs them):", e)
+    else:
+        print("eod: signal checks skipped: neither Strong trend nor RSI dip is live (the database cron still runs the breadth and rule health)")
     # The signal gate (ADR-087): after the checks, before research notes and the notifier, which read confirmed signals only.
     # Fail closed: a gate that did not run cleanly leaves every new signal unchecked (hidden), skips the notifier and fails the run.
     gate_ok = run_signal_gate(db)
@@ -697,7 +777,7 @@ def main(argv: list[str] | None = None) -> int:
     if sme_wait:
         print(f"eod: {len(sme_wait)} SME stock(s) returned nothing: Yahoo serves no SME history while the market is open;"
               " the evening run loads them")
-    return 1 if (not gate_ok or len(counted) > max(5, len(old) // 50)) else 0
+    return 1 if (not gate_ok or not split_ok or len(counted) > max(5, len(old) // 50)) else 0
 
 
 if __name__ == "__main__":

@@ -10,6 +10,8 @@ Rules (owner's spec; confirmed bars only, no look-ahead):
   bedrock    (stored: ma200_trend)          close > SMA200 and SMA200 flat/rising (not lower than 20 sessions ago);
                                             entry the bar both become true; exit: close below the latest confirmed
                                             swing low (pivot low, 2 bars each side) that existed at the signal.
+                                            Every fresh transition is its own trade (several can be open at once,
+                                            ADR-089); each exit names the day of the buy it closes.
   voyager    (stored: supertrend_breakout)  (close > SMA200 or SMA200 rising) and Supertrend(ATR 21, factor 2, RMA ATR,
                                             = Pine ta.supertrend(2, 21)) turns bullish; exit: it turns bearish.
   phoenix    (stored: secular_trend)        Pring's Special K crosses above its 50-period SMA, both below -150.
@@ -17,10 +19,11 @@ Rules (owner's spec; confirmed bars only, no look-ahead):
   structural (stored: sma_trend = old logic, never compared)   monthly RSI(14) crosses above 50, after the month closes.
 
 Gate mode (ADR-087): no signal is shown to members or messaged until this recompute agrees with it.
-    python pipelines/eod/verify_signals.py --gate --days 10            # dry run: judge the last 10 sessions' unchecked signals
-    python pipelines/eod/verify_signals.py --gate --days 10 --write    # ... and store the verdicts
-    python pipelines/eod/verify_signals.py --gate --all --write        # backfill after a replay (every unchecked signal)
-    python pipelines/eod/verify_signals.py --gate --recheck --days 30  # judge already-judged signals again
+    python pipelines/eod/verify_signals.py --gate                      # dry run: judge every unchecked signal, whatever its age
+    python pipelines/eod/verify_signals.py --gate --write              # ... and store the verdicts (the nightly run)
+    python pipelines/eod/verify_signals.py --gate --recheck --all --write   # judge every signal again, verdicts included
+    python pipelines/eod/verify_signals.py --gate --symbols TCS,INFY --write # a stock's whole history again (verify_symbols)
+    python pipelines/eod/verify_signals.py --gate --recheck --days 30  # judge the last 30 sessions' verdicts again
 The EOD run (eod.py) calls verify_recent() after the signal checks and before research notes and the notifier. A verdict is
 ok / mismatch / data_suspect (see "the gate" below); any error writes nothing and exits 1.
 
@@ -269,26 +272,24 @@ STORED = dict(bedrock="ma200_trend", voyager="supertrend_breakout", phoenix="sec
 def expected_events(days, o, h, l, c, p=APP, monthly_history=None) -> list[dict]:
     """What the app's four rules store from these candles, as the rule text states it (migration 77): the spec events plus
     the two rules the plain spec does not spell out.
-      Bedrock  one trade at a time (a buy while a trade is open is dropped; a trade closed on a session blocks a buy on it);
-               no confirmed pivot low yet -> no signal.
-      Voyager  one trade at a time: a bearish flip with no open trade is not an exit.
+      Bedrock  every fresh transition is its own trade (ADR-089): several can be open at once, each with its own safety
+               level and its own exit (entry_idx / entry_day name the buy it closes); no confirmed pivot low yet -> no signal.
+      Voyager  a bearish flip with no open trade (its bullish flip was filtered out) is not an exit. Flips alternate, so a
+               bullish flip never arrives while its own trade is open: "one trade at a time" removes nothing (ADR-089).
     Each event: rule (the stored key), type, idx, price (that session's close), stop (Bedrock buy: the safety level),
-    pnl (an exit: percent, 2 dp), day. Sorted by rule, session, type."""
+    pnl (an exit: percent, 2 dp), day; a Bedrock exit also entry_idx and entry_day (the buy it closes).
+    Sorted by rule, session, type, entry."""
     out: list[dict] = []
     spec = spec_bedrock(days, o, h, l, c, p)
     exit_of = {e["entry_idx"]: e["idx"] for e in spec if e["type"] == "exit"}
-    busy_until = -1                                      # the last session a trade blocks a new buy (huge = still open)
     for e in sorted((e for e in spec if e["type"] == "buy"), key=lambda e: e["idx"]):
-        if "level" not in e or e["idx"] <= busy_until:
+        if "level" not in e:                             # no confirmed pivot low yet: no signal
             continue
         out.append(dict(rule=STORED["bedrock"], type="buy", idx=e["idx"], price=float(c[e["idx"]]), stop=e["level"]))
         x = exit_of.get(e["idx"])
-        if x is None:
-            busy_until = 10 ** 9
-            continue
-        busy_until = x
-        out.append(dict(rule=STORED["bedrock"], type="exit", idx=x, price=float(c[x]),
-                        pnl=round((float(c[x]) / float(c[e["idx"]]) - 1) * 100, 2)))
+        if x is not None:                                # each trade ends on the first later close under its own level
+            out.append(dict(rule=STORED["bedrock"], type="exit", idx=x, price=float(c[x]), entry_idx=e["idx"],
+                            pnl=round((float(c[x]) / float(c[e["idx"]]) - 1) * 100, 2)))
     is_open, buy = False, None
     for e in spec_voyager(days, o, h, l, c, p):
         if e["type"] == "buy" and not is_open:
@@ -304,7 +305,9 @@ def expected_events(days, o, h, l, c, p=APP, monthly_history=None) -> list[dict]
         out.append(dict(rule=STORED["structural"], type="buy", idx=e["idx"], price=float(c[e["idx"]])))
     for e in out:
         e["day"] = days[e["idx"]]
-    return sorted(out, key=lambda e: (e["rule"], e["idx"], e["type"]))
+        if "entry_idx" in e:
+            e["entry_day"] = days[e["entry_idx"]]
+    return sorted(out, key=lambda e: (e["rule"], e["idx"], e["type"], e.get("entry_idx", -1)))
 
 
 # ------------------------------------------------------------------ the app's SQL, ported (what it does today)
@@ -451,8 +454,15 @@ def match(a: list[dict], b: list[dict], tol: int) -> dict:
                 only_b=[y for j, y in enumerate(b) if j not in used_b])
 
 
-def next_exit(events: list[dict], idx: int) -> dict | None:
-    """The first exit after buy `idx` and before the next buy."""
+def next_exit(events: list[dict], idx: int, day: date | None = None) -> dict | None:
+    """The exit that closes buy `idx`: the one that names it (a spec exit's entry_idx, a stored exit's payload.entry_day
+    equal to `day`), else, for exits with no link, the first exit after it and before the next buy."""
+    def names(e):
+        return e.get("entry_idx") is not None or bool((e.get("payload") or {}).get("entry_day"))
+    linked = sorted((e for e in events if e["type"] == "exit" and names(e)), key=lambda e: e["idx"])
+    if linked:
+        return next((e for e in linked if e.get("entry_idx") == idx
+                     or (day is not None and (e.get("payload") or {}).get("entry_day") == str(day))), None)
     nxt_buy = min((e["idx"] for e in events if e["type"] == "buy" and e["idx"] > idx), default=10 ** 9)
     return next((e for e in sorted(events, key=lambda e: e["idx"]) if e["type"] == "exit" and idx < e["idx"] < nxt_buy), None)
 
@@ -630,7 +640,7 @@ def compare_symbol(db, data: dict, rule: str, since: date | None, p=DEFAULTS, st
     # exits of matched buys: stored exit day vs spec exit day
     ex = []
     for a, b, off in mt["pairs"]:
-        se, re_ = next_exit(stored, a["idx"]), next_exit(spec, b["idx"])
+        se, re_ = next_exit(stored, a["idx"], a["day"]), next_exit(spec, b["idx"], b["day"])
         if rule == "voyager" and se is not None and "red_day" in (se.get("payload") or {}):
             red = date.fromisoformat(se["payload"]["red_day"])
             se = dict(se, idx=days.index(red) if red in days else se["idx"])    # the red bar, not the day it was sold
@@ -729,14 +739,17 @@ def judge_symbol(rows: list[dict], data: dict, calendar: list, split_days: set, 
     asked / not available). Returns {id: (status, note)}; the note is None for ok."""
     days, o, h, l, c = data["days"], data["o"], data["h"], data["l"], data["c"]
     idx = {d: i for i, d in enumerate(days)}
-    exp = {(e["rule"], e["type"], e["day"]): e for e in expected_events(days, o, h, l, c, p, monthly_history=data.get("monthly_history"))} if len(days) else {}
+    exp = {(e["rule"], e["type"], e["day"], e.get("entry_day")): e
+           for e in expected_events(days, o, h, l, c, p, monthly_history=data.get("monthly_history"))} if len(days) else {}
     exp_days: dict[tuple[str, str], list] = {}
-    for (rule, typ, day) in exp:
+    for (rule, typ, day, _link) in exp:
         exp_days.setdefault((rule, typ), []).append(day)
     verdict: dict[int, tuple[str, str | None]] = {}
+    buy_verdict: dict[tuple[str, date], tuple[str, str | None]] = {}   # (rule, day) -> the verdict of that stored buy
     last_buy: dict[str, tuple[str, str | None]] = {}          # per rule: the verdict of the latest stored buy before this row
     for r in sorted(rows, key=lambda r: (r["rule"], r["day"], r["type"] != "buy")):
         rule, typ, day = r["rule"], r["type"], r["day"]
+        link = _link_day(rule, typ, r.get("payload"))
         v: tuple[str, str | None]
         i = idx.get(day)
         if i is None:
@@ -745,13 +758,18 @@ def judge_symbol(rows: list[dict], data: dict, calendar: list, split_days: set, 
             bad = candle_problems(days, o, h, l, c, i - NEED.get(rule, 600), i, calendar, split_days)
             if i == len(days) - 1 and nse == "review":
                 bad.append("the newest price differs from NSE's published close")
-            e = exp.get((rule, typ, day))
+            e = exp.get((rule, typ, day, link))
             if bad:
                 v = ("data_suspect", bad[0] + (f" (+{len(bad) - 1} more)" if len(bad) > 1 else ""))
             elif e is None:
                 near = [d for d in exp_days.get((rule, typ), []) if abs((d - day).days) <= SHIFT + 2]
-                v = ("mismatch", f"the recompute has no {rule} {typ} on {day}"
-                                 + (f"; it has one on {min(near, key=lambda d: abs((d - day).days))}" if near else ""))
+                if typ == "exit" and rule == STORED["bedrock"] and link is None:
+                    v = ("mismatch", "the exit does not name the buy it closes (replay the rule)")
+                elif typ == "exit" and rule == STORED["bedrock"] and (rule, "exit", day) in {k[:3] for k in exp}:
+                    v = ("mismatch", f"the recompute has a {rule} exit on {day}, but not one closing the buy of {link}")
+                else:
+                    v = ("mismatch", f"the recompute has no {rule} {typ} on {day}"
+                                     + (f"; it has one on {min(near, key=lambda d: abs((d - day).days))}" if near else ""))
             else:
                 sp = _stored_price(r)
                 pay = r.get("payload") or {}
@@ -768,15 +786,27 @@ def judge_symbol(rows: list[dict], data: dict, calendar: list, split_days: set, 
                 else:
                     v = ("ok", None)
         if typ == "exit" and rule in ("ma200_trend", "supertrend_breakout") and v[0] == "ok":
-            b = last_buy.get(rule)         # an exit is shown only with the buy it closes
+            # an exit is shown only with the buy it closes: the one it names (Trend Strength), else the one before it
+            b = buy_verdict.get((rule, link)) if link is not None else last_buy.get(rule)
             if b is None:
                 v = ("mismatch", "no stored buy for this exit")
             elif b[0] != "ok":
                 v = (b[0], "the buy it closes is withheld")
         if typ == "buy":
             last_buy[rule] = v
+            buy_verdict[(rule, day)] = v
         verdict[r["id"]] = v
     return verdict
+
+
+def _link_day(rule: str, typ: str, payload) -> date | None:
+    """The buy day a stored Trend Strength exit names (payload.entry_day); None for every other signal."""
+    if typ != "exit" or rule != STORED["bedrock"]:
+        return None
+    try:
+        return date.fromisoformat(str((payload or {}).get("entry_day"))[:10])
+    except ValueError:
+        return None
 
 
 def _num(x) -> float | None:
@@ -825,11 +855,13 @@ def nse_latest(db, symbols: list[str], nse=None, log=print) -> dict[str, str]:
 
 
 def verify_recent(db, days: int = 10, recheck: bool = False, write: bool = True, everything: bool = False,
-                  use_nse: bool = True, log=print, nse=None) -> dict:
-    """Recompute and judge the signals of the live gated rules that have no verdict yet (or all of them with `recheck`),
-    from the last `days` sessions (`everything`: since the beginning), and store the verdicts through
-    svc_set_signal_verification. Returns {ok, counts, withheld, errors, written}. Fail closed: if anything goes wrong while
-    reading or recomputing, nothing is written, `ok` is False, `errors` says why."""
+                  use_nse: bool = True, log=print, nse=None, symbols: list[str] | None = None) -> dict:
+    """Recompute and judge every signal of the live gated rules that has no verdict yet, whatever its age (a stock that
+    only just entered the top 500 has years of unchecked signals; none may stay unchecked), and store the verdicts through
+    svc_set_signal_verification. `recheck` judges signals that already have a verdict again: the last `days` sessions of
+    them, or all of them with `everything`. `symbols` limits the run to those stocks. Returns {ok, counts, withheld,
+    errors, written, symbols}. Fail closed: if anything goes wrong while reading or recomputing, nothing is written,
+    `ok` is False, `errors` says why."""
     res: dict = dict(ok=False, counts=Counter(), withheld=[], errors=[], written=0, symbols=0)
     try:
         rules, unchecked_rules = live_gated_rules(db)
@@ -845,14 +877,21 @@ def verify_recent(db, days: int = 10, recheck: bool = False, write: bool = True,
             raise RuntimeError("no trading calendar (NIFTY candles) to check against")
         flt = f"&strategy=in.({','.join(rules)})&exchange=eq.NSE"
         if not recheck:
-            flt += "&verify_status=is.null"
-        if not everything:
+            flt += "&verify_status=is.null"                        # every unchecked signal, of any age
+        elif not everything:
             since = datetime.combine(cal[-days] if len(cal) >= days else cal[0], datetime.min.time(), tzinfo=IST)
             flt += "&generated_at=gte." + q(since.isoformat())
-        todo = db.get_all("trading_signals?select=id,symbol&order=symbol,generated_at" + flt)
+        recent_from = datetime.combine(cal[-days] if len(cal) >= days else cal[0], datetime.min.time(), tzinfo=IST)
+        todo: list[dict] = []
+        for part in ([None] if symbols is None else [[s] for s in sorted(set(symbols))]):
+            sf = "" if part is None else f"&symbol=eq.{q(part[0])}"
+            todo += db.get_all("trading_signals?select=id,symbol,generated_at&order=symbol,generated_at" + flt + sf)
         targets: dict[str, set[int]] = {}
         for r in todo:
             targets.setdefault(r["symbol"], set()).add(r["id"])
+        # signals older than the nightly window were made before their verdicts could exist (a replay, a new top-500 stock,
+        # a fixed candle): their research notes are rebuilt too
+        backfill = everything or any(datetime.fromisoformat(r["generated_at"].replace("Z", "+00:00")) < recent_from for r in todo)
         res["symbols"] = len(targets)
         log(f"gate: {len(todo)} signal(s) to check on {len(targets)} stock(s), rules {', '.join(rules)}"
             f"{' (re-check of every verdict)' if recheck else ''}")
@@ -902,7 +941,7 @@ def verify_recent(db, days: int = 10, recheck: bool = False, write: bool = True,
             db.rpc("svc_set_signal_verification", {"p_rows": part})
             res["written"] += len(part)
         db.rpc("svc_refresh_record_summaries")
-        if everything:                       # a backfill: notes were built before the verdicts existed
+        if backfill:                         # old signals: their notes were built before the verdicts existed
             from eod import run_split
             syms = sorted(targets)
             for i in range(0, len(syms), RESEARCH_CHUNK):
@@ -914,6 +953,15 @@ def verify_recent(db, days: int = 10, recheck: bool = False, write: bool = True,
     res["ok"] = True
     log(f"gate: {res['written']} verdict(s) written")
     return res
+
+
+def verify_symbols(db, symbols: list[str], write: bool = True, use_nse: bool = False, log=print, nse=None) -> dict:
+    """Re-check the WHOLE history of these stocks: every stored signal of the live gated rules, checked or not, is
+    recomputed from the stock's candles as they are now and judged again; the verdicts are stored and the research notes
+    rebuilt. Used after a candle fix (a split or bonus adjusted by eod.py) and after a replay of a rule. Same result shape
+    and fail-closed behaviour as verify_recent."""
+    return verify_recent(db, recheck=True, everything=True, write=write, use_nse=use_nse, log=log, nse=nse,
+                         symbols=list(symbols))
 
 
 # ------------------------------------------------------------------ report
@@ -959,16 +1007,20 @@ def main(argv=None) -> int:
     ap.add_argument("--st-factor", type=float, default=DEFAULTS["st_factor"])
     ap.add_argument("--sk-passes", type=int, default=1, help="SMA passes for the Special K signal line (2 = the app's)")
     ap.add_argument("--gate", action="store_true", help="the signal gate: judge signals with no verdict yet (see below)")
-    ap.add_argument("--days", type=int, default=10, help="--gate: sessions back to look for unchecked signals (default 10)")
-    ap.add_argument("--all", action="store_true", help="--gate: every unchecked signal ever (the backfill after a replay)")
+    ap.add_argument("--days", type=int, default=10, help="--gate --recheck: sessions back to judge again (default 10)")
+    ap.add_argument("--all", action="store_true", help="--gate --recheck: every signal ever, not only the last --days (a plain --gate always sweeps every unchecked signal, of any age)")
     ap.add_argument("--recheck", action="store_true", help="--gate: judge signals that already have a verdict again")
     ap.add_argument("--write", action="store_true", help="--gate: store the verdicts (default: a dry run that prints only)")
     ap.add_argument("--dry-run", action="store_true", help="--gate: print only (the default; wins over --write)")
     ap.add_argument("--no-nse", action="store_true", help="--gate: skip the newest-bar check against NSE")
     a = ap.parse_args(argv)
     if a.gate:
-        res = verify_recent(get_client(), days=a.days, recheck=a.recheck, write=a.write and not a.dry_run,
-                            everything=a.all, use_nse=not a.no_nse)
+        write = a.write and not a.dry_run
+        if a.symbols and a.symbols != "all":                       # whole history of these stocks
+            res = verify_symbols(get_client(), [x.strip() for x in a.symbols.split(",") if x.strip()], write=write,
+                                 use_nse=not a.no_nse)
+        else:
+            res = verify_recent(get_client(), days=a.days, recheck=a.recheck, write=write, everything=a.all, use_nse=not a.no_nse)
         return 0 if res["ok"] else 1
     p = dict(DEFAULTS, tol=a.tol, sma_len=a.sma_len, slope_lookback=a.slope_lookback, pivot=a.pivot, rsi_len=a.rsi_len,
              st_atr=a.st_atr, st_factor=a.st_factor, sk_passes=a.sk_passes)

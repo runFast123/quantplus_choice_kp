@@ -57,7 +57,6 @@ export type Block =
   | { type: "list"; items: string[]; ordered?: boolean }
   | { type: "chart"; chart: ChartKind; title: string; caption: string }
   | { type: "table"; title: string }
-  | { type: "diagram"; caption: string }
   | { type: "callout"; title: string; text: string }
   | { type: "stats" };
 

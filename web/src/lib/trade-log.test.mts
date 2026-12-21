@@ -169,6 +169,69 @@ describe("buildTradeLog", () => {
     assert.equal(s.avgPct, null);
   });
 
+  test("Trend Strength trades overlap: each exit closes the entry it names, and a trade stays open until its own exit", () => {
+    const signals = [
+      sig("ma200_trend", "buy", "2026-11-02", { close: 100, fill: 100, stop: 97 }),
+      sig("ma200_trend", "buy", "2026-11-03", { close: 103, fill: 103, stop: 98 }),
+      sig("ma200_trend", "buy", "2026-11-04", { close: 111, fill: 111, stop: 105 }),
+      // the SECOND entry closes first, the first one a session later; neither exit pairs with the entry before it
+      sig("ma200_trend", "exit", "2026-11-05", { close: 96, exit_price: 96, entry_fill: 103, pnl_pct: -6.8, result: "SWING_LOW", entry_day: "2026-11-03", bars_held: 2 }),
+      sig("ma200_trend", "exit", "2026-11-06", { close: 98, exit_price: 98, entry_fill: 100, pnl_pct: -2, result: "SWING_LOW", entry_day: "2026-11-02", bars_held: 4 }),
+    ];
+    const rows = buildTradeLog(signals, candles, "ma200_trend");
+    assert.deepEqual(rows.map((r) => r.signalDay), ["2026-11-04", "2026-11-03", "2026-11-02"]);
+    const [third, second, first] = rows;
+    assert.equal(third.open, true);
+    assert.equal(third.exitDay, null);
+    assert.equal(second.open, false);
+    assert.equal(second.exitDay, "2026-11-05");
+    assert.equal(second.resultPct, -6.8);
+    assert.equal(first.open, false);
+    assert.equal(first.exitDay, "2026-11-06");
+    assert.equal(first.resultPct, -2);
+    const sum = summarizeTradeLog(rows);
+    assert.equal(sum.closed, 2);
+    assert.equal(sum.open, 1);
+    assert.equal(sum.worstPct, -6.8);
+  });
+
+  test("two exits on one close go to their own entries; an exit naming no known entry closes nothing", () => {
+    const secondLater = (day: string) => new Date(Date.parse(at(day)) + 1000).toISOString();
+    const x2 = { ...sig("ma200_trend", "exit", "2026-11-05", { close: 96, exit_price: 96, entry_fill: 103, pnl_pct: -6.8, result: "SWING_LOW", entry_day: "2026-11-03" }), generated_at: secondLater("2026-11-05") };
+    const signals = [
+      sig("ma200_trend", "buy", "2026-11-02", { close: 100, fill: 100, stop: 97 }),
+      sig("ma200_trend", "buy", "2026-11-03", { close: 103, fill: 103, stop: 98 }),
+      sig("ma200_trend", "exit", "2026-11-05", { close: 96, exit_price: 96, entry_fill: 100, pnl_pct: -4, result: "SWING_LOW", entry_day: "2026-11-02" }),
+      x2,
+      sig("ma200_trend", "exit", "2026-11-06", { close: 98, exit_price: 98, entry_fill: 50, pnl_pct: 96, result: "SWING_LOW", entry_day: "2026-10-01" }),
+    ];
+    const rows = buildTradeLog(signals, candles, "ma200_trend");
+    assert.deepEqual(rows.map((r) => [r.signalDay, r.exitDay, r.resultPct]), [
+      ["2026-11-03", "2026-11-05", -6.8],
+      ["2026-11-02", "2026-11-05", -4],
+    ]);
+    assert.ok(rows.every((r) => !r.open));
+  });
+
+  test("a Trend Strength exit stored before the link existed still closes the entry right before it", () => {
+    const signals = [
+      sig("ma200_trend", "buy", "2026-11-02", { close: 100, fill: 100, stop: 97 }),
+      sig("ma200_trend", "exit", "2026-11-05", { close: 96, exit_price: 96, entry_fill: 100, pnl_pct: -4, result: "SWING_LOW" }),
+    ];
+    const [row] = buildTradeLog(signals, candles, "ma200_trend");
+    assert.equal(row.open, false);
+    assert.equal(row.resultPct, -4);
+  });
+
+  test("a rule whose trades do not overlap still reads an earlier entry without an exit as not open", () => {
+    const signals = [
+      sig("supertrend_breakout", "buy", "2026-11-02", { close: 100, fill: 100 }),
+      sig("supertrend_breakout", "buy", "2026-11-04", { close: 111, fill: 111 }),
+    ];
+    const rows = buildTradeLog(signals, candles, "supertrend_breakout");
+    assert.deepEqual(rows.map((r) => r.open), [true, false]);
+  });
+
   test("the IST day of a UTC timestamp", () => {
     assert.equal(istDay("2026-11-19T18:30:00.000Z"), "2026-11-20");
   });

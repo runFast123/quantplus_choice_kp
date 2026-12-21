@@ -42,10 +42,32 @@ export const ruleOf = (s: string | null | undefined): Rule | undefined => RULES.
 
 /** The rule's name in links (?strategy=trend-strength): the display name slug, never the internal key. Old rules keep their key. */
 export const slugOf = (key: string) => ruleOf(key)?.name.toLowerCase().replace(/\s+/g, "-") ?? key;
+/**
+ * Links saved before the rename (?strategy=bedrock) and the older technique names keep working. Internal keys are
+ * accepted on the way in only; slugOf never writes them.
+ */
+const OLD_SLUGS: Readonly<Record<string, RuleKey>> = {
+  bedrock: "ma200_trend",
+  voyager: "supertrend_breakout",
+  phoenix: "secular_trend",
+  vanguard: "sma_trend",
+  "strong-trend": "strong_trend",
+  "sma-20/50-trend": "sma_trend",
+  "secular-trend": "secular_trend",
+  "supertrend-breakout": "supertrend_breakout",
+  "rsi-dip": "rsi_dip",
+  "kk-dip": "kk_dip",
+};
 export const keyOfSlug = (slug: string): RuleKey | undefined => {
   const norm = slug.trim().toLowerCase().replace(/\s+/g, "-");
-  return RULES.find((r) => r.name.toLowerCase().replace(/\s+/g, "-") === norm)?.key;
+  return RULES.find((r) => r.name.toLowerCase().replace(/\s+/g, "-") === norm)?.key ?? (Object.hasOwn(OLD_SLUGS, norm) ? OLD_SLUGS[norm] : undefined) ?? RULE_KEYS.find((k) => k === norm);
 };
+
+/**
+ * The four rules live today (ADR-086), in display order. Public pages (method, llms.txt) describe only these: the
+ * other three are hidden and stay out of public copy. Members' lists come from rule_settings (server/live-rules.ts).
+ */
+export const PUBLIC_RULE_KEYS = ["sma_trend", "ma200_trend", "secular_trend", "supertrend_breakout"] as const satisfies readonly RuleKey[];
 
 /** A rule's display name by key (the brand name; old rules fall back to the key). */
 export const strategyName = (key: string) => ruleOf(key)?.name ?? key;

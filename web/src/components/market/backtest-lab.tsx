@@ -171,6 +171,9 @@ export function BacktestLab({ symbol, candles, logs, initialRule }: BacktestLabP
               <p className="text-[11.5px] leading-relaxed text-muted-foreground">
                 Uses {active.name}&rsquo;s recorded signals on {symbol}, the same trades as Trade logs. After your cost, before tax. Past results on one
                 stock, not a forecast or advice.
+                {result && result.summary.slices > 1
+                  ? ` Trades overlap here, so the amount is split into ${result.summary.slices} equal parts, one for each trade that can be open at once; gains are not reinvested.`
+                  : ""}
               </p>
             </>
           )}
@@ -291,7 +294,7 @@ function RuleResult({ symbol, ruleName, amount, r }: { symbol: string; ruleName:
       <div className="grid grid-cols-2 gap-x-4 gap-y-4 border-y border-border py-4 sm:grid-cols-4">
         <Figure
           label="Trades"
-          sub={s.closed ? `Made money in ${s.won} of ${s.closed}${s.open ? ", 1 still open" : ""}` : "1 still open"}
+          sub={s.closed ? `Made money in ${s.won} of ${s.closed}${s.open ? `, ${s.open} still open` : ""}` : `${s.open} still open`}
         >
           <span className="num">{total}</span>
         </Figure>

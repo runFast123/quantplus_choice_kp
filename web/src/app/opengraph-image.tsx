@@ -15,7 +15,7 @@ export default function Image() {
           QuantsPulse
         </div>
         <div style={{ fontSize: 64, lineHeight: 1.1, color: "#1E1E1E", marginTop: 48, maxWidth: 1000 }}>
-          Seven published rules check your NSE stocks after every close.
+          Four published rules check your NSE stocks after every close.
         </div>
         <div style={{ fontSize: 28, lineHeight: 1.4, color: "#5E5A52", marginTop: 28, maxWidth: 980 }}>
           Signals with a safety stop and a plan, on your broker&apos;s chart. Research, not advice.

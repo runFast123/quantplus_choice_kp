@@ -91,21 +91,27 @@ export const STRONG_TREND_TESTED = {
   recent: { period: "2024 – Oct 2026", madeMoneyPct: 48, avgTradePct: 3.3 },
 } as const;
 
+/**
+ * Trend Strength, every fresh signal its own trade (ADR-089; before 21 Dec 2026 it held one trade at a time and showed
+ * 1,355 closed / 316 open, 3.4 in 100 positive, -10.02% average). Produced by research/strategies/records_independent.py
+ * (the owner's 20-year Accord data, point-in-time top 300, 0.5% round-trip cost); update only by re-running it.
+ * Signals overlap (one stock can hold several open trades), so they are not independent samples.
+ */
 export const TREND_STRENGTH_TESTED = {
   period: "Jan 2007 – Aug 2026",
-  signals: 1671,
-  closedTrades: 1355,
-  openTrades: 316,
-  openPositivePct: 97.8,
-  madeMoneyPct: 3.4,
-  avgClosedPct: -10.02,
-  medianClosedPct: -8.21,
-  avgWinPct: 1.3,
-  avgLossPct: -10.4,
-  medianHoldSessions: 27,
-  avgPeakGainPct: 25.9,
-  forward: { m1AvgPct: 2.09, m3AvgPct: 7.12, m6AvgPct: 12.95, y1AvgPct: 25.68, y1MedianPct: 11.94 },
-  recentClosed: { period: "2024–26", trades: 72, madeMoneyPct: 2.8, avgClosedPct: -7.59 },
+  signals: 12731,
+  closedTrades: 10483,
+  openTrades: 2248,
+  openPositivePct: 97.2,
+  madeMoneyPct: 3.0,
+  avgClosedPct: -7.99,
+  medianClosedPct: -6.89,
+  avgWinPct: 1.4,
+  avgLossPct: -8.3,
+  medianHoldSessions: 19,
+  avgPeakGainPct: 16.5,
+  forward: { m1AvgPct: 1.37, m3AvgPct: 4.39, m6AvgPct: 8.06, y1AvgPct: 19.33, y1MedianPct: 8.76 },
+  recentClosed: { period: "2024–26", trades: 1652, madeMoneyPct: 2.9, avgClosedPct: -7.08 },
 } as const;
 
 export const TREND_ACCELERATION_TESTED = {
@@ -155,7 +161,9 @@ export function trendTestedSentence(
     }
     case "ma200_trend": {
       const m = TREND_STRENGTH_TESTED;
-      return `Tested on NSE prices (${m.period}, surviving 500 equities, PIT top 300, ${m.signals.toLocaleString("en-IN")} signals): ${m.closedTrades.toLocaleString("en-IN")} closed trades (3 in 100 positive, −10.0% average after costs) because its initial safety level does not trail upward, keeping winners open (${m.openTrades} open at Aug 2026, 98% ahead). Across all ${m.signals.toLocaleString("en-IN")} signals, 1-year average return was +25.7% (+11.9% median).`;
+      const n = (x: number) => x.toLocaleString("en-IN");
+      const f1 = (x: number) => x.toFixed(1).replace("-", "−");
+      return `Tested on NSE prices (${m.period}, surviving 500 equities, PIT top 300, ${n(m.signals)} signals, each its own trade): ${n(m.closedTrades)} closed trades (${Math.round(m.madeMoneyPct)} in 100 positive, ${f1(m.avgClosedPct)}% average after costs) because each trade's safety level does not trail upward, keeping winners open (${n(m.openTrades)} open at Aug 2026, ${Math.round(m.openPositivePct)}% ahead). Across all ${n(m.signals)} signals, 1-year average return was +${m.forward.y1AvgPct.toFixed(1)}% (+${m.forward.y1MedianPct.toFixed(1)}% median). Signals overlap, so they are not independent samples.`;
     }
     case "secular_trend": {
       const v = MOMENTUM_REVIVAL_TESTED;

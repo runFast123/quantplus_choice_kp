@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { strategyLabel } from "./format";
 import { HEALTH_RULES } from "./rule-health";
-import { DEFAULT_EXIT_RULES, OLD_RULES, RULES, isOldRule, isRule, ruleOf, ruleTag } from "./rules";
+import { DEFAULT_EXIT_RULES, OLD_RULES, PUBLIC_RULE_KEYS, RULES, isOldRule, isRule, keyOfSlug, ruleOf, ruleTag, slugOf } from "./rules";
 import { ruleSentence } from "./signal-trade";
 import { isTrendRule } from "./strong-trend";
 import { defaultHorizon } from "./trade-odds";
@@ -47,4 +47,23 @@ test("holders hear from the first three trend rules by default, as notification_
   for (const r of RULES) assert.ok(allowed.includes(`'${r.key}'`), `${r.key} can be chosen (migration 62)`);
   assert.ok(!DEFAULT_EXIT_RULES.includes("secular_trend"), "Momentum Revival is chosen, not on by default");
   assert.ok(!DEFAULT_EXIT_RULES.includes("supertrend_breakout"), "Trend Acceleration is chosen, not on by default");
+});
+
+test("links keep working after the rename: new slugs, the old brand names and the older technique names (not Object.prototype)", () => {
+  for (const r of RULES) assert.equal(keyOfSlug(slugOf(r.key)), r.key, r.key);
+  assert.equal(keyOfSlug("Trend Strength"), "ma200_trend");
+  assert.equal(keyOfSlug("bedrock"), "ma200_trend");
+  assert.equal(keyOfSlug("Voyager"), "supertrend_breakout");
+  assert.equal(keyOfSlug("phoenix"), "secular_trend");
+  assert.equal(keyOfSlug("vanguard"), "sma_trend");
+  assert.equal(keyOfSlug("apex"), "strong_trend");
+  assert.equal(keyOfSlug("recoil"), "rsi_dip");
+  assert.equal(keyOfSlug("springboard"), "kk_dip");
+  assert.equal(keyOfSlug("rsi-dip"), "rsi_dip");
+  assert.equal(keyOfSlug("constructor"), undefined);
+  assert.equal(keyOfSlug("nope"), undefined);
+});
+
+test("the public rule list is four real rules in display order", () => {
+  assert.deepEqual(PUBLIC_RULE_KEYS.map((k) => ruleOf(k)?.name), ["Structural Momentum", "Trend Strength", "Momentum Revival", "Trend Acceleration"]);
 });

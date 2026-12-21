@@ -1,5 +1,6 @@
 import { signalDisplayName } from "./format";
 import { isRule } from "./rules";
+import { istDay } from "./trade-log";
 import type { RawChartMarker } from "./trade-plan";
 import type { Signal } from "./types";
 
@@ -132,30 +133,42 @@ export interface TradeView {
 const time = (m: RawChartMarker) => new Date(m.ts).getTime();
 
 /**
- * The round trip a signal belongs to: an entry is paired with the next exit (long) or cover
- * (short) of the same strategy; an exit or cover with the entry before it. Null when the entry
- * can't be found or has no price.
+ * The round trip a signal belongs to. An exit that names its entry (`entryDay`: Trend Strength, whose trades overlap,
+ * ADR-089) pairs with the entry of that day and no other; an entry pairs with the exit that names its day, and stays
+ * open when none does. Every other exit pairs the old way: an entry with the next exit (long) or cover (short) of the
+ * same strategy before the next entry, an exit or cover with the entry before it. Never across entries. Null when the
+ * entry can't be found or has no price.
  */
 export function tradeFor(selected: RawChartMarker, markers: RawChartMarker[]): TradeView | null {
   const action = signalAction(selected);
   const same = markers
     .filter((m) => (m.strategy ?? "") === (selected.strategy ?? ""))
     .sort((a, b) => time(a) - time(b));
+  // Exits that name no entry pair by position; those that do pair only by name.
+  const unlinked = (m: RawChartMarker) => !m.entryDay;
 
   let entry: RawChartMarker | null;
   let exit: RawChartMarker | null;
   if (action === "buy" || action === "sell") {
     entry = selected;
     const closing = action === "buy" ? "exit" : "cover";
+    const day = istDay(selected.ts);
     const nextOpen = same.find((m) => time(m) > time(selected) && signalAction(m) === action);
     exit =
+      same.find((m) => time(m) > time(selected) && signalAction(m) === closing && m.entryDay === day) ??
       same.find(
-        (m) => time(m) > time(selected) && (!nextOpen || time(m) < time(nextOpen)) && signalAction(m) === closing,
-      ) ?? null;
+        (m) =>
+          time(m) > time(selected) && (!nextOpen || time(m) < time(nextOpen)) && signalAction(m) === closing && unlinked(m),
+      ) ??
+      null;
+  } else if (selected.entryDay) {
+    exit = selected;
+    const opening = action === "exit" ? "buy" : "sell";
+    entry = same.find((m) => time(m) < time(selected) && signalAction(m) === opening && istDay(m.ts) === selected.entryDay) ?? null;
   } else {
     exit = selected;
     const opening = action === "exit" ? "buy" : "sell";
-    const prevClose = [...same].reverse().find((m) => time(m) < time(selected) && signalAction(m) === action);
+    const prevClose = [...same].reverse().find((m) => time(m) < time(selected) && signalAction(m) === action && unlinked(m));
     entry =
       [...same]
         .reverse()
@@ -221,5 +234,9 @@ export function markerFromSignal(sg: Signal): RawChartMarker {
         ? (sg.payload.direction as "buy" | "sell")
         : undefined) || (sg.strategy === "kk_breakout" ? "buy" : undefined),
     barsHeld: Number(sg.payload.bars_held ?? 0) || null,
+    entryDay:
+      sg.signal_type === "exit" && typeof sg.payload.entry_day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(sg.payload.entry_day)
+        ? sg.payload.entry_day
+        : null,
   };
 }

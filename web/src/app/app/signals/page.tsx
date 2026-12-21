@@ -73,7 +73,7 @@ const ALL_STRATEGIES: { key: string; title: string; short: string; rule: string;
     title: "Trend Strength",
     short: "A long, steady uptrend that has just been confirmed.",
     rule: "Follows a stock whose long-term trend has turned up and is climbing steadily.",
-    reads: "Closes when the price ends a session under its safety level. No planned review date.",
+    reads: "Every signal is followed on its own and closes when the price ends a session under its safety level. No planned review date.",
     tested: trendTestedSentence("ma200_trend"),
   },
   {

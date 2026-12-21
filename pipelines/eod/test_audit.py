@@ -52,6 +52,15 @@ class PriceGuard(unittest.TestCase):
         c = self.frame([(100, 101, 99, 100), (85, 86, 79, 80), (80, 81, 79, 80)])
         self.assertEqual(spike_days(c), [])
 
+    def test_a_low_exactly_12_percent_under_the_close_is_not_a_spike_as_in_the_database(self):
+        # INDIAVIX 15 Dec 2026: close 14.25, low 12.54 = 0.88 x 14.25. Exact decimals: not flagged; floats said 12.540000000000001.
+        c = self.frame([(14.85, 15.4, 14.37, 14.97), (14.97, 15.11, 12.54, 14.25), (14.25, 14.8, 13.88, 14.58)])
+        self.assertEqual(spike_days(c), [])
+
+    def test_a_cent_beyond_the_limit_still_is(self):
+        c = self.frame([(14.85, 15.4, 14.37, 14.97), (14.97, 15.11, 12.53, 14.25), (14.25, 14.8, 13.88, 14.58)])
+        self.assertEqual(spike_days(c), ["2026-11-04"])
+
     def test_the_first_day_has_no_close_before_it(self):
         c = self.frame([(50, 200, 10, 100)])
         self.assertEqual(spike_days(c), [])

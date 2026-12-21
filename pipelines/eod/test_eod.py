@@ -2,10 +2,12 @@
 
 import inspect
 import io
+import sys
 import unittest
 from contextlib import redirect_stdout
 from datetime import date, datetime, timezone
 
+sys.modules.setdefault("_wmi", None)   # pandas import can hang on Windows WMI
 import pandas as pd
 
 import eod
@@ -383,6 +385,111 @@ class SignalGate(unittest.TestCase):
         src = inspect.getsource(eod.main)
         self.assertRegex(src, r"if gate_ok:\s+print\(\"eod: notifier\", db\.rpc\(\"svc_run_eod_notifier\"\)\)")
         self.assertIn("return 1 if (not gate_ok or", src)
+
+
+class SplitRefresh(unittest.TestCase):
+    """A split or bonus rescales a stock's history (ADR-088): monthly history, the live rules and their verdicts follow."""
+
+    META = {
+        "AAA": {"segment": "equity", "mcap_rank": 12},
+        "BBB": {"segment": "equity", "mcap_rank": 501},
+        "CCC": {"segment": "equity", "mcap_rank": None},
+        "NIFTY": {"segment": "index", "mcap_rank": None},
+        "DDD": {"segment": "etf", "mcap_rank": 3},
+    }
+
+    def test_only_top_500_equities_get_the_follow_up(self):
+        self.assertEqual(eod.split_rule_symbols({"BBB", "AAA", "CCC", "NIFTY", "DDD", "ZZZ"}, self.META), ["AAA"])
+
+    def run_refresh(self, symbols, live=None, **steps):
+        calls = []
+        fns = {
+            "load_monthly": lambda s: calls.append(("monthly", list(s))),
+            "rebuild": lambda s: calls.append(("rebuild", list(s))),
+            "verify": lambda s: calls.append(("verify", list(s))) or {"ok": True, "counts": {"ok": 1}, "errors": []},
+        }
+        fns.update(steps)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            ok = eod.refresh_after_split(object(), symbols, live, **fns)
+        return ok, calls, out.getvalue()
+
+    def test_monthly_history_then_rebuild_then_check(self):
+        ok, calls, _ = self.run_refresh(["AAA", "EEE"])
+        self.assertTrue(ok)
+        self.assertEqual(calls, [("monthly", ["AAA", "EEE"]), ("rebuild", ["AAA", "EEE"]), ("verify", ["AAA", "EEE"])])
+
+    def test_nothing_to_do_without_a_split_in_a_top_500_stock(self):
+        ok, calls, log = self.run_refresh([])
+        self.assertEqual((ok, calls, log), (True, [], ""))
+
+    def test_a_failed_step_is_a_warning_and_the_others_still_run(self):
+        def no_files(s):
+            raise SystemExit("Missing Accord data files under /x")      # what load_monthly_history does in CI
+        ok, calls, log = self.run_refresh(["AAA"], load_monthly=no_files)
+        self.assertFalse(ok)
+        self.assertEqual([c[0] for c in calls], ["rebuild", "verify"])
+        self.assertIn("::warning::split refresh: monthly history failed for AAA", log)
+
+    def test_a_check_that_reports_errors_fails_the_run(self):
+        ok, _, log = self.run_refresh(["AAA"], verify=lambda s: {"ok": False, "errors": ["candles away"]})
+        self.assertFalse(ok)
+        self.assertIn("signal check reported errors", log)
+        self.assertIn("candles away", log)
+
+    def test_the_default_steps_call_the_loader_the_rebuild_rpc_and_verify_symbols(self):
+        import types
+        seen = {}
+
+        class Db:
+            def rpc(self, fn, args=None):
+                seen["rpc"] = (fn, args)
+                return {"deleted": 3}
+
+        loader = types.SimpleNamespace(run=lambda argv: seen.setdefault("argv", argv) and 0)
+        checker = types.SimpleNamespace(verify_symbols=lambda db, syms, write=False: seen.update(verify=(syms, write)) or {"ok": True})
+        sys.modules["load_monthly_history"], sys.modules["verify_signals"] = loader, checker
+        try:
+            with redirect_stdout(io.StringIO()):
+                ok = eod.refresh_after_split(Db(), ["AAA", "BBB"], {"ma200_trend", "sma_trend"})
+        finally:
+            del sys.modules["load_monthly_history"], sys.modules["verify_signals"]
+        self.assertTrue(ok)
+        self.assertEqual(seen["argv"], ["--symbols", "AAA,BBB"])
+        self.assertEqual(seen["rpc"], ("svc_rebuild_rule_signals", {"p_strategies": ["ma200_trend", "sma_trend"], "p_symbols": ["AAA", "BBB"]}))
+        self.assertEqual(seen["verify"], (["AAA", "BBB"], True))
+
+    def test_main_runs_it_after_the_analytics_and_before_the_checks_and_the_gate_and_fails_the_run_when_it_fails(self):
+        src = inspect.getsource(eod.main)
+        order = [src.index(x) for x in ('run_analytics(db, part, days, totals)', "refresh_after_split(", '"svc_refresh_signal_checks"', "run_signal_gate(db)")]
+        self.assertEqual(order, sorted(order))
+        self.assertIn("not split_ok", src)
+
+
+class SignalChecksSkip(unittest.TestCase):
+    """svc_refresh_signal_checks timed out every evening for the two rules it checks, both hidden now."""
+
+    def test_skipped_only_when_neither_checked_rule_is_live(self):
+        self.assertFalse(eod.signal_checks_wanted({"ma200_trend", "sma_trend", "secular_trend", "supertrend_breakout"}))
+        self.assertFalse(eod.signal_checks_wanted(set()))
+        self.assertTrue(eod.signal_checks_wanted({"ma200_trend", "rsi_dip"}))
+        self.assertTrue(eod.signal_checks_wanted({"strong_trend"}))
+
+    def test_an_unreadable_setting_still_runs_them(self):
+        self.assertTrue(eod.signal_checks_wanted(None))
+
+        class Db:
+            def call(self, *a, **k):
+                raise RuntimeError("GET rule_settings -> 500")
+        with redirect_stdout(io.StringIO()):
+            self.assertIsNone(eod.live_rule_keys(Db()))
+
+    def test_live_keys_are_read_from_rule_settings(self):
+        class Db:
+            def call(self, method, path, *a, **k):
+                assert (method, path) == ("GET", "rule_settings?select=key&status=eq.live")
+                return [{"key": "ma200_trend"}, {"key": "sma_trend"}]
+        self.assertEqual(eod.live_rule_keys(Db()), {"ma200_trend", "sma_trend"})
 
 
 if __name__ == "__main__":

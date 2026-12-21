@@ -5,9 +5,9 @@ The PGlite test supabase/tests/42_pdf_rules.sql loads this file and requires the
     python supabase/tests/fixtures/make_pdf_rules_fixtures.py [--report]
 
 Rules the checker does not state on its own, applied here exactly as the app's rule text says:
-  Bedrock    one trade at a time (a buy while a trade is open is dropped; a trade closed on a session blocks a buy on it);
-             no confirmed pivot low yet -> no signal.
-  Voyager    one trade at a time: a bearish flip with no open trade is not an exit.
+  Bedrock    every fresh transition is its own trade (ADR-089): several can be open at once, each with its own safety level
+             and its own exit, which names the buy it closes (entry_day); no confirmed pivot low yet -> no signal.
+  Voyager    a bearish flip with no open trade is not an exit (flips alternate, so no bullish flip is ever dropped).
   Phoenix    the app's double 50/50 signal line (sk_passes = 2).
 """
 import json
@@ -52,10 +52,12 @@ def candles(plan, seed: int):
 
 
 def expected(days, o, h, l, c):
-    """The owner's rules with the app's one-trade-at-a-time and no-pivot-no-signal: pipelines/eod/verify_signals.py itself."""
+    """The owner's rules with the app's no-pivot-no-signal and independent Trend Strength trades: pipelines/eod/verify_signals.py itself."""
     out = V.expected_events(days, o, h, l, c, P)
     for e in out:
         e["day"] = str(e["day"])
+        if "entry_day" in e:
+            e["entry_day"] = str(e["entry_day"])
     return out
 
 
@@ -96,26 +98,44 @@ def main():
     add("PDFF", A, 900, note="same prices as PDFA, small company: no signals")
     # incremental: PDFA loaded up to an open Bedrock trade, run, then the rest and run again
     bed = [e for e in stocks["PDFA"]["expected"] if e["rule"] == "ma200_trend"]
-    pair = next((b, x) for b, x in zip(bed, bed[1:]) if b["type"] == "buy" and x["type"] == "exit" and x["idx"] - b["idx"] > 6)
+    buys_at = {e["idx"]: e for e in bed if e["type"] == "buy"}
+    trades = [(buys_at[x["entry_idx"]], x) for x in bed if x["type"] == "exit" and x["idx"] - x["entry_idx"] > 6]
+    # prefer a cut inside two overlapping trades (a second buy made while the first is still open)
+    pair = next((t for t in trades if any(t[0]["idx"] + 3 <= b["idx"] <= t[1]["idx"] - 2 for b in buys_at.values())), trades[0])
     add("PDFG", A, 6, cut=pair[0]["idx"] + 3, note="PDFA in two nightly runs: cut inside an open Bedrock trade")
     cutb = next(e for e in stocks["PDFB"]["expected"] if e["rule"] == "secular_trend")
     add("PDFH", B, 7, cut=cutb["idx"] - 5, note="PDFB in two runs: cut just before a Phoenix cross")
     stocks["PDFF"]["expected"] = []
     # outside the 500: PDFA again in two runs, but the stock slips out of the 500 largest between them. The open trade
     # of the short-term rules is followed to its exit and no new buy is made; the long-term rules read nothing more.
-    ci = stocks["PDFG"]["cut"]
-    add("PDFI", A, 8, cut=ci, note="PDFA in two runs, rank 900 after the first: only the open trade is followed")
-    first = expected(long_days[:ci], *(a[:ci] for a in A))
-    full_a = stocks["PDFA"]["expected"]
-    keep = list(first)
-    for rule in ("ma200_trend", "supertrend_breakout"):
-        mine = [e for e in first if e["rule"] == rule]
-        if mine and mine[-1]["type"] == "buy":
-            nxt = next((e for e in full_a if e["rule"] == rule and e["type"] == "exit" and e["idx"] > mine[-1]["idx"]), None)
+    def slips_out(sym, ohlc, rank, cut, full, note):
+        """`ohlc` in two runs, rank 900 after the first: the expected signals are the first run's, plus the exit of every
+        trade it left open (each Bedrock trade to its own exit); no later buy."""
+        add(sym, ohlc, rank, cut=cut, note=note)
+        first = expected(long_days[:cut], *(a[:cut] for a in ohlc))
+        keep = list(first)
+        closed = {e["entry_idx"] for e in first if e["rule"] == "ma200_trend" and e["type"] == "exit"}
+        for bx in (e for e in first if e["rule"] == "ma200_trend" and e["type"] == "buy" and e["idx"] not in closed):
+            nxt = next((e for e in full if e["rule"] == "ma200_trend" and e["type"] == "exit" and e.get("entry_idx") == bx["idx"]), None)
             if nxt:
                 keep.append(nxt)
-    stocks["PDFI"]["expected"] = sorted(keep, key=lambda e: (e["rule"], e["idx"], e["type"]))
-    stocks["PDFI"]["rank_after"] = 900
+        mine = [e for e in first if e["rule"] == "supertrend_breakout"]
+        if mine and mine[-1]["type"] == "buy":
+            nxt = next((e for e in full if e["rule"] == "supertrend_breakout" and e["type"] == "exit" and e["idx"] > mine[-1]["idx"]), None)
+            if nxt:
+                keep.append(nxt)
+        stocks[sym]["expected"] = sorted(keep, key=lambda e: (e["rule"], e["idx"], e["type"], e.get("entry_idx", -1)))
+        stocks[sym]["rank_after"] = 900
+
+    slips_out("PDFI", A, 8, stocks["PDFG"]["cut"], stocks["PDFA"]["expected"],
+              "PDFA in two runs, rank 900 after the first: only the open trade is followed")
+    # PDFB has many Trend Strength trades open at once, two of them ending on the same close: two nightly runs through
+    # the middle of that, and the same with the stock leaving the 500 between them.
+    two = [i for i, n in __import__("collections").Counter(e["idx"] for e in stocks["PDFB"]["expected"]
+                                                           if e["rule"] == "ma200_trend" and e["type"] == "exit").items() if n > 1]
+    add("PDFJ", B, 9, cut=min(two) - 6, note="PDFB in two runs, cut inside several open Bedrock trades (two end on one close)")
+    slips_out("PDFK", B, 10, min(two) - 6, stocks["PDFB"]["expected"],
+              "PDFB in two runs, rank 900 after the first: every open Bedrock trade is followed to its own exit")
     fx = dict(stocks=stocks)
     (HERE / "42_pdf_rules.json").write_text(json.dumps(fx, separators=(",", ":")))
     if "--report" in sys.argv:

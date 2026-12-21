@@ -13,6 +13,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
+import { installTestSupport, removeTestSupport } from "./test-support.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..");
@@ -92,22 +93,28 @@ try {
       console.log(`seeded   ${f}`);
     }
   } else if (cmd === "test") {
-    for (const f of readdirSync(join(root, "tests")).filter((f) => /^\d+_.*\.sql$/.test(f)).sort()) {
-      const notices = [];
-      const onNotice = (n) => notices.push(n.message);
-      c.on("notice", onNotice);
-      try {
-        await c.query(readFileSync(join(root, "tests", f), "utf8"));
-        console.log(`ok       ${f}`);
-        notices.forEach((n) => console.log(`         ${n}`));
-      } catch (e) {
-        await c.query("rollback").catch(() => {});
-        console.error(`FAILED   ${f}\n         ${redact(e.message)}`);
-        notices.forEach((n) => console.error(`         ${n}`));
-        process.exitCode = 1;
-      } finally {
-        c.off("notice", onNotice);
+    // test_support.auto_verify() exists only in the PGlite shim: create it for this run, drop it after (even on failure).
+    const madeSupport = await installTestSupport(c);
+    try {
+      for (const f of readdirSync(join(root, "tests")).filter((f) => /^\d+_.*\.sql$/.test(f)).sort()) {
+        const notices = [];
+        const onNotice = (n) => notices.push(n.message);
+        c.on("notice", onNotice);
+        try {
+          await c.query(readFileSync(join(root, "tests", f), "utf8"));
+          console.log(`ok       ${f}`);
+          notices.forEach((n) => console.log(`         ${n}`));
+        } catch (e) {
+          await c.query("rollback").catch(() => {});
+          console.error(`FAILED   ${f}\n         ${redact(e.message)}`);
+          notices.forEach((n) => console.error(`         ${n}`));
+          process.exitCode = 1;
+        } finally {
+          c.off("notice", onNotice);
+        }
       }
+    } finally {
+      if (madeSupport) await removeTestSupport(c).catch((e) => console.error(`could not drop test_support: ${redact(e.message)}`));
     }
   } else {
     console.error(`unknown command ${cmd}`);

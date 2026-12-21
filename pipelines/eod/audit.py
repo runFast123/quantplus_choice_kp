@@ -174,8 +174,10 @@ def spike_days(c: pd.DataFrame) -> list[str]:
     """The price guard's rule (migration 57, ADR-053): a day whose open, low or high is more than 12 % away from both
     the close before and its own close. `c` is indexed by timestamp with float open/high/low/close; IST days."""
     pc = c.close.shift()
-    lo = pd.concat([pc, c.close], axis=1).min(axis=1) * (1 - SPIKE)
-    hi = pd.concat([pc, c.close], axis=1).max(axis=1) * (1 + SPIKE)
+    # The database compares exact decimals (a low exactly 12 % under the close is not a spike); floats make 14.25 * 0.88
+    # a hair above 12.54 and would flag it (INDIAVIX 15 Dec 2026), so the limits get a relative margin far below a price tick.
+    lo = pd.concat([pc, c.close], axis=1).min(axis=1) * (1 - SPIKE) * (1 - 1e-9)
+    hi = pd.concat([pc, c.close], axis=1).max(axis=1) * (1 + SPIKE) * (1 + 1e-9)
     bad = pc.notna() & (pc > 0) & ((c.open < lo) | (c.open > hi) | (c.high > hi) | (c.low < lo))
     return [str(t.tz_convert(IST).date()) for t in c.index[bad]]
 

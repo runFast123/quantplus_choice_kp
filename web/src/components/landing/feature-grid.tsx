@@ -11,12 +11,12 @@ import "./landing.css";
 const CARDS: { title: string; line: string; icon: ReactNode; ui: ReactNode; wide?: boolean; full?: boolean }[] = [
   {
     title: "Signals every evening",
-    line: "Seven rules check every NSE stock after the close.",
+    line: "Four rules check every NSE stock after the close.",
     icon: <LightningIcon size={18} aria-hidden />,
     wide: true,
     ui: (
       <ul className="flex flex-col divide-y divide-border rounded-md border border-border bg-background/60 text-[12px]">
-        {[["Example A", "Apex"], ["Example B", "Recoil"], ["Example C", "Trend Acceleration"]].map(([s, r], i) => (
+        {[["Example A", "Trend Strength"], ["Example B", "Structural Momentum"], ["Example C", "Trend Acceleration"]].map(([s, r], i) => (
           <li key={s} className="fg-rise flex items-center justify-between px-3 py-2" style={{ animationDelay: `${i * 60}ms` } as CSSProperties}>
             <span>
               <span className="font-medium">{s}</span> <span className="text-muted-foreground">· {r}</span>

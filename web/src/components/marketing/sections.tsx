@@ -82,8 +82,8 @@ export function HowSteps() {
       </Step>
       <Step
         n="02"
-        title="Seven simple rules, in plain words"
-        body="Seven rules, each with a plain name: Apex, Structural Momentum, Trend Strength, Momentum Revival and Trend Acceleration follow a trend; Recoil and Springboard look for a pullback in a rising stock. Each is fixed and run after every close, and the Signals page shows what it looks for along with its tested record (2007–Aug 2026 for the four current trend definitions, 2019–26 for Apex, Recoil and Springboard). Short-term bullish signals come with their way out planned; Structural Momentum and Momentum Revival are long-term and have no closing signal. A one-word read of how stretched the price is, from Beaten down to Very stretched, comes with each."
+        title="Four simple rules, in plain words"
+        body="Four rules, each with a plain name: Structural Momentum, Trend Strength, Momentum Revival and Trend Acceleration, all of which follow a trend. Each is fixed and run after every close, and the Signals page shows what it looks for along with its tested record (2007–Aug 2026). Trend Strength and Trend Acceleration close their trades and come with a way out; Structural Momentum and Momentum Revival are long-term and have no closing signal. A one-word read of how stretched the price is, from Beaten down to Very stretched, comes with each."
       >
         <RuleSketch />
       </Step>
@@ -295,7 +295,7 @@ export function JsonLd({ name, path, extra = [] }: { name: string; path: string;
 
 /** Links to the other public pages at the foot of each one: readers find the next thing, crawlers find every page. */
 const PAGES = [
-  ["/method", "Method", "Seven published rules check your radar after every close, with a way out planned for every short-term bullish signal."],
+  ["/method", "Method", "Four published rules check your radar after every close, with a way out planned for every short-term bullish signal."],
   ["/chrome-extension", "Chrome extension", "The signal, its safety stop and its plan, right on your broker's chart."],
   ["/pricing", "Pricing", "Basic, Pro and Pro Plus, priced by the year in rupees. Three months free to start."],
   ["/faq", "Questions", "Advice, data, the extension, your privacy and how to leave."],

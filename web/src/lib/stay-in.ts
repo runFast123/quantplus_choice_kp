@@ -37,6 +37,10 @@ const istDay = (ts: string) => new Date(Date.parse(ts) + 330 * 60_000).toISOStri
  * The Stay-in Plan's state for the latest trend-rule buy among `signals`, read from `candles` (oldest first). Mirrors
  * the notifier: after the buy day, the first day whose low reaches the stop or whose close is under its 200-day average
  * ends it. null when no trend rule has bought this stock.
+ *
+ * Trend Strength trades overlap (ADR-089), so an older buy can still be open under a newer one. The plan still follows
+ * the NEWEST buy and its own safety level, exactly like the notifier (one plan and one message per stock, restarted
+ * by each new buy); an older buy's level is not tracked.
  */
 export function stayInState(candles: Candle[], signals: Signal[]): StayIn | null {
   const buy = signals

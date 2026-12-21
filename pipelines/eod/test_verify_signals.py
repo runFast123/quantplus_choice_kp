@@ -3,7 +3,8 @@
 import math
 import sys
 import unittest
-from datetime import date, timedelta
+from collections import Counter
+from datetime import date, datetime, timedelta
 
 sys.modules.setdefault("_wmi", None)   # Windows + Python 3.12+: pandas's import can hang on WMI
 
@@ -229,6 +230,8 @@ def stored_rows(events, start_id=1):
             pay["stop"] = e["stop"]
         if "pnl" in e:
             pay.update(exit_price=e["price"], pnl_pct=e["pnl"])
+        if "entry_day" in e:                              # a Trend Strength exit names the buy it closes (migration 81)
+            pay["entry_day"] = str(e["entry_day"])
         rows.append(dict(id=start_id + k, rule=e["rule"], type=e["type"], day=e["day"], payload=pay))
     return rows
 
@@ -245,13 +248,31 @@ def clone(data):
 class AppRules(unittest.TestCase):
     """The two rules the plain spec does not state, folded into the checker (migration 77)."""
 
-    def test_one_trade_at_a_time_alternates_buy_exit(self):
-        for rule in ("ma200_trend", "supertrend_breakout"):
-            seq = [e["type"] for e in EVENTS if e["rule"] == rule]
-            self.assertGreater(len(seq), 3)
-            for a, b in zip(seq, seq[1:]):
-                self.assertNotEqual(a, b, rule)
-            self.assertEqual(seq[0], "buy")
+    def test_trend_acceleration_still_alternates_buy_exit(self):
+        # Supertrend flips alternate, so "one trade at a time" never removed a Trend Acceleration signal (ADR-089)
+        seq = [e["type"] for e in EVENTS if e["rule"] == "supertrend_breakout"]
+        self.assertGreater(len(seq), 3)
+        for a, b in zip(seq, seq[1:]):
+            self.assertNotEqual(a, b)
+        self.assertEqual(seq[0], "buy")
+
+    def test_trend_strength_trades_overlap_and_each_exit_names_its_own_buy(self):
+        evs = [e for e in EVENTS if e["rule"] == "ma200_trend"]
+        buys = {e["idx"]: e for e in evs if e["type"] == "buy"}
+        exits = [e for e in evs if e["type"] == "exit"]
+        self.assertGreater(len(exits), 3)
+        for x in exits:
+            b = buys[x["entry_idx"]]
+            self.assertLess(b["idx"], x["idx"])
+            self.assertLess(x["price"], b["stop"])                          # the first later close under ITS level
+            self.assertTrue(all(DATA["c"][j] >= b["stop"] for j in range(b["idx"] + 1, x["idx"])))
+            self.assertEqual(x["entry_day"], b["day"])
+            self.assertEqual(x["pnl"], round((x["price"] / b["price"] - 1) * 100, 2))
+        # one exit per buy at most, and a buy whose level never breaks stays open
+        self.assertEqual(len({x["entry_idx"] for x in exits}), len(exits))
+        # the old rule dropped any buy made while an earlier trade was open: on this fixture trades do overlap now
+        spans = sorted((buys[x["entry_idx"]]["idx"], x["idx"]) for x in exits)
+        self.assertTrue(any(b2 < x1 for (_, x1), (b2, _) in zip(spans, spans[1:])), "no two trades overlap in the fixture")
 
     def test_bedrock_buys_always_have_a_safety_level_and_exits_a_result(self):
         for e in EVENTS:
@@ -387,6 +408,66 @@ class GateDecisions(unittest.TestCase):
         self.assertIn("NSE", held[last[0]["id"]][1])
 
 
+# Seed 14 has two Trend Strength trades whose safety levels break on the same close.
+SAME = walk([(300, 0.0025, 0.012), (110, -0.0085, 0.014)] * 3 + [(300, 0.0025, 0.012)], 14)
+SAME_EVENTS = v.expected_events(SAME["days"], SAME["o"], SAME["h"], SAME["l"], SAME["c"])
+
+
+class OverlappingTrades(unittest.TestCase):
+    """Trend Strength: each exit is judged with the buy it names, never with 'the buy before it' (ADR-089)."""
+
+    def judge(self, rows, data=SAME):
+        return v.judge_symbol(rows, data, list(data["days"]), set(), None)
+
+    def test_two_exits_on_one_close_are_both_ok_and_pair_with_their_own_buys(self):
+        twin = [e for e in SAME_EVENTS if e["rule"] == "ma200_trend" and e["type"] == "exit"]
+        by_day = Counter(e["day"] for e in twin)
+        day = next(d for d, n in by_day.items() if n > 1)
+        pair = [e for e in twin if e["day"] == day]
+        self.assertEqual(len({e["entry_day"] for e in pair}), 2)
+        out = self.judge(stored_rows(SAME_EVENTS))
+        self.assertEqual({s for s, _ in out.values()}, {"ok"})
+
+    def test_an_exit_that_names_the_wrong_buy_is_a_mismatch(self):
+        rows = stored_rows(SAME_EVENTS)
+        x = next(r for r in rows if r["type"] == "exit" and r["rule"] == "ma200_trend")
+        buys = [r for r in rows if r["type"] == "buy" and r["rule"] == "ma200_trend" and str(r["day"]) != x["payload"]["entry_day"]]
+        x["payload"]["entry_day"] = str(buys[0]["day"])
+        status, note = self.judge(rows)[x["id"]]
+        self.assertEqual(status, "mismatch")
+        self.assertIn("closing the buy of", note)
+
+    def test_an_exit_that_names_no_buy_is_a_mismatch(self):
+        rows = stored_rows(SAME_EVENTS)
+        x = next(r for r in rows if r["type"] == "exit" and r["rule"] == "ma200_trend")
+        del x["payload"]["entry_day"]
+        status, note = self.judge(rows)[x["id"]]
+        self.assertEqual(status, "mismatch")
+        self.assertIn("does not name the buy", note)
+
+    def test_an_exit_is_withheld_with_its_own_buy_even_when_a_later_buy_is_fine(self):
+        rows = stored_rows(SAME_EVENTS)
+        evs = [e for e in SAME_EVENTS if e["rule"] == "ma200_trend"]
+        x = next(e for e in evs if e["type"] == "exit" and any(b["type"] == "buy" and e["entry_idx"] < b["idx"] < e["idx"] for b in evs))
+        own = next(r for r in rows if r["rule"] == "ma200_trend" and r["type"] == "buy" and r["day"] == x["entry_day"])
+        own["payload"]["close"] *= 1.01                                    # its own buy no longer matches ...
+        out = self.judge(rows)
+        self.assertEqual(out[own["id"]][0], "mismatch")
+        xr = next(r for r in rows if r["rule"] == "ma200_trend" and r["type"] == "exit" and r["day"] == x["day"]
+                  and r["payload"]["entry_day"] == str(x["entry_day"]))
+        self.assertEqual(out[xr["id"]][0], "mismatch")                     # ... though the buy before the exit is fine
+        self.assertIn("buy it closes", out[xr["id"]][1])
+
+    def test_overlapping_trades_are_a_feature_of_the_fixture(self):
+        evs = [e for e in SAME_EVENTS if e["rule"] == "ma200_trend"]
+        opened = 0
+        peak = 0
+        for e in sorted(evs, key=lambda e: (e["idx"], e["type"] != "exit")):
+            opened += 1 if e["type"] == "buy" else -1
+            peak = max(peak, opened)
+        self.assertGreaterEqual(peak, 2)
+
+
 class FakeDb:
     """Just enough of eod.Rest for verify_recent: canned reads, recorded writes."""
 
@@ -397,6 +478,7 @@ class FakeDb:
             r.setdefault("verify_status", None)
         self.writes: list = []
         self.calls: list = []
+        self.researched: list = []
 
     def ts(self, d):
         return f"{d}T10:00:00+00:00"
@@ -418,6 +500,16 @@ class FakeDb:
             import re
             keys = re.search(r"strategy=in\.\(([^)]*)\)", path).group(1).split(",")
             want = [r for r in self.rows if r["rule"] in keys and ("verify_status=is.null" not in path or r["verify_status"] is None)]
+            m = re.search(r"symbol=eq\.([^&]+)", path)
+            if m and m.group(1) != "GATE":
+                want = []
+            m = re.search(r"generated_at=gte\.([^&]+)", path)
+            if m:
+                import urllib.parse
+                since = datetime.fromisoformat(urllib.parse.unquote(m.group(1))).date()
+                want = [r for r in want if r["day"] >= since]
+            if "select=id,symbol,generated_at" not in path and "select=id,strategy" not in path:
+                raise AssertionError(path)
             return [dict(id=r["id"], symbol="GATE", strategy=r["rule"], signal_type=r["type"], payload=r["payload"],
                          generated_at=f"{r['day']}T10:15:00+00:00") for r in want]
         raise AssertionError(path)
@@ -432,6 +524,8 @@ class FakeDb:
             if self.fail_on == "write":
                 raise RuntimeError("write refused")
             self.writes.append(args["p_rows"])
+        elif fn == "svc_refresh_research":
+            self.researched.append(args["p_symbols"])
         return None
 
 
@@ -449,6 +543,42 @@ class GateRun(unittest.TestCase):
         self.assertEqual(len(sent), len(EVENTS))
         self.assertEqual({r["status"] for r in sent}, {"ok"})
         self.assertEqual(res["written"], len(EVENTS))
+
+    def test_every_unchecked_signal_is_swept_whatever_its_age(self):
+        # days=1: the old gate looked only at the last session and left the rest of a new top-500 stock's history unchecked
+        db = FakeDb()
+        logs: list[str] = []
+        res = v.verify_recent(db, days=1, use_nse=False, log=logs.append)
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["written"], len(EVENTS))
+        self.assertEqual(res["counts"]["ok"], len(EVENTS))
+        self.assertEqual(db.researched, [["GATE"]])                  # old signals: their notes are rebuilt too
+
+    def test_a_recheck_looks_back_days_sessions_or_everything(self):
+        rows = stored_rows(EVENTS)
+        for r in rows:
+            r["verify_status"] = "ok"
+        recent = v.verify_recent(FakeDb(rows=rows), days=100, recheck=True, use_nse=False, log=lambda _: None)
+        allofit = v.verify_recent(FakeDb(rows=stored_rows(EVENTS)), days=100, recheck=True, everything=True, use_nse=False, log=lambda _: None)
+        self.assertLess(recent["counts"].total(), len(EVENTS))
+        self.assertEqual(allofit["counts"].total(), len(EVENTS))
+
+    def test_verify_symbols_rechecks_a_stocks_whole_history_and_nothing_else(self):
+        rows = stored_rows(EVENTS)
+        for r in rows:
+            r["verify_status"] = "ok"                                # already judged: still judged again
+        db = FakeDb(rows=rows)
+        res = v.verify_symbols(db, ["GATE"], write=True, log=lambda _: None)
+        self.assertTrue(res["ok"])
+        self.assertEqual(res["counts"]["ok"], len(EVENTS))
+        self.assertEqual(sum(len(b) for b in db.writes), len(EVENTS))
+        db2 = FakeDb(rows=stored_rows(EVENTS))
+        other = v.verify_symbols(db2, ["OTHER"], write=True, log=lambda _: None)
+        self.assertTrue(other["ok"])
+        self.assertEqual(db2.writes, [])
+        dry = FakeDb(rows=stored_rows(EVENTS))
+        self.assertTrue(v.verify_symbols(dry, ["GATE"], write=False, log=lambda _: None)["ok"])
+        self.assertEqual(dry.writes, [])
 
     def test_a_dry_run_writes_nothing(self):
         db = FakeDb()

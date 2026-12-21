@@ -5,6 +5,31 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Changed — Trend Strength signals stand alone; review fixes; CHOICEIN repaired from NSE (ADR-089, ADR-090, 21 Dec 2026)
+- **No more "one trade at a time" (migration 81):** every fresh Trend Strength signal is followed on its own, with its own
+  safety level and its own bearish exit; each exit names its entry (`payload.entry_day`) and Trade logs, the chart, record
+  views and the checker pair by it (`rule_open_buys`, `signal_trades`, `rule_trades`; `verify_signals.py`). Trend
+  Acceleration needed no change (Supertrend flips alternate: 0 signals dropped in 20 years); the entry-only rules are
+  unaffected. 20-year record: 10,483 closed / 2,248 open, 3.0 % made money, −7.99 % average (was 1,355 / 316, 3.4 %,
+  −10.02 %), `research/strategies/records_independent.py`; head-start re-measured (`head_start_independent.py`). The
+  Backtest Lab splits the amount when trades overlap. Every other strategy was already independent of the rest.
+- **Gate:** sweeps every unchecked live-rule signal whatever its age; `verify_symbols(db, symbols, write)` re-checks a
+  stock's whole history. `svc_rebuild_rule_signals` (service only).
+- **Splits:** `eod.py` `refresh_after_split` reloads the monthly history, rebuilds the four live rules and re-checks the
+  stock (the CHOICEIN problem can't repeat silently).
+- **Review fixes:** blog rule diagrams removed (ADR-085); method page and `llms.txt` show the four live rules with honest
+  records (`lib/method-rules.ts`: closed-trade record, median, survivorship note); no internal rule keys in the browser
+  (ADR-090); old `?strategy=` slugs work (`keyOfSlug` aliases); candle paging throws on a failed page (`lib/paginate.ts`);
+  remote DB tests create and drop `test_support` (`supabase/scripts/test-support.mjs`); signal checks skipped while their
+  rules are hidden (the nightly 57014 timeout); `audit.py` price-flag float boundary (INDIAVIX 15 Dec).
+- **Data (live, 21 Dec):** CHOICEIN 15 Jan 2024 and 18 Mar 2025 replaced with NSE bhavcopy prices adjusted for the two 1:1
+  bonuses (`candle_overrides`, source `nse`); its signals rebuilt and re-checked (data-suspect holds 27 → 0).
+- **Checks:** DB harness 709/709, Python 130, scripts 4, typecheck, ESLint, unit 318/318, build. Migration 81 not applied live.
+
+### Fixed — Live post-split `CHOICEIN` signal rebuild & agent handoff log (19–21 Dec 2026)
+- **Live DB (`CHOICEIN`, `trading_signals`, `private.market_monthly_history`):** Following `CHOICEIN`'s `2026-12-18` `2:1` split/bonus, all `36` stored live signals (`6` `ma200_trend` + `30` `supertrend_breakout`) still carried `2.0000×` pre-split prices (the only top-500 stock out of sync with `market_candles`). Ran `private.refresh_market_analytics(1300, array['CHOICEIN'])`, rebuilt all 4 live rules (`0` signal-vs-candle mismatches), loaded `14` rescaled (`0.5×`) Accord monthly rows, and re-verified (`9 ok`, `27 data_suspect` — catching two unadjusted `2×` Yahoo bars on `2024-01-15` and `2025-03-18`).
+- **Handoff doc (`docs/HANDOFF_2026-12-21.md`):** Recorded current live DB/CI state (including `Market EOD` `50470650838` and `Company financials` `50599290512`), full changes log (`d5c0827..616c1b6` + live `CHOICEIN` fix), why each change was made, exact TradingView comparison findings, and prioritized next steps.
+
 ### Fixed — Double-check audit: demerger seam guard, new top-500 monthly warm-up, unchecked signal verification & IST date formatting (19 Dec 2026)
 - **Demerger seam guard (`pipelines/eod/load_monthly_history.py`, `pipelines/eod/test_load_monthly_history.py`):**
   - `prepare_symbol_monthly_rows` now rejects pre-candle Accord history for late-starting live series (`live_min_ym > "2023-06"`) when the month-to-month move across the seam is `<= -30%` or `>= +50%`, preventing pre-demerger price histories (`TMPV` `−39.7%` at `2025-09 → 2025-10`, `VEDL` `−58.5%` at `2026-03 → 2026-04`) from corrupting Wilder Monthly RSI(14) while preserving clean late starts (`ABREL`, `CYIENT`, `DOMS`, `SOBHA`, `TRIDENT`) and `2023-06` rallies (`MAZDOCK`, `FORCEMOT`).

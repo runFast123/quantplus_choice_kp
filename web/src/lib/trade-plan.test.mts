@@ -302,6 +302,18 @@ describe("deduplicateChartSignals", () => {
     assert.equal(res[0].label, "A + B");
   });
 
+  test("two exits of one rule that name different entries stay two markers; unnamed ones still merge", () => {
+    const raw = [
+      { ts: "2026-03-09T18:30:00Z", kind: "exit" as const, label: "Trend Strength", strategy: "ma200_trend", price: 46, entryDay: "2026-02-02" },
+      { ts: "2026-03-09T18:30:01Z", kind: "exit" as const, label: "Trend Strength", strategy: "ma200_trend", price: 46, entryDay: "2026-03-02" },
+      { ts: "2026-03-09T18:30:02Z", kind: "exit" as const, label: "Trend Strength", strategy: "ma200_trend", price: 46, entryDay: "2026-03-02" },
+    ];
+    const res = deduplicateChartSignals(raw, "all");
+    assert.deepEqual(res.map((m) => m.entryDay), ["2026-02-02", "2026-03-02"]);
+    const plain = deduplicateChartSignals(raw.map((m) => ({ ...m, entryDay: null })), "all");
+    assert.equal(plain.length, 1);
+  });
+
   test("allows alternating buy and exit signals even within close proximity", () => {
     const raw = [
       { ts: "2026-03-01T09:15:00Z", kind: "buy" as const, label: "MA", price: 150 },

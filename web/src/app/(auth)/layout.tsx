@@ -1,4 +1,5 @@
 import { Logo } from "@/components/brand/logo";
+import { ruleOf } from "@/lib/rules";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -19,8 +20,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             <br />A signal is the moment one of them gets answered.
           </blockquote>
           <figcaption className="mt-6 text-[13px] text-muted-foreground">
-            QuantsPulse watches every NSE stock on seven rules you can read — five that follow a trend turning up, two that look for a
-            sharp dip — and shows you when they turn bullish or bearish.
+            QuantsPulse watches every NSE stock on four published rules, each following a trend, and shows you when they turn bullish or bearish.
           </figcaption>
         </figure>
 
@@ -41,7 +41,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           <line x1="250" x2="250" y1="20" y2="140" className="stroke-coral" strokeWidth="1" strokeDasharray="3 3" />
           <circle cx="250" cy="58" r="5" className="fill-coral" />
           <text x="258" y="18" className="fill-muted-foreground font-mono" fontSize="10">
-            VANGUARD · BULLISH
+            {ruleOf("sma_trend")?.name.toUpperCase()} · BULLISH
           </text>
         </svg>
       </aside>

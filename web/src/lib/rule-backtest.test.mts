@@ -1,7 +1,7 @@
 // Unit tests for the Backtest Lab's "Follow a rule" arithmetic: npm run test:unit
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { ruleBacktest } from "./rule-backtest";
+import { mostOpenTogether, ruleBacktest } from "./rule-backtest";
 import type { TradeLogRow } from "./trade-log";
 import type { Candle } from "./types";
 
@@ -116,5 +116,57 @@ describe("ruleBacktest", () => {
     const r = ruleBacktest([noEntry, A], bars(closes), { amount: 100000, costPct: 0 })!;
     assert.equal(r.trades.length, 1);
     near(r.summary.finalValue, 110000);
+  });
+
+  test("trades that overlap (Trend Strength): the amount splits into equal parts, one per trade open together", () => {
+    // d1..d7 closes. C: d1 -> d4 (100 -> 110, +10 %). D: d3 -> d6 (105 -> 99.75, -5 %). They overlap on d3 and d4.
+    const cl = [99, 100, 105, 110, 108, 105, 100, 100];
+    const C = row({ id: 1, entryDay: dayOf(1), entryPrice: 100, exitDay: dayOf(4), exitPrice: 110, resultPct: 10 });
+    const D = row({ id: 2, entryDay: dayOf(3), entryPrice: 105, exitDay: dayOf(6), exitPrice: 99.75, resultPct: -5 });
+    const r = ruleBacktest([D, C], bars(cl), { amount: 100000, costPct: 0.5 })!;
+    assert.equal(r.summary.slices, 2);
+    assert.equal(r.trades.length, 2, "the second trade is not skipped");
+    assert.deepEqual(r.trades.map((t) => t.id), [1, 2]);
+    const c = 1.1 * 0.995 - 1;
+    const d = 0.95 * 0.995 - 1;
+    near(r.curve[0].value, 100000); // d1: C open at 100
+    near(r.curve[1].value, 100000 + 50000 * (105 / 100 - 1)); // d2: C only... d2 close is 105
+    // d3 close 110: C at +10 %, D at 110/105 - 1 (D entered on d3, valued at that day's close)
+    near(r.curve[2].value, 100000 + 50000 * (110 / 100 - 1) + 50000 * (110 / 105 - 1));
+    near(r.curve[3].value, 100000 + 50000 * c + 50000 * (108 / 105 - 1)); // d4... C closes
+    near(r.summary.finalValue, 100000 + 50000 * c + 50000 * d);
+    near(r.trades[0].valueAfter, r.curve[3].value);
+    assert.equal(r.summary.closed, 2);
+    assert.equal(r.summary.open, 0);
+    assert.equal(r.summary.won, 1);
+    near(r.summary.avgPct!, ((c + d) / 2) * 100);
+  });
+
+  test("overlapping trades can still be open together at the end", () => {
+    const cl = [100, 100, 110, 120, 130];
+    const E = row({ id: 1, entryDay: dayOf(0), entryPrice: 100, open: true });
+    const F = row({ id: 2, entryDay: dayOf(2), entryPrice: 110, open: true });
+    const r = ruleBacktest([F, E], bars(cl), { amount: 90000, costPct: 0.5 })!;
+    assert.equal(r.summary.slices, 2);
+    assert.equal(r.summary.open, 2);
+    near(r.summary.finalValue, 90000 + 45000 * (130 / 100 - 1) + 45000 * (130 / 110 - 1));
+    near(r.summary.investedPct, 100);
+    assert.ok(r.trades.every((t) => t.open && t.exitDay === null));
+  });
+
+  test("a trade that enters the day another leaves is not counted as overlap", () => {
+    assert.equal(mostOpenTogether([{ entryIdx: 1, exitIdx: 3 }, { entryIdx: 3, exitIdx: 5 }]), 1);
+    assert.equal(mostOpenTogether([{ entryIdx: 1, exitIdx: 4 }, { entryIdx: 3, exitIdx: 5 }, { entryIdx: 3, exitIdx: null }]), 3);
+    const cl = [99, 100, 105, 110, 108, 105, 100, 100];
+    const r = ruleBacktest([A, B], bars(cl), { amount: 100000, costPct: 0.5 })!;
+    assert.equal(r.summary.slices, 1, "no overlap: all the money goes into each trade in turn");
+  });
+
+  test("a rule that never overlaps still skips a trade that starts inside the previous one", () => {
+    const G = row({ id: 1, strategy: "sma_trend", entryDay: dayOf(1), entryPrice: 100, exitDay: dayOf(4), exitPrice: 110, resultPct: 10 });
+    const H = row({ id: 2, strategy: "sma_trend", entryDay: dayOf(3), entryPrice: 105, exitDay: dayOf(6), exitPrice: 99.75, resultPct: -5 });
+    const r = ruleBacktest([G, H], bars([99, 100, 105, 110, 108, 105, 100, 100]), { amount: 100000, costPct: 0 })!;
+    assert.equal(r.trades.length, 1);
+    assert.equal(r.summary.slices, 1);
   });
 });
