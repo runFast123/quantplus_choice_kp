@@ -81,6 +81,15 @@ test.describe("stock page", () => {
 });
 
 test.describe("news", () => {
+  test("a stock page lists that stock's own headlines, newest first (ADR-093)", async ({ proPage }) => {
+    await proPage.goto("/app/markets/RELIANCE#research");
+    const items = proPage.locator("#research ol > li");
+    await expect(items.first()).toBeVisible();
+    const times = await proPage.locator("#research ol > li time").evaluateAll((ts) => ts.map((t) => Date.parse((t as HTMLTimeElement).dateTime)));
+    expect(times.length).toBeGreaterThan(5);
+    expect(times).toEqual([...times].sort((a, b) => b - a));
+  });
+
   test("whole-market feed with tone filter", async ({ proPage }) => {
     await proPage.goto("/app/news?scope=all");
     await expect(proPage.locator("main ol > li").first()).toBeVisible();

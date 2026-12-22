@@ -354,6 +354,14 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-093 · A stock's headlines are read from the stock's links, not by walking the feed
+**Date** 2026-12-22 · **Status** accepted
+- **Context:** `getNews` walked the feed newest-first until enough headlines matched. 2,592 of 3,296 stocks have fewer than 12
+  headlines, so their pages read all 54,000 articles: 3.2 s and 158,284 pages for RECLTD.
+- **Decision:** up to 10 stocks are read from `news_article_symbols` (same rows; 8 ms and 25 pages for RECLTD). More stocks, or
+  repeats that use up the read, still use the feed.
+- **Consequences:** no database change. Any read can still stall for 1–2 s now and then on the small database server.
+
 ### ADR-092 · Value scores are stored; the chart shows only the signal; the database stays on Supabase
 **Date** 2026-12-22 · **Status** accepted (changes ADR-078's once-per-read value check, ADR-084's card placement)
 - **Context:** every page read the value check of all companies to show a price, flushing the small server's memory, so other

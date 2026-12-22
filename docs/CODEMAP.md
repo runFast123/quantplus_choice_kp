@@ -204,6 +204,7 @@ pipeline: `market-analytics` (12:25 UTC), `eod-notifier` (12:30 UTC), `research-
 | `csv-parser.test.mts` | unit tests (`npm run test:unit`) |
 | `backtest-engine.ts` | `simulateSip(candles, monthlyAmount)`, `computeSma(values, period)`, types `SipResult`, `SipMonthEntry` | The Backtest Lab's monthly SIP and the chart replay's SMA. The old strategy simulators (MA cross, RSI reversal, breakout, KK) were removed (ADR-085) |
 | `rule-backtest.ts` | `ruleBacktest(rows, candles, {amount, costPct})` → `{curve, trades, summary}`, types `RuleBacktest`, `RuleBacktestPoint`, `RuleBacktestTrade`, `RuleBacktestSummary` | The Backtest Lab's "Follow a rule" (ADR-085): compounds a rule's recorded trades on one stock (Trade logs rows) after a round-trip cost, against buying and holding over the same days. Arithmetic on results only; no rule logic. Tests: `rule-backtest.test.mts` |
+| `news-links.ts` | `STOCK_FIRST_MAX`, `linksToRead`, `uniqueNewest`: how many news links to read for a few stocks, and dropping repeats (`news-data.ts`, ADR-093) |
 | `chart-marker-groups.ts` | Pure grouping of chart signal markers: one per day per side with a count, shared labels for dense runs by bar spacing (`price-chart.tsx`) |
 | `backtest-engine.test.mts` | unit tests (`npm run test:unit`) |
 | `portfolio-health.ts` | `calculatePortfolioHealth(positions)`, types `PortfolioHealthReport`, `HealthPosition`, `PortfolioDiagnosticFocus`, `RiskFlag`, `HealthVerdict`, `SectorAllocation` |

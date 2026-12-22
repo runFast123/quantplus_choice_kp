@@ -5,6 +5,11 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Fixed — slow stock pages: headlines are read from the stock (ADR-093, 22 Dec 2026)
+- A stock with fewer than 12 headlines (2,592 of 3,296) made its page read the whole news feed: 3.2 s for RECLTD in the
+  database, now 8 ms. Same headlines on 7 stocks and filters compared through the live API. Overview gains too.
+- `getNews` (`web/src/server/news-data.ts`), `web/src/lib/news-links.ts` + tests, `e2e/research.spec.ts`. No migration.
+
 ### Changed — less on every page, and lighter reads (ADR-092, 22 Dec 2026)
 - **Chart:** a hovered signal shows two words ("▲ Bullish", "▼ Bearish ×7"). After a click everything else sits in one closed
   bar, "Trade details"; the "what happens next" simulation runs only once it is opened.

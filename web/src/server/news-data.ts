@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { linksToRead, STOCK_FIRST_MAX, uniqueNewest } from "@/lib/news-links";
 
 export type NewsItem = {
   id: number;
@@ -52,6 +53,29 @@ function toItem(r: Row): NewsItem {
   };
 }
 
+type NewsFilter = { tone?: string; kind?: "news" | "filing"; before?: string };
+
+/**
+ * Headlines of a few stocks, read from their own links (ADR-093). Walking the feed newest-first until enough match reads
+ * every article when a stock has fewer headlines than the limit, as most do: 3.2 s for RECLTD against 8 ms this way.
+ * Null = could not fill the list this way; read the feed.
+ */
+async function newsOfStocks(db: SupabaseClient, symbols: string[], limit: number, f: NewsFilter): Promise<Row[] | null> {
+  const read = linksToRead(limit, symbols.length);
+  let q = db
+    .from("news_article_symbols")
+    .select(`news_articles!inner(${SELECT})`)
+    .in("symbol", symbols)
+    .order("news_articles(published_at)", { ascending: false })
+    .limit(read);
+  if (f.tone) q = q.eq("news_articles.tone_label", f.tone);
+  if (f.kind) q = q.eq("news_articles.is_filing", f.kind === "filing");
+  if (f.before) q = q.lt("news_articles.published_at", f.before);
+  const { data, error } = await q;
+  if (error) return null;
+  return uniqueNewest((data as unknown as { news_articles: Row }[]).map((r) => r.news_articles), limit, read);
+}
+
 /**
  * Headlines, newest first. `symbols` restricts to articles linked to those
  * stocks (empty array → none); omit for the whole market feed.
@@ -62,6 +86,10 @@ export async function getNews(
 ): Promise<NewsItem[]> {
   const limit = opts.limit ?? 40;
   if (opts.symbols && !opts.symbols.length) return [];
+  if (opts.symbols && opts.symbols.length <= STOCK_FIRST_MAX) {
+    const rows = await newsOfStocks(db, opts.symbols, limit, opts);
+    if (rows) return rows.map(toItem);
+  }
 
   // Filter through an aliased inner embed so ordering + limit apply to the
   // newest matching headlines (a separate id lookup hit max-rows and returned
