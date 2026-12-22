@@ -1,7 +1,7 @@
 // Unit tests for Wealth Creation's reports: npm run test:unit
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { wealthData } from "../../e2e/helpers/wealth-data";
+import { wealthData } from "./wealth-fixture";
 import { MAX_WEALTH_STOCKS, WEALTH_FILES, levelsDrawdown, parseLevels, ratioText, runWealth, toCsv, tradesCsv, wealthCsv, type WealthInputs } from "./wealth-report";
 
 const { index, packs } = wealthData();

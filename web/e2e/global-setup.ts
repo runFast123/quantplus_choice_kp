@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createUser, signInClaims } from "./helpers/admin";
 import { AUTH_DIR } from "./helpers/env";
-import { writeWealthData } from "./helpers/wealth-data";
+import { writeWealthData } from "../src/lib/wealth-fixture";
 
 /**
  * Creates two disposable users (Basic trial, Pro) with consents already

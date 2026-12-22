@@ -383,7 +383,7 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
 - **Hidden until switched on** (`public.page_settings`, same rules as `rule_settings`): platform admins preview it first.
 - **Prices end where the owner's delivery ends** and the page says so. Mixing in our own closes was rejected: they are adjusted, and the
   ledger needs the prices actually paid.
-- **Tests use two made-up companies** (`e2e/helpers/wealth-data.ts`, `WEALTH_DATA_DIR`, ignored on Vercel), never the owner's data.
+- **Tests use two made-up companies** (`web/src/lib/wealth-fixture.ts`, `WEALTH_DATA_DIR`, ignored on Vercel), never the owner's data.
 
 ### ADR-095 · Wealth Creation: the owner's portfolio simulator, matched to their developer kit
 **Date** 2026-12-22 · **Status** engine built, no page yet

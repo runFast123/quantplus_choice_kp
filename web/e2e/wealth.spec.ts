@@ -3,7 +3,7 @@ import { expect, expectNoHorizontalOverflow, test } from "./helpers/fixtures";
 import { seriousViolations } from "./helpers/axe";
 
 /**
- * Wealth Creation (ADR-096) on two made-up companies (helpers/wealth-data.ts), so every figure is known by hand:
+ * Wealth Creation (ADR-096) on two made-up companies (src/lib/wealth-fixture.ts), so every figure is known by hand:
  * ₹10,000 a month from 2016 at no reserve income ends at ₹21,03,200 on ₹12,00,000 paid in (lib/wealth-report.test.mts).
  */
 const PLAN = { symbols: ["QPALPHA", "QPBETA"], start: "2016-01-01", end: "2025-12-31", monthlySip: 10_000, sipDay: 1, reserveYield: 0, reservePrice: 1000, creditEveryDays: 7, feeBps: 0, reinvestDividends: true };

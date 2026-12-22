@@ -1,8 +1,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
-import type { WealthIndex, WealthPack } from "../../src/lib/wealth-report";
-import { signalCycles } from "../../src/lib/wealth-sim";
+import type { WealthIndex, WealthPack } from "./wealth-report";
+import { signalCycles } from "./wealth-sim";
 
 /**
  * Two made-up companies in the format Wealth Creation's server reads, so its tests need no private data. Prices are flat
