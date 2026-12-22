@@ -11,9 +11,10 @@ building something; it may already exist (then check `docs/CODEMAP.md`).
   ("Bearish ×7"); arrows too close for their labels share one ("Bullish ×12") that splits as you zoom in; clicking a grouped
   arrow steps through its trades, each still opening with its own entry and exit (`lib/chart-marker-groups.ts`, 10 tests).
 - **Jitter:** hovering near a signal inserted the signal chip and its explanation above the chart, pushing the plot down
-  ~22–36 px and back on every hover (owner's recording, ICICIBANK). They now float as a legend over the top-left of the
-  chart (`signal-hud`), so the plot never moves; e2e `chart-trade-view.spec.ts` sweeps the pointer and fails on any move.
-- **Checks:** typecheck, ESLint, unit 328/328, chart e2e specs 15/15; the jitter test fails on the old code (22 px).
+  22 px (measured on the old code) and back on every hover (owner's recording, ICICIBANK). They now float as a legend over the top-left of the
+  chart (`signal-hud`), or sit under it on a phone, so the plot never moves; e2e `chart-trade-view.spec.ts` sweeps the
+  pointer at 1440 and 375 px and fails on any move.
+- **Checks:** typecheck, ESLint, unit 328/328, chart e2e specs 16/16; the jitter test fails on the old code (22 px).
 
 ### Changed — Trend Strength signals stand alone; review fixes; CHOICEIN repaired from NSE (ADR-089, ADR-090, 21 Dec 2026)
 - **No more "one trade at a time" (migration 81):** every fresh Trend Strength signal is followed on its own, with its own

@@ -1244,10 +1244,11 @@ export function PriceChart({
 
 
       {/* Interactive Chart Canvas, with the trade view and new-signal rings drawn over it */}
-      <div className="relative">
-        {/* The hovered or selected signal, floated over the top of the chart so hovering never moves the plot */}
+      <div className="relative flex flex-col">
+        {/* The hovered or selected signal: over the top of the chart, or under it on a phone, where it would hide the
+            candles. Never above it: a line that comes and goes there makes the plot jump on every hover. */}
         {activeSignal ? (
-          <div data-testid="signal-hud" className="pointer-events-none absolute left-2 right-16 top-2 z-10 flex flex-col items-start gap-1">
+          <div data-testid="signal-hud" className="order-last mt-2 flex flex-col items-start gap-1 sm:pointer-events-none sm:absolute sm:left-2 sm:right-16 sm:top-2 sm:z-10 sm:order-none sm:mt-0">
             {activeSignal ? (() => {
               const isGainTone = pointsUp(activeSignal);
               const badgeTitle = isGainTone ? `▲ ${BULLISH}` : `▼ ${BEARISH}`;
@@ -1255,10 +1256,10 @@ export function PriceChart({
               return (
                 <div
                   className={clsx(
-                    "num pointer-events-auto inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-md border bg-card/95 px-2.5 py-0.5 text-[11px] font-medium shadow-xs",
+                    "num pointer-events-auto inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-md border bg-card px-2.5 py-0.5 text-[11px] font-medium shadow-xs",
                     isGainTone
-                      ? "border-gain/40 bg-gain/10 text-gain"
-                      : "border-loss/40 bg-loss/10 text-loss",
+                      ? "border-gain/40 text-gain"
+                      : "border-loss/40 text-loss",
                   )}
                 >
                   <span className="font-bold">{badgeTitle}</span>
@@ -1291,7 +1292,7 @@ export function PriceChart({
           {activeSignal && sameDaySignals.length > 1 ? (() => {
             const opened = sameDaySignals.filter((m) => m.entryDay);
             return (
-              <p data-testid="signal-group" className="max-w-full rounded border border-border/60 bg-card/95 px-2 py-1 text-[12px] leading-5 text-muted-foreground shadow-xs line-clamp-2">
+              <p data-testid="signal-group" className="max-w-full rounded border border-border/60 bg-card px-2 py-1 text-[12px] leading-5 text-muted-foreground shadow-xs">
                 <span className="num font-semibold text-foreground">
                   {sameDaySignals.length} {pointsUp(activeSignal) ? "bullish" : "bearish"} signals
                 </span>{" "}
@@ -1309,62 +1310,64 @@ export function PriceChart({
 
           {/* What the hovered or selected signal means, in plain words */}
           {activeSignal && explainMarker(activeSignal) ? (
-            <p data-testid="signal-explainer" className="max-w-full rounded border border-border/60 bg-card/95 px-2 py-1 text-[12px] leading-5 text-muted-foreground shadow-xs line-clamp-2">
+            <p data-testid="signal-explainer" className="max-w-full rounded border border-border/60 bg-card px-2 py-1 text-[12px] leading-5 text-muted-foreground shadow-xs">
               {explainMarker(activeSignal)}
               {!selectedSignal ? <span className="ml-1">Click its arrow to see how the trade played out.</span> : null}
             </p>
           ) : null}
           </div>
         ) : null}
-        <div
-          ref={el}
-          data-testid="price-chart"
-          data-panes={1 + panesBelow}
-          className={clsx(
-            "w-full rounded border border-border/40 bg-background/50",
-            panesBelow === 0 && "h-[420px] md:h-[480px] lg:h-[520px]",
-            panesBelow === 1 && "h-[540px] md:h-[600px] lg:h-[640px]",
-            panesBelow === 2 && "h-[660px] md:h-[720px] lg:h-[760px]",
-            drawing && "cursor-crosshair",
-          )}
-          role="img"
-          aria-label={`${symbol} daily price chart, ${range}${showMacd ? ", with MACD" : ""}${showRsi ? ", with RSI" : ""}${levels.length ? `, your lines at ${levels.map((l) => `₹${fmtPrice(l)}`).join(", ")}` : ""}`}
-        />
-        {overlay ? (
-          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-            {trade
-              ? overlay.zones.map((z) => (
-                  <div
-                    key={`${markerKey(trade.entry)}-${z.kind}`}
-                    data-testid={`trade-zone-${z.kind}`}
-                    className={clsx(
-                      "animate-fade-quick absolute border-y",
-                      z.kind === "reward" ? "bg-gain-soft border-gain/40" : "bg-loss-soft border-loss/40",
-                    )}
-                    style={{ left: z.left, top: z.top, width: z.width, height: z.height }}
-                  />
-                ))
-              : null}
-            {trade && overlay.label && trade.risk ? (
-              <span
-                key={`${markerKey(trade.entry)}-label`}
-                className="animate-fade-quick num absolute rounded bg-card/95 px-1.5 py-0.5 text-[11px] font-medium text-foreground shadow-xs ring-1 ring-border"
-                style={{ left: overlay.label.left, top: overlay.label.top }}
-              >
-                {trade.direction === "long" ? `▲ ${BULLISH}` : `▼ ${BEARISH}`} · stop {((trade.risk / trade.entryPrice) * 100).toFixed(1)}% away
-                {trade.exit ? null : " · open"}
-              </span>
-            ) : null}
-            {overlay.rings.map((r) => (
-              <span
-                key={r.key}
-                data-testid="new-signal-ring"
-                className={clsx("signal-ring", r.up ? "text-gain" : "text-loss")}
-                style={{ left: r.left, top: r.top }}
-              />
-            ))}
-          </div>
-        ) : null}
+        <div className="relative">
+          <div
+            ref={el}
+            data-testid="price-chart"
+            data-panes={1 + panesBelow}
+            className={clsx(
+              "w-full rounded border border-border/40 bg-background/50",
+              panesBelow === 0 && "h-[420px] md:h-[480px] lg:h-[520px]",
+              panesBelow === 1 && "h-[540px] md:h-[600px] lg:h-[640px]",
+              panesBelow === 2 && "h-[660px] md:h-[720px] lg:h-[760px]",
+              drawing && "cursor-crosshair",
+            )}
+            role="img"
+            aria-label={`${symbol} daily price chart, ${range}${showMacd ? ", with MACD" : ""}${showRsi ? ", with RSI" : ""}${levels.length ? `, your lines at ${levels.map((l) => `₹${fmtPrice(l)}`).join(", ")}` : ""}`}
+          />
+          {overlay ? (
+            <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+              {trade
+                ? overlay.zones.map((z) => (
+                    <div
+                      key={`${markerKey(trade.entry)}-${z.kind}`}
+                      data-testid={`trade-zone-${z.kind}`}
+                      className={clsx(
+                        "animate-fade-quick absolute border-y",
+                        z.kind === "reward" ? "bg-gain-soft border-gain/40" : "bg-loss-soft border-loss/40",
+                      )}
+                      style={{ left: z.left, top: z.top, width: z.width, height: z.height }}
+                    />
+                  ))
+                : null}
+              {trade && overlay.label && trade.risk ? (
+                <span
+                  key={`${markerKey(trade.entry)}-label`}
+                  className="animate-fade-quick num absolute rounded bg-card/95 px-1.5 py-0.5 text-[11px] font-medium text-foreground shadow-xs ring-1 ring-border"
+                  style={{ left: overlay.label.left, top: overlay.label.top }}
+                >
+                  {trade.direction === "long" ? `▲ ${BULLISH}` : `▼ ${BEARISH}`} · stop {((trade.risk / trade.entryPrice) * 100).toFixed(1)}% away
+                  {trade.exit ? null : " · open"}
+                </span>
+              ) : null}
+              {overlay.rings.map((r) => (
+                <span
+                  key={r.key}
+                  data-testid="new-signal-ring"
+                  className={clsx("signal-ring", r.up ? "text-gain" : "text-loss")}
+                  style={{ left: r.left, top: r.top }}
+                />
+              ))}
+            </div>
+          ) : null}
+        </div>
       </div>
       {trade ? (
         <p className="sr-only" aria-live="polite">
