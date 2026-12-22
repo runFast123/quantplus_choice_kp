@@ -15,6 +15,8 @@ building something; it may already exist (then check `docs/CODEMAP.md`).
 - **Going live, together and between price runs:** push and deploy, `npm run migrate`, `rebuild-rules.mjs --rules
   ma200_trend,supertrend_breakout,sma_trend`, then `verify_signals.py --gate --recheck --all --write`, and `npm run trade-field`
   for the landing page's snapshot.
+- **Checks:** DB harness, checker tests 161, unit 353, typecheck, ESLint, build; e2e 190 passed and 2 failed on the old record's
+  figures, which pass now that the spec has the new ones.
 
 ### Added — the Wealth Creation calculation (ADR-095, 22 Dec 2026; no page yet)
 - `web/src/lib/wealth-sim.ts` + tests: monthly investing, the reserve, dividends, splits, XIRR, drawdown and signal cycles. Equal to the

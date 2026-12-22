@@ -23,8 +23,8 @@ test.describe("signals @mobile", () => {
     const sma = proPage.getByRole("article", { name: "Structural Momentum" });
     await expect(sma).toContainText("long-term turn up");
     await sma.getByText("Tested record", { exact: true }).click();
-    await expect(sma).toContainText("Entry-only rule tested on NSE prices (Jan 2007");
-    await expect(sma).toContainText("+27.1% average");
+    await expect(sma).toContainText("Entry-only rule tested on NSE prices (May 2008");
+    await expect(sma).toContainText("+24.4% average");
     for (const rule of LIVE_RULES) await expect(proPage.getByRole("article", { name: rule })).toBeVisible();
     // A hidden rule has no card, and its name is nowhere on the page
     for (const rule of HIDDEN_RULES) await expect(proPage.getByRole("article", { name: rule })).toHaveCount(0);
