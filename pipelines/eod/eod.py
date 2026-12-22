@@ -453,7 +453,20 @@ class Rest:
     def upsert(self, table: str, rows: list[dict], on_conflict: str, ignore: bool = False, batch: int = BATCH) -> None:
         how = "ignore-duplicates" if ignore else "merge-duplicates"
         for part in chunks(rows, batch):
+            self._upsert_part(table, part, on_conflict, how)
+
+    def _upsert_part(self, table: str, part: list[dict], on_conflict: str, how: str) -> None:
+        """One batch. One that still hits the 8 s statement limit after the retries (57014; nothing of it was kept) goes in
+        two halves, like run_split: on 22 Dec 2026 a busy database stopped the whole run at one batch of prices."""
+        try:
             self.call("POST", f"{table}?on_conflict={on_conflict}", part, prefer=f"resolution={how},return=minimal")
+        except RuntimeError as e:
+            if "57014" not in str(e) or len(part) <= 1:
+                raise
+            print(f"eod: a {table} batch of {len(part)} hit the statement limit; sending it in two halves")
+            half = len(part) // 2
+            self._upsert_part(table, part[:half], on_conflict, how)
+            self._upsert_part(table, part[half:], on_conflict, how)
 
     def prune_before(self, symbol: str, day: date) -> None:
         """Remove rows older than HISTORY_FROM (idempotent; cheap when nothing matches)."""

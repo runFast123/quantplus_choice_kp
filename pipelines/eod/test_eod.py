@@ -387,6 +387,35 @@ class SignalGate(unittest.TestCase):
         self.assertIn("return 1 if (not gate_ok or", src)
 
 
+class UpsertSplits(unittest.TestCase):
+    """Saving prices on a busy database (22 Dec 2026): a batch over the statement limit is halved, not fatal."""
+
+    def saved(self, limit, error="POST market_candles -> 500: {\"code\":\"57014\"}"):
+        db, sent = eod.Rest("http://x", "k"), []
+
+        def call(method, path, body=None, prefer=None, retries=2):
+            if len(body) > limit:
+                raise RuntimeError(error)
+            sent.append([r["n"] for r in body])
+        db.call = call
+        return db, sent
+
+    def test_every_row_arrives_once_and_in_order(self):
+        db, sent = self.saved(limit=100)
+        with redirect_stdout(io.StringIO()):
+            db.upsert("market_candles", [{"n": i} for i in range(700)], "symbol", batch=500)
+        self.assertEqual([n for part in sent for n in part], list(range(700)))
+        self.assertTrue(all(len(p) <= 100 for p in sent))
+
+    def test_another_error_or_a_single_row_still_stops_the_run(self):
+        db, _ = self.saved(limit=100, error="POST market_candles -> 400: bad row")
+        with self.assertRaisesRegex(RuntimeError, "bad row"):
+            db.upsert("market_candles", [{"n": i} for i in range(200)], "symbol")
+        db, _ = self.saved(limit=0)
+        with redirect_stdout(io.StringIO()), self.assertRaisesRegex(RuntimeError, "57014"):
+            db.upsert("market_candles", [{"n": 1}, {"n": 2}], "symbol")
+
+
 class SplitRefresh(unittest.TestCase):
     """A split or bonus rescales a stock's history (ADR-088): monthly history, the live rules and their verdicts follow."""
 

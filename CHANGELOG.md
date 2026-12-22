@@ -17,9 +17,11 @@ building something; it may already exist (then check `docs/CODEMAP.md`).
   (0 of 3,659 differ). An index ends the 3.6 s search for the first graded trade that timed out a holding's page.
 - **Fixed:** Trend Strength cards no longer show a review date (it has none since ADR-086); the extension version on
   Integrations (1.2.4); the AI key form's Claude models (Sonnet 5.6 recommended).
+- **Evening run:** a batch of prices that hits the database's 8 s limit is sent in halves (`Rest.upsert`); on 22 Dec one such
+  batch stopped a run after the prices and before the figures members see.
 - **Decided:** the database stays on Supabase (owner, 22 Dec).
 - **Checks:** DB harness 730, typecheck, ESLint, unit 328, build; e2e 188 passed, 3 failed while the live price run was going and
-  passed on their own (`setups`, `tradebook-import`, `writes`). Migration 83 is not applied live yet.
+  passed on their own (`setups`, `tradebook-import`, `writes`). Live since 22 Dec, migration 83 included.
 
 ### Fixed — the evening run no longer ends red after a split, and the monthly history keeps up by itself (ADR-091, 22 Dec 2026)
 - **What happened:** since 21 Dec both evening runs failed. CHOICEIN's bonus (18 Dec) made `eod.py` reload its monthly
