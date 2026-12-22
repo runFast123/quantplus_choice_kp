@@ -5,6 +5,21 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Changed — three rules follow the owner's revised text (ADR-094, 22 Dec 2026; not live yet)
+- **Trend Strength, Trend Acceleration:** "the 200-day average is flat or rising" is the least-squares slope of its latest 20 values
+  (was: two end points). **Structural Momentum:** the 14-month average of the monthly RSI crosses 50 (was: the RSI itself), so it
+  signals about a quarter as often. Momentum Revival is unchanged.
+- Migration 84, `pipelines/eod/verify_signals.py`, tests 42, 45, 49, `test_verify_signals.py`; `records_independent.py` now prints all three
+  records (`--checker` for an older version of the rules), `head_start_independent.py` also covers Trend Acceleration, whose
+  "Am I too late?" numbers were still those of the rule before ADR-086. Records and texts updated.
+- **Going live, together and between price runs:** push and deploy, `npm run migrate`, `rebuild-rules.mjs --rules
+  ma200_trend,supertrend_breakout,sma_trend`, then `verify_signals.py --gate --recheck --all --write`, and `npm run trade-field`
+  for the landing page's snapshot.
+
+### Added — the Wealth Creation calculation (ADR-095, 22 Dec 2026; no page yet)
+- `web/src/lib/wealth-sim.ts` + tests: monthly investing, the reserve, dividends, splits, XIRR, drawdown and signal cycles. Equal to the
+  owner's reference code on 71 of 72 portfolios (the last differs by one share, a rounding slip there) and on 2,001 signal cycles.
+
 ### Fixed — slow stock pages: headlines are read from the stock (ADR-093, 22 Dec 2026)
 - A stock with fewer than 12 headlines (2,592 of 3,296) made its page read the whole news feed: 3.2 s for RECLTD in the
   database, now 8 ms. Same headlines on 7 stocks and filters compared through the live API. Overview gains too.

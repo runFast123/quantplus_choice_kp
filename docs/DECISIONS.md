@@ -354,6 +354,32 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-094 · The owner's revised rule text: a least-squares slope, and a smoothed monthly RSI
+**Date** 2026-12-22 · **Status** accepted, not live until the owner says so · **Supersedes** the matching parts of ADR-086
+- **Context:** the owner sent a revised signal document and asked for it "word by word".
+- **Decision (migration 84):** "the 200-day average is flat or rising" is the sign of the ordinary least-squares slope of its latest 20
+  values, the signal day included, >= 0 (was: today against 20 sessions back). Trend Strength and Trend Acceleration share it; for
+  Trend Acceleration flat now counts. Structural Momentum = the 14-month average of the monthly RSI(14) crossing above 50
+  (previous month <= 50, this month > 50; 29 finished months needed). Momentum Revival, exits and safety levels are unchanged.
+- **Kept:** every Trend Strength signal is its own trade (ADR-089). The document still says "avoid duplicate short-term signals while
+  active", as the first one did; the owner decided otherwise in December and has not withdrawn it.
+- **Rounding:** a slope within a billionth of the average counts as flat, in the SQL and in the checker alike.
+- **Checked:** SQL = checker on the fixtures (tests 42, 45, 49); a third, plain-Python calculation gives the same signals on the live
+  candles of all 481 of the 500 largest that have enough history.
+- **What it does (20 years, 300 largest of each year, after costs):** Trend Strength 12,878 signals (was 12,731), 3.0 in 100 closed trades
+  positive (same), -7.92 % average (was -7.99). Trend Acceleration 18,150 trades (was 18,217 on the same footing), +1.65 % (same).
+  Structural Momentum 648 signals (was 2,840), one year later 61 in 100 higher (was 63), +24.4 % on average (was +27.0).
+  Rarer, better after one to six months, not after a year.
+
+### ADR-095 · Wealth Creation: the owner's portfolio simulator, matched to their developer kit
+**Date** 2026-12-22 · **Status** engine built, no page yet
+- **Context:** a separate document specifies a monthly-investment simulator that takes its buy signals from the owner's own feed. It
+  excludes the signal formula on purpose, so the app never asks for it or guesses it.
+- **Decision:** a pure function (`web/src/lib/wealth-sim.ts`), no database. The kit is confidential: it is git-ignored and nothing of it
+  is in the repository.
+- **Checked against the kit's own code:** 71 of 72 portfolios equal to the paisa, over 304,770 days. In the 72nd, 71,192 / 161.80 is exactly
+  440 shares; the kit buys 439 because of binary rounding. Ours keeps 440 (final value differs by Rs 32.40).
+
 ### ADR-093 · A stock's headlines are read from the stock's links, not by walking the feed
 **Date** 2026-12-22 · **Status** accepted
 - **Context:** `getNews` walked the feed newest-first until enough headlines matched. 2,592 of 3,296 stocks have fewer than 12

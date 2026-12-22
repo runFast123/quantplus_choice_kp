@@ -56,16 +56,16 @@ test("Structural Momentum and the 20y trend rules carry their tested records", a
   assert.equal(defaultHorizon("sma_trend"), 20);
   assert.ok(isLongTermRule("sma_trend") && isLongTermRule("secular_trend") && !isLongTermRule("ma200_trend"));
   for (const r of RULES) assert.ok(hasTestedRecord(r.key), r.key);
-  assert.equal(TREND_STRENGTH_TESTED.closedTrades, 10483);
+  assert.equal(TREND_STRENGTH_TESTED.closedTrades, 10616);
   assert.equal(TREND_STRENGTH_TESTED.signals, TREND_STRENGTH_TESTED.closedTrades + TREND_STRENGTH_TESTED.openTrades);
-  assert.equal(TREND_ACCELERATION_TESTED.trades, 17329);
-  assert.equal(STRUCTURAL_MOMENTUM_TESTED.signals, 2778);
+  assert.equal(TREND_ACCELERATION_TESTED.trades, 18150);
+  assert.equal(STRUCTURAL_MOMENTUM_TESTED.signals, 648);
   assert.equal(MOMENTUM_REVIVAL_TESTED.signals, 1351);
-  assert.match(trendTestedSentence("sma_trend"), /\+27\.1% average/);
-  assert.match(trendTestedSentence("ma200_trend"), /2,248 open/);
+  assert.match(trendTestedSentence("sma_trend"), /\+24\.4% average/);
+  assert.match(trendTestedSentence("ma200_trend"), /2,262 open/);
   assert.match(trendTestedSentence("ma200_trend"), /not independent/);
   assert.match(trendTestedSentence("secular_trend"), /\+32\.0% average/);
-  assert.match(trendTestedSentence("supertrend_breakout"), /17,329 closed trades/);
+  assert.match(trendTestedSentence("supertrend_breakout"), /18,150 closed trades/);
 });
 
 test("Trend Strength: its own sentence, and the safety level that closes it", async () => {

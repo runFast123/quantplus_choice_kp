@@ -103,7 +103,7 @@ export default async function Home() {
             {(
               [
                 [3600, "+", "NSE listings checked"],
-                [18684, "", "tested closed trades, 2007–26"],
+                [28766, "", "tested closed trades, 2007–26"],
                 [4, "", "signal rules"],
                 [5, " pm", "IST, every weekday"],
               ] as const

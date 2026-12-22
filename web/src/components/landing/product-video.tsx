@@ -113,7 +113,7 @@ export function ProductVideo() {
           <ol id="product-video-parts" className="mt-2 flex list-decimal flex-col gap-1 pl-5 text-[13px] leading-6">
             <li>&ldquo;Tested first.&rdquo; Four rules check every NSE stock after the close.</li>
             <li>The Signals Chart with each rule&apos;s bullish and bearish signals, then the stock page&apos;s five plain answers.</li>
-            <li>18,684 tested closed trades on NSE stocks, 2007&ndash;26.</li>
+            <li>28,766 tested closed trades on NSE stocks, 2007&ndash;26.</li>
             <li>QuantsPulse at quantplus-ten.vercel.app: start free.</li>
           </ol>
         </details>

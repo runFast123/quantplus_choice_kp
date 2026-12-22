@@ -7,16 +7,18 @@ formulas and compare them with what the app stored.  READ-ONLY (REST GETs only);
     python pipelines/eod/verify_signals.py --symbols all --sanity # every symbol (slow: one request per symbol)
 
 Rules (owner's spec; confirmed bars only, no look-ahead):
-  bedrock    (stored: ma200_trend)          close > SMA200 and SMA200 flat/rising (not lower than 20 sessions ago);
+  bedrock    (stored: ma200_trend)          close > SMA200 and SMA200 flat/rising: the least-squares slope of its
+                                            latest 20 values, the signal day included, is >= 0 (ADR-094);
                                             entry the bar both become true; exit: close below the latest confirmed
                                             swing low (pivot low, 2 bars each side) that existed at the signal.
                                             Every fresh transition is its own trade (several can be open at once,
                                             ADR-089); each exit names the day of the buy it closes.
-  voyager    (stored: supertrend_breakout)  (close > SMA200 or SMA200 rising) and Supertrend(ATR 21, factor 2, RMA ATR,
+  voyager    (stored: supertrend_breakout)  (close > SMA200 or SMA200 flat/rising, same slope) and Supertrend(ATR 21, factor 2, RMA ATR,
                                             = Pine ta.supertrend(2, 21)) turns bullish; exit: it turns bearish.
   phoenix    (stored: secular_trend)        Pring's Special K crosses above its 50-period SMA, both below -150.
                                             (--sk-passes 2 reproduces the app's SMA-of-SMA signal line.)
-  structural (stored: sma_trend = old logic, never compared)   monthly RSI(14) crosses above 50, after the month closes.
+  structural (stored: sma_trend)            the 14-month average of monthly RSI(14) crosses above 50 (previous month
+                                            <= 50, this month > 50), after the month closes (ADR-094).
 
 Gate mode (ADR-087): no signal is shown to members or messaged until this recompute agrees with it.
     python pipelines/eod/verify_signals.py --gate                      # dry run: judge every unchecked signal, whatever its age
@@ -55,7 +57,7 @@ RULES = {  # name -> stored strategy key (None = no stored rule to compare)
     "phoenix": "secular_trend",
     "structural": None,
 }
-DEFAULTS = dict(sma_len=200, slope_lookback=20, pivot=2, rsi_len=14, st_atr=21, st_factor=2.0, sk_signal=50,
+DEFAULTS = dict(sma_len=200, slope_len=20, pivot=2, rsi_len=14, rsi_avg=14, st_atr=21, st_factor=2.0, sk_signal=50,
                 sk_passes=1, sk_line=-150.0, tol=5)
 
 # Pring's Special K: (ROC length, SMA length, weight) — the standard published set.
@@ -67,6 +69,18 @@ SK_SPEC = [(10, 10, 1), (15, 10, 2), (20, 10, 3), (30, 15, 4), (40, 50, 1), (65,
 def sma(x, n: int) -> np.ndarray:
     """ta.sma: NaN until n values, NaN if any value in the window is NaN."""
     return pd.Series(np.asarray(x, float)).rolling(n).mean().to_numpy()
+
+
+def slope_ok(s, n: int = 20) -> np.ndarray:
+    """1.0 where the ordinary least-squares line through the latest n values of `s` (today included) is flat or rising,
+    0.0 where it falls, NaN until n values exist. The sign of b in y = a + b x, x = 0..n-1; float noise counts as flat."""
+    s = np.asarray(s, float)
+    out = np.full(len(s), np.nan)
+    if len(s) >= n:
+        y = np.lib.stride_tricks.sliding_window_view(s, n)
+        b = (y - y[:, :1]) @ (np.arange(n) - (n - 1) / 2)
+        out[n - 1:] = np.where(np.isnan(y).any(axis=1), np.nan, b >= -1e-9 * np.abs(y[:, -1]))
+    return out
 
 
 def rma(x, n: int) -> np.ndarray:
@@ -189,11 +203,8 @@ def ev(kind: str, i: int, days: list[date], **extra) -> dict:
 
 def spec_bedrock(days, o, h, l, c, p=DEFAULTS) -> list[dict]:
     s = sma(c, p["sma_len"])
-    k = p["slope_lookback"]
-    ok = np.full(len(c), np.nan)
-    for i in range(k, len(c)):
-        if not (math.isnan(s[i]) or math.isnan(s[i - k])):
-            ok[i] = float(c[i] > s[i] and s[i] >= s[i - k])
+    up = slope_ok(s, p["slope_len"])
+    ok = np.where(np.isnan(up), np.nan, (np.asarray(c, float) > s) & (up == 1.0))
     piv = pivot_lows(l, p["pivot"], p["pivot"])
     out = []
     for i in range(1, len(c)):
@@ -211,14 +222,14 @@ def spec_bedrock(days, o, h, l, c, p=DEFAULTS) -> list[dict]:
 
 def spec_voyager(days, o, h, l, c, p=DEFAULTS) -> list[dict]:
     s = sma(c, p["sma_len"])
-    k = p["slope_lookback"]
+    up = slope_ok(s, p["slope_len"])
     bull, _ = supertrend(h, l, c, p["st_factor"], p["st_atr"])
     a = atr(h, l, c, p["st_atr"])
     out = []
     for i in range(1, len(c)):
-        if math.isnan(a[i - 1]) or math.isnan(s[i]) or i < k or math.isnan(s[i - k]):
+        if math.isnan(a[i - 1]) or math.isnan(up[i]):
             continue
-        if bull[i] and not bull[i - 1] and (c[i] > s[i] or s[i] > s[i - k]):
+        if bull[i] and not bull[i - 1] and (c[i] > s[i] or up[i] == 1.0):
             out.append(ev("buy", i, days))
         elif not bull[i] and bull[i - 1]:
             out.append(ev("exit", i, days))
@@ -255,7 +266,7 @@ def spec_structural(days, o, h, l, c, p=DEFAULTS, monthly_history=None) -> list[
             warmup.append(dict(ym=ym, close=float(item["close"]), from_candles=False))
     warmup.sort(key=lambda w: w["ym"])
     series = warmup + [dict(b, from_candles=True) for b in done]
-    r = rsi([b["close"] for b in series], p["rsi_len"])
+    r = sma(rsi([b["close"] for b in series], p["rsi_len"]), p["rsi_avg"])
     idx = {d: i for i, d in enumerate(days)}
     return [ev("buy", idx[series[m]["last_day"]], days, rsi=float(r[m]), month="%d-%02d" % series[m]["ym"])
             for m in range(1, len(series))
@@ -620,11 +631,8 @@ def compare_symbol(db, data: dict, rule: str, since: date | None, p=DEFAULTS, st
     spec_state = dict(ok=None)
     if rule == "bedrock":
         sm = sma(c, p["sma_len"])
-        k = p["slope_lookback"]
-        ok = np.full(len(c), np.nan)
-        for i in range(k, len(c)):
-            if not (math.isnan(sm[i]) or math.isnan(sm[i - k])):
-                ok[i] = float(c[i] > sm[i] and sm[i] >= sm[i - k])
+        up = slope_ok(sm, p["slope_len"])
+        ok = np.where(np.isnan(up), np.nan, (np.asarray(c, float) > sm) & (up == 1.0))
         spec_state = dict(ok=ok)
     elif rule == "phoenix":
         sk = special_k(c)
@@ -1000,7 +1008,7 @@ def main(argv=None) -> int:
     ap.add_argument("--raw", action="store_true", help="raw candles instead of the trusted view (price-guard flags applied)")
     ap.add_argument("--tol", type=int, default=DEFAULTS["tol"], help="sessions within which two signals are the same")
     ap.add_argument("--sma-len", type=int, default=DEFAULTS["sma_len"])
-    ap.add_argument("--slope-lookback", type=int, default=DEFAULTS["slope_lookback"], help="SMA200 compared with N sessions ago")
+    ap.add_argument("--slope-len", type=int, default=DEFAULTS["slope_len"], help="SMA200 values the least-squares slope is fitted to")
     ap.add_argument("--pivot", type=int, default=DEFAULTS["pivot"], help="pivot-low bars each side")
     ap.add_argument("--rsi-len", type=int, default=DEFAULTS["rsi_len"])
     ap.add_argument("--st-atr", type=int, default=DEFAULTS["st_atr"])
@@ -1022,7 +1030,7 @@ def main(argv=None) -> int:
         else:
             res = verify_recent(get_client(), days=a.days, recheck=a.recheck, write=write, everything=a.all, use_nse=not a.no_nse)
         return 0 if res["ok"] else 1
-    p = dict(DEFAULTS, tol=a.tol, sma_len=a.sma_len, slope_lookback=a.slope_lookback, pivot=a.pivot, rsi_len=a.rsi_len,
+    p = dict(DEFAULTS, tol=a.tol, sma_len=a.sma_len, slope_len=a.slope_len, pivot=a.pivot, rsi_len=a.rsi_len,
              st_atr=a.st_atr, st_factor=a.st_factor, sk_passes=a.sk_passes)
     db = get_client()
     if a.symbols == "all":

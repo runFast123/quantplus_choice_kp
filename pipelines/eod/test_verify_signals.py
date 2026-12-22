@@ -84,6 +84,34 @@ class SpecialK(unittest.TestCase):
         self.assertAlmostEqual(v.special_k([50.0] * 800)[-1], 0.0)
 
 
+class Slope(unittest.TestCase):
+    def test_the_line_through_all_twenty_values_decides_not_the_two_ends(self):
+        up_ends_falling_line = [100.0] + [110.5 - 0.5 * (x + 1) for x in range(1, 20)]
+        self.assertGreater(up_ends_falling_line[-1], up_ends_falling_line[0])
+        self.assertEqual(v.slope_ok(up_ends_falling_line)[-1], 0.0)
+        down_ends_rising_line = [100.0] + [89.5 + 0.5 * (x + 1) for x in range(1, 20)]
+        self.assertLess(down_ends_rising_line[-1], down_ends_rising_line[0])
+        self.assertEqual(v.slope_ok(down_ends_rising_line)[-1], 1.0)
+
+    def test_flat_counts_and_twenty_values_are_needed(self):
+        out = v.slope_ok([1000 / 3] * 25)
+        self.assertTrue(np.isnan(out[:19]).all())
+        self.assertTrue((out[19:] == 1.0).all())
+        self.assertTrue(np.isnan(v.slope_ok([1.0] * 19)).all())
+        self.assertTrue(np.isnan(v.slope_ok([float("nan")] + [1.0] * 19)[-1]))
+
+    def test_the_first_answer_needs_219_closes(self):
+        up = v.slope_ok(v.sma(np.linspace(100, 200, 230), 200))
+        self.assertTrue(np.isnan(up[217]) and up[218] == 1.0)
+
+    def test_same_answer_as_a_regression_on_random_walks(self):
+        rng = np.random.default_rng(3)
+        s = v.sma(100 + np.cumsum(rng.standard_normal(1500)), 200)
+        got = v.slope_ok(s)
+        for i in range(218, 1500):
+            self.assertEqual(got[i] == 1.0, np.polyfit(range(20), s[i - 19:i + 1], 1)[0] >= 0, i)
+
+
 class Monthly(unittest.TestCase):
     def days(self, start, n):
         out, d = [], start
@@ -117,17 +145,19 @@ class Monthly(unittest.TestCase):
             self.assertEqual(e["day"], last_of_month[(e["day"].year, e["day"].month)])
 
     def test_monthly_history_warmup_triggers_in_short_candle_window_and_never_emits_warmup_months(self):
-        # 4 completed months + 1 day in next month (too short for 14-month RSI alone, crosses >50 with warm-up)
+        # 4 completed months + 1 day in next month: too short alone. With 30 warm-up months the 14-month average of the
+        # monthly RSI goes 49.98 ... 49.34, 50.80 (the same series as supabase/tests/45).
         ds = self.days(D(2026, 7, 1), 95)  # Jul..Nov 2026
         by_ym = {}
         for d in ds:
             by_ym[(d.year, d.month)] = d
-        px = np.array([105.0 if d <= by_ym[(2026, 7)] else 100.0 if d <= by_ym[(2026, 8)] else 95.0 if d <= by_ym[(2026, 9)] else 150.0 for d in ds])
+        px = np.array([108.0 if d <= by_ym[(2026, 7)] else 107.0 if d <= by_ym[(2026, 8)] else 106.0 if d <= by_ym[(2026, 9)] else 150.0 for d in ds])
         self.assertEqual(v.spec_structural(ds, px, px, px, px), [])
-        warmup = [dict(ym=D(2025 + (m // 12), (m % 12) + 1, 1), close=150.0 - m * 2.0) for m in range(18)]
+        warmup = [dict(ym=D(2024 + (m // 12), (m % 12) + 1, 1), close=110 - (m // 2) * 0.2 + (4 if m % 2 else 0)) for m in range(30)]
         evs = v.spec_structural(ds, px, px, px, px, monthly_history=warmup)
         self.assertEqual([e["month"] for e in evs], ["2026-10"])
         self.assertEqual(evs[0]["day"], by_ym[(2026, 10)])
+        self.assertAlmostEqual(evs[0]["rsi"], 50.80, places=2)
 
 
 class SpecRules(unittest.TestCase):
@@ -142,8 +172,9 @@ class SpecRules(unittest.TestCase):
         s = v.sma(c, 200)
         for b in buys:                                       # each entry is the first bar the pair of conditions holds
             i = b["idx"]
-            self.assertTrue(c[i] > s[i] and s[i] >= s[i - 20])
-            self.assertFalse(c[i - 1] > s[i - 1] and s[i - 1] >= s[i - 21])
+            b_of = lambda j: np.polyfit(range(20), s[j - 19:j + 1], 1)[0]           # the least-squares slope, another way
+            self.assertTrue(c[i] > s[i] and b_of(i) >= -1e-9)
+            self.assertFalse(c[i - 1] > s[i - 1] and b_of(i - 1) >= -1e-9)
         exits = [e for e in evs if e["type"] == "exit"]
         for e in exits:
             self.assertLess(c[e["idx"]], e["level"])

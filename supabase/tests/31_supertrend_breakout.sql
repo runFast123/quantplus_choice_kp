@@ -87,7 +87,7 @@ select qp_t31.check((select count(*) = 2 and count(result_pct) = 1 and max(resul
                      from public.signal_trades where symbol = 'QPST1' and strategy = 'supertrend_breakout'),
                     'signal_trades: its result, for rule health; the open trade has none');
 select qp_t31.check(private.rule_label('supertrend_breakout') = 'Trend Acceleration', 'its name');
-select qp_t31.check((select made_pct = 39.9 and avg_pct = 1.62 and trades = 17329 from public.rule_expectations where strategy = 'supertrend_breakout'),
+select qp_t31.check((select made_pct = 40.0 and avg_pct = 1.65 and trades = 18150 from public.rule_expectations where strategy = 'supertrend_breakout'),
                     'its tested record is the yardstick for rule health');
 select qp_t31.check((select pg_get_constraintdef(oid) like '%supertrend_breakout%' from pg_constraint
                      where conname = 'notification_prefs_exit_rules_check'),

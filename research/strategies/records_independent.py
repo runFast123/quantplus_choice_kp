@@ -1,7 +1,9 @@
-"""Trend Strength (ma200_trend) and Trend Acceleration (supertrend_breakout) records on the owner's 20-year Accord
-data, with and without "one trade at a time" (ADR-089: the owner removed it from Trend Strength).
+"""The published 20-year records of the rules in use, on the owner's Accord data: Trend Strength (ma200_trend, with and
+without "one trade at a time", ADR-089), Trend Acceleration (supertrend_breakout) and Structural Momentum (sma_trend).
 
-    python research/strategies/records_independent.py            # prints both records and the web/src/lib/strong-trend.ts numbers
+    python research/strategies/records_independent.py            # prints them: the web/src/lib/strong-trend.ts numbers
+    python research/strategies/records_independent.py --checker old_verify_signals.py   # the same with another version of
+                                                                 # the rules (prints only): before and after a rule change
 
 Data: research/strategies/data/accord_20yr_raw.parquet (500 surviving companies, 2006 - Aug 2026, split-adjusted OHLC),
 symbols from accord_symbol_map_full.csv, the 2010-02-06 Saturday spike dropped (as pipelines/eod/load_monthly_history.py).
@@ -9,11 +11,13 @@ Universe: point-in-time top 300 by market cap at the previous year's last sessio
 year of its signal; signals from 2007. Rules: pipelines/eod/verify_signals.py (the independent checker, owner's spec).
 Entry = the signal session's close, exit = the close of the first later session under THAT trade's safety level (the latest
 confirmed 2/2 pivot low at its signal); 0.5 % round-trip cost; a trade with no exit yet is open (priced at the last close,
-never counted among closed results). Forward returns: close 21/63/126/252 sessions after the signal, over all signals.
+never counted among closed results). Forward returns: close 21/63/126/252 sessions after the signal, over all signals;
+"beat Nifty" compares the same two dates of the Nifty 50 (data from Sep 2007).
 Reproduction note: the published one-trade-at-a-time record (1,355 closed / 316 open) came from a script that was never
 committed; run with --old this script gets 1,424 / 324 (same 3.4 % positive, same median -8.2 %, same 27-session median
 hold) on a slightly wider universe, so old and new below are compared on the same footing.
 """
+import importlib.util
 import json
 import sys
 from pathlib import Path
@@ -24,7 +28,12 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "pipelines" / "eod"))
-import verify_signals as V  # noqa: E402
+if "--checker" in sys.argv:
+    _spec = importlib.util.spec_from_file_location("checker", sys.argv[sys.argv.index("--checker") + 1])
+    V = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(V)
+else:
+    import verify_signals as V  # noqa: E402
 
 DATA = ROOT / "research" / "strategies" / "data"
 COST = 0.005
@@ -74,6 +83,58 @@ def bedrock_trades(sym, g, overlap):
     return out
 
 
+def voyager_rows(sym, g):
+    """Every closed Trend Acceleration trade, by the year of its signal."""
+    days = [d.date() for d in g.date]
+    o, h, l, c = (g[k].to_numpy(float) for k in ("open", "high", "low", "close"))
+    out, buy = [], None
+    for e in V.spec_voyager(days, o, h, l, c, V.DEFAULTS):
+        if e["type"] == "buy":
+            buy = e["idx"]
+        elif buy is not None:
+            out.append(dict(symbol=sym, year=days[buy].year, net=c[e["idx"]] / c[buy] - 1 - COST, sessions=e["idx"] - buy))
+            buy = None
+    return out
+
+
+def summarise_closed(rows, pit):
+    d = pd.DataFrame(rows)
+    d = d[[(s, y) in pit and y >= 2007 for s, y in zip(d.symbol, d.year)]]
+    def rec(x):
+        return dict(trades=len(x), madeMoneyPct=round(float((x.net > 0).mean() * 100), 1), avgTradePct=round(float(x.net.mean() * 100), 2),
+                    medianTradePct=round(float(x.net.median() * 100), 2), avgWinPct=round(float(x.net[x.net > 0].mean() * 100), 1),
+                    avgLossPct=round(float(x.net[x.net <= 0].mean() * 100), 1), medianHoldSessions=int(x.sessions.median()))
+    return dict(rec(d), recent=dict(period="2024-26", **rec(d[d.year >= 2024])))
+
+
+def structural_rows(sym, g, nifty):
+    """Every Structural Momentum signal with the stock's and the Nifty 50's change to the same later sessions."""
+    days = [d.date() for d in g.date]
+    o, h, l, c = (g[k].to_numpy(float) for k in ("open", "high", "low", "close"))
+    out = []
+    for e in V.spec_structural(days, o, h, l, c, V.DEFAULTS):
+        i = e["idx"]
+        r = dict(symbol=sym, year=days[i].year, day=str(days[i]))
+        for k in (21, 63, 126, 252):
+            j = i + k
+            r[f"f{k}"] = c[j] / c[i] - 1 if j < len(c) else np.nan
+            r[f"n{k}"] = nifty.asof(g.date[j]) / nifty.asof(g.date[i]) - 1 if j < len(c) else np.nan
+        out.append(r)
+    return out
+
+
+def summarise_forward(rows, pit):
+    d = pd.DataFrame(rows)
+    d = d[[(s, y) in pit and y >= 2007 for s, y in zip(d.symbol, d.year)]]
+    def horizon(x, k):
+        f, both = x[f"f{k}"].dropna(), x.dropna(subset=[f"f{k}", f"n{k}"])
+        return dict(n=len(f), posPct=round(float((f > 0).mean() * 100), 1), avgPct=round(float(f.mean() * 100), 1),
+                    medPct=round(float(f.median() * 100), 1), beatNiftyPct=round(float((both[f"f{k}"] > both[f"n{k}"]).mean() * 100), 1))
+    names = dict(m1=21, m3=63, m6=126, y1=252)
+    return dict(first=d.day.min(), last=d.day.max(), signals=len(d), **{n: horizon(d, k) for n, k in names.items()},
+                recent=dict(period="2019-26", y1=horizon(d[d.year >= 2019], 252)))
+
+
 def voyager_trades(sym, g, one_at_a_time):
     days = [d.date() for d in g.date]
     o, h, l, c = (g[k].to_numpy(float) for k in ("open", "high", "low", "close"))
@@ -113,16 +174,22 @@ def main():
     rows = {True: [], False: []}
     drops = 0
     st_trades = 0
+    va, sm = [], []
+    nifty = pd.read_parquet(DATA / "NSEI_long.parquet").assign(Date=lambda x: pd.to_datetime(x.Date).astype("datetime64[ns]")).set_index("Date").Close.dropna()
     for sym, g in a.groupby("symbol"):
         g = g.reset_index(drop=True)
         for ov in (False, True):
             rows[ov] += bedrock_trades(sym, g, ov)
+        va += voyager_rows(sym, g)
+        sm += structural_rows(sym, g, nifty)
         ev = voyager_trades(sym, g, one_at_a_time=False)
         drops += sum(1 for x in ev if x[0] == "dropped_if_one_at_a_time")
         st_trades += sum(1 for x in ev if x[0] == "trade")
     res = dict(trend_strength_one_at_a_time=summarise(rows[False], pit), trend_strength_independent=summarise(rows[True], pit),
-               trend_acceleration=dict(closed_trades_all_500=st_trades, bullish_flips_dropped_by_one_trade_at_a_time=drops))
-    OUT.write_text(json.dumps(res, indent=1))
+               trend_acceleration=summarise_closed(va, pit), structural_momentum=summarise_forward(sm, pit),
+               trend_acceleration_check=dict(closed_trades_all_500=st_trades, bullish_flips_dropped_by_one_trade_at_a_time=drops))
+    if "--checker" not in sys.argv:
+        OUT.write_text(json.dumps(res, indent=1))
     print(json.dumps(res, indent=1))
 
 
