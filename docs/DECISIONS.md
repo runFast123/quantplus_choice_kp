@@ -354,6 +354,17 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-091 · The monthly history takes its scale from the candles, not from a file
+**Date** 2026-12-22 · **Status** accepted (changes ADR-088's loader and ADR-089's split step)
+- **Context:** a split rescales the candles, and the pre-candle monthly history must follow. Reloading it needs the owner's
+  data file, which GitHub doesn't have; and the retention trims old candles while the history stopped at May 2023.
+- **Decision:** `svc_sync_monthly_history` (migration 82) stores the first six completed candle months next to the older
+  ones. Their ratio to the same months' candles is the rescale; after it the ratio is 1, so nightly repeats are safe and a
+  run that died half-way is put right by the next. Trimmed months are already stored.
+- **Alternatives rejected:** multiplying by the recorded split factor (the same split is seen ~20 times, and its date is
+  not when the candles changed); committing the data file (licensed data, public repository).
+- **Consequences:** the loader is a one-off tool on the owner's machine and calls the sync after a load.
+
 ### ADR-090 · The browser never receives rule keys; public copy names live rules only
 **Date** 2026-12-21 · **Status** accepted (extends ADR-085)
 - **Decision:** internal keys (`ma200_trend`, `supertrend_breakout`…) name the technique, so public pages get display

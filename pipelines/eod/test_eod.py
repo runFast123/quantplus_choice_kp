@@ -404,7 +404,6 @@ class SplitRefresh(unittest.TestCase):
     def run_refresh(self, symbols, live=None, **steps):
         calls = []
         fns = {
-            "load_monthly": lambda s: calls.append(("monthly", list(s))),
             "rebuild": lambda s: calls.append(("rebuild", list(s))),
             "verify": lambda s: calls.append(("verify", list(s))) or {"ok": True, "counts": {"ok": 1}, "errors": []},
         }
@@ -414,22 +413,22 @@ class SplitRefresh(unittest.TestCase):
             ok = eod.refresh_after_split(object(), symbols, live, **fns)
         return ok, calls, out.getvalue()
 
-    def test_monthly_history_then_rebuild_then_check(self):
+    def test_rebuild_then_check(self):
         ok, calls, _ = self.run_refresh(["AAA", "EEE"])
         self.assertTrue(ok)
-        self.assertEqual(calls, [("monthly", ["AAA", "EEE"]), ("rebuild", ["AAA", "EEE"]), ("verify", ["AAA", "EEE"])])
+        self.assertEqual(calls, [("rebuild", ["AAA", "EEE"]), ("verify", ["AAA", "EEE"])])
 
     def test_nothing_to_do_without_a_split_in_a_top_500_stock(self):
         ok, calls, log = self.run_refresh([])
         self.assertEqual((ok, calls, log), (True, [], ""))
 
     def test_a_failed_step_is_a_warning_and_the_others_still_run(self):
-        def no_files(s):
-            raise SystemExit("Missing Accord data files under /x")      # what load_monthly_history does in CI
-        ok, calls, log = self.run_refresh(["AAA"], load_monthly=no_files)
+        def away(s):
+            raise RuntimeError("the database is away")
+        ok, calls, log = self.run_refresh(["AAA"], rebuild=away)
         self.assertFalse(ok)
-        self.assertEqual([c[0] for c in calls], ["rebuild", "verify"])
-        self.assertIn("::warning::split refresh: monthly history failed for AAA", log)
+        self.assertEqual([c[0] for c in calls], ["verify"])
+        self.assertIn("::warning::split refresh: rule rebuild failed for AAA", log)
 
     def test_a_check_that_reports_errors_fails_the_run(self):
         ok, _, log = self.run_refresh(["AAA"], verify=lambda s: {"ok": False, "errors": ["candles away"]})
@@ -437,7 +436,7 @@ class SplitRefresh(unittest.TestCase):
         self.assertIn("signal check reported errors", log)
         self.assertIn("candles away", log)
 
-    def test_the_default_steps_call_the_loader_the_rebuild_rpc_and_verify_symbols(self):
+    def test_the_default_steps_call_the_rebuild_rpc_and_verify_symbols_and_need_no_data_file(self):
         import types
         seen = {}
 
@@ -446,7 +445,8 @@ class SplitRefresh(unittest.TestCase):
                 seen["rpc"] = (fn, args)
                 return {"deleted": 3}
 
-        loader = types.SimpleNamespace(run=lambda argv: seen.setdefault("argv", argv) and 0)
+        # The owner's data file isn't on GitHub, where this runs: asking for the loader fails the test (22 Dec 2026).
+        loader = types.SimpleNamespace(run=lambda argv: self.fail("the evening run must not need the data file"))
         checker = types.SimpleNamespace(verify_symbols=lambda db, syms, write=False: seen.update(verify=(syms, write)) or {"ok": True})
         sys.modules["load_monthly_history"], sys.modules["verify_signals"] = loader, checker
         try:
@@ -455,15 +455,46 @@ class SplitRefresh(unittest.TestCase):
         finally:
             del sys.modules["load_monthly_history"], sys.modules["verify_signals"]
         self.assertTrue(ok)
-        self.assertEqual(seen["argv"], ["--symbols", "AAA,BBB"])
         self.assertEqual(seen["rpc"], ("svc_rebuild_rule_signals", {"p_strategies": ["ma200_trend", "sma_trend"], "p_symbols": ["AAA", "BBB"]}))
         self.assertEqual(seen["verify"], (["AAA", "BBB"], True))
 
     def test_main_runs_it_after_the_analytics_and_before_the_checks_and_the_gate_and_fails_the_run_when_it_fails(self):
         src = inspect.getsource(eod.main)
-        order = [src.index(x) for x in ('run_analytics(db, part, days, totals)', "refresh_after_split(", '"svc_refresh_signal_checks"', "run_signal_gate(db)")]
+        order = [src.index(x) for x in ('db.upsert("market_candles"', "sync_monthly_history(", 'run_analytics(db, part, days, totals)', "refresh_after_split(", '"svc_refresh_signal_checks"', "run_signal_gate(db)")]
         self.assertEqual(order, sorted(order))
         self.assertIn("not split_ok", src)
+        self.assertIn("not monthly_ok", src)
+
+
+class MonthlyHistorySync(unittest.TestCase):
+    """The pre-candle monthly history follows the candles every night, without a data file (ADR-091)."""
+
+    def run_sync(self, answer, n=3):
+        calls = []
+
+        class Db:
+            def rpc(self, fn, args=None):
+                calls.append((fn, args))
+                return answer(args)
+        out = io.StringIO()
+        with redirect_stdout(out):
+            ok = eod.sync_monthly_history(Db(), [f"S{i}" for i in range(n)])
+        return ok, calls, out.getvalue()
+
+    def test_every_stock_is_sent_and_a_rescale_is_logged(self):
+        ok, calls, log = self.run_sync(lambda a: {"rescaled": {"S1": 0.5} if "S1" in a["p_symbols"] else {}, "copied": 2}, n=eod.MONTHLY_CHUNK + 1)
+        self.assertTrue(ok)
+        self.assertEqual({fn for fn, _ in calls}, {"svc_sync_monthly_history"})
+        self.assertEqual(sum(len(a["p_symbols"]) for _, a in calls), eod.MONTHLY_CHUNK + 1)
+        self.assertIn("'S1': 0.5", log)
+        self.assertIn("'copied': 4", log)
+
+    def test_a_failure_is_a_warning_and_fails_the_run_without_stopping_it(self):
+        def away(args):
+            raise RuntimeError("function not found")
+        ok, _, log = self.run_sync(away)
+        self.assertFalse(ok)
+        self.assertIn("::warning::monthly history not in step", log)
 
 
 class SignalChecksSkip(unittest.TestCase):

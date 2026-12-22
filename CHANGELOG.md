@@ -5,6 +5,20 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Fixed — the evening run no longer ends red after a split, and the monthly history keeps up by itself (ADR-091, 22 Dec 2026)
+- **What happened:** since 21 Dec both evening runs failed. CHOICEIN's bonus (18 Dec) made `eod.py` reload its monthly
+  history from the 20-year data file, which is not on GitHub; the red step then skipped the price audit and the NSE check.
+  Prices, signals, the gate and the notifier did run. The tests had replaced that step with a stand-in.
+- **Migration 82, `svc_sync_monthly_history`:** the database also keeps the closes of each top-500 stock's first six candle
+  months, and every evening compares them with the candles: a split shows as the exact ratio (median of the months, so one
+  bad bar can't cause it) and rescales the older months once. `eod.py` calls it before the analytics; no file needed.
+- **A second problem, before it started:** the 1,300-day retention would have trimmed June 2023 onwards from January 2027,
+  leaving a growing hole in Structural Momentum's monthly RSI that the checker shares and so could not see. The copies
+  above fill it.
+- **`market-eod.yml`:** the accuracy audit and the NSE check now run even when the load step ends red.
+- **Checks:** DB harness 723/723 (new `47_monthly_history_sync.sql`), Python 151; a rolled-back rehearsal on the live data:
+  0.3 s a night, 0 of 365 stocks out of step. Migration 82 is not applied to the live database yet.
+
 ### Fixed — readable chart signals and no jitter on hover (22 Dec 2026)
 - **Clutter:** with Trend Strength following every signal (ADR-089) a stock hovering around its average drew dozens of
   labelled arrows and a tower of same-day "Bearish" labels. Same-day, same-side signals are now one arrow with a count

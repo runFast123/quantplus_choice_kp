@@ -54,6 +54,7 @@ BATCH = 1000                            # candle rows per upsert
 FETCH_CHUNK = 100                       # tickers per Yahoo download
 ANALYTICS_CHUNK = 20                    # symbols per analytics RPC (8 s statement limit: 50 took ~12 s once the top 500 kept 1,250 days, ADR-041)
 RESEARCH_CHUNK = 100                    # symbols per research RPC (300 took 6.5 s on a cold cache, 4 Nov 2026)
+MONTHLY_CHUNK = 250                     # stocks per svc_sync_monthly_history call (split further on a timeout)
 GATE_DAYS = 10                          # sessions back the signal gate looks for signals that have no verdict yet
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -492,23 +493,44 @@ def split_rule_symbols(symbols, meta: dict) -> list[str]:
                   if meta.get(s, {}).get("segment") == "equity" and (meta[s].get("mcap_rank") or 10**9) <= TOP_RULE_SYMBOLS)
 
 
-def refresh_after_split(db, symbols: list[str], live: set[str] | None, *, load_monthly=None, rebuild=None, verify=None) -> bool:
-    """A split or bonus rescales a stock's whole history, so what was derived from the old prices is wrong: the pre-candle
-    monthly history (Structural Momentum's RSI warm-up, ADR-088), the stored signals of the live rules, and the verdicts
-    on them. For each such top-500 stock, in this order: reload the monthly history (rescaled to the new candles), rebuild
-    the live rules' signals (private.rebuild_rule_signals through svc_rebuild_rule_signals), and check them again against
+def sync_monthly_history(db, symbols: list[str]) -> bool:
+    """Keep the pre-candle monthly history (Structural Momentum's RSI warm-up) in step with the stored candles
+    (svc_sync_monthly_history, migration 82, ADR-091): it takes the ratio of a split from the candles themselves, so it
+    needs no data file and can run every night, and it keeps the closes of the months the retention trims next. Before
+    the analytics, which read it. A failure is a ::warning:: and fails the run; the rest of the night goes on."""
+    done: dict = {"rescaled": {}, "copied": 0}
+
+    def add(out) -> None:
+        done["rescaled"].update((out or {}).get("rescaled") or {})
+        done["copied"] += (out or {}).get("copied") or 0
+
+    try:
+        for part in chunks(symbols, MONTHLY_CHUNK):
+            run_split(db, "svc_sync_monthly_history", part, {}, add)
+    except Exception as e:                # noqa: BLE001
+        print(f"::warning::monthly history not in step with the candles: {str(e)[:300]}")
+        return False
+    print("eod: monthly history", done)
+    return True
+
+
+def refresh_after_split(db, symbols: list[str], live: set[str] | None, *, rebuild=None, verify=None) -> bool:
+    """A split or bonus rescales a stock's whole history, so what was derived from the old prices is wrong: the stored
+    signals of the live rules and the verdicts on them (sync_monthly_history has rescaled the monthly history by now). For
+    each such top-500 stock, in this order: rebuild the live rules' signals (private.rebuild_rule_signals through
+    svc_rebuild_rule_signals), and check them again against
     the independent recompute (verify_signals.verify_symbols, written to the database). True when every step worked;
     a step that fails is a ::warning:: and fails the run, never a crash: the rest of the night goes on. The steps are
     injected by the tests."""
     if not symbols:
         return True
-    print(f"eod: split/bonus in {', '.join(symbols)} — reloading monthly history, rebuilding the live rules, checking them again")
+    print(f"eod: split/bonus in {', '.join(symbols)} — rebuilding the live rules, checking them again")
     ok = True
 
     def step(name: str, fn) -> bool:
         try:
             res = fn()
-        except (Exception, SystemExit) as e:        # noqa: BLE001 — load_monthly_history exits when its data files are missing
+        except Exception as e:                      # noqa: BLE001
             print(f"::warning::split refresh: {name} failed for {', '.join(symbols)}: {str(e)[:300]}")
             return False
         if isinstance(res, dict) and res.get("ok") is False:
@@ -516,12 +538,6 @@ def refresh_after_split(db, symbols: list[str], live: set[str] | None, *, load_m
             return False
         return True
 
-    if load_monthly is None:
-        def load_monthly(syms):
-            import load_monthly_history
-            code = load_monthly_history.run(["--symbols", ",".join(syms)])
-            if code:
-                raise RuntimeError(f"load_monthly_history exited with {code}")
     if rebuild is None:
         def rebuild(syms):
             strategies = sorted(live) if live is not None else None
@@ -531,9 +547,8 @@ def refresh_after_split(db, symbols: list[str], live: set[str] | None, *, load_m
             from verify_signals import verify_symbols
             return verify_symbols(db, syms, write=True)
 
-    # Each step runs even when an earlier one failed: a missing data file for the monthly history should not stop the
-    # rebuild of the daily rules, and the check must look at whatever is stored now.
-    for name, fn in (("monthly history", load_monthly), ("rule rebuild", rebuild), ("signal check", verify)):
+    # The check runs even when the rebuild failed: it must look at whatever is stored now.
+    for name, fn in (("rule rebuild", rebuild), ("signal check", verify)):
         ok = step(name, lambda fn=fn: fn(symbols)) and ok
     return ok
 
@@ -738,12 +753,13 @@ def main(argv: list[str] | None = None) -> int:
             db.prune_before(s, day)
 
     touched = [s for s in meta if s not in missing]
+    monthly_ok = sync_monthly_history(db, split_rule_symbols(meta, meta))
     totals: dict[str, int] = {}
     for group, days in (([s for s in touched if s not in full], args.days + 5), ([s for s in touched if s in full], FULL_HISTORY_DAYS)):
         for part in chunks(group, ANALYTICS_CHUNK if days < 100 else ANALYTICS_CHUNK // 2):
             run_analytics(db, part, days, totals)
     print("eod: analytics", totals)
-    # A split or bonus rescaled these stocks' history: their monthly history, rules and verdicts follow (before the checks and the gate).
+    # A split or bonus rescaled these stocks' history: their rules and verdicts follow (before the checks and the gate).
     live = live_rule_keys(db)
     split_ok = refresh_after_split(db, split_rule_symbols([s for s in resync if s in touched], meta), live)
     # After every batch: the checks need the whole day's signals (ADR-038). Not fatal: the database cron runs them
@@ -777,7 +793,7 @@ def main(argv: list[str] | None = None) -> int:
     if sme_wait:
         print(f"eod: {len(sme_wait)} SME stock(s) returned nothing: Yahoo serves no SME history while the market is open;"
               " the evening run loads them")
-    return 1 if (not gate_ok or not split_ok or len(counted) > max(5, len(old) // 50)) else 0
+    return 1 if (not gate_ok or not split_ok or not monthly_ok or len(counted) > max(5, len(old) // 50)) else 0
 
 
 if __name__ == "__main__":

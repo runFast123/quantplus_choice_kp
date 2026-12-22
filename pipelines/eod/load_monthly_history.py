@@ -6,6 +6,9 @@ Monthly RSI(14) for `Structural Momentum` (`sma_trend`). This one-off/refill loa
 live candle month, rescales cleanly at the stitch month when splits/demergers caused post-2023 adjustment differences
 (e.g. TECHM, SIEMENS, RELIANCE, ITC), and uploads them via `svc_put_monthly_history`.
 
+It needs the data file, which is on the owner's machine only. Nothing scheduled runs it: from then on the evening run
+keeps the rows in step with the candles by itself, splits included (`svc_sync_monthly_history`, ADR-091).
+
 Usage:
   python pipelines/eod/load_monthly_history.py --dry-run
   python pipelines/eod/load_monthly_history.py [--symbols ADANIPOWER,SIEMENS]
@@ -195,7 +198,9 @@ def run(argv: list[str] | None = None) -> int:
         cnt = db.rpc("svc_put_monthly_history", {"p_rows": batch, "p_replace": True}) or 0
         written += int(cnt)
         print(f"batch {idx}/{len(all_batches)}: upserted {cnt} rows (running total {written})")
-    print(f"done: {written} rows stored across {loaded_syms} symbols.")
+    # The load replaced the copies of the first candle months too: take them again, or the next split has no yardstick.
+    synced = db.rpc("svc_sync_monthly_history", {"p_symbols": targets}) or {}
+    print(f"done: {written} rows stored across {loaded_syms} symbols; first candle months copied: {synced.get('copied')}.")
     return 0
 
 
