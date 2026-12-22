@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowLeftIcon, FileArrowUpIcon } from "@phosphor-icons/react/ssr";
 import { buttonClass } from "@/components/ui/button";
 import { Delta } from "@/components/ui/data";
+import { InfoTip } from "@/components/ui/info-tip";
 import { Empty, PageHeader, Panel, PlanGate } from "@/components/ui/layout";
 import { AFTER_SESSIONS, BIG_MOVE, MIN_SIDE, MIN_TRADES, RUNUP_SESSIONS, sentences, type Example } from "@/lib/behaviour-mirror";
 import { date, rupees } from "@/lib/format";
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "Your trading habits" };
 
 const TITLE = "Your trading habits";
 const DESCRIPTION =
-  "Four habits read from your own buys and sales: how long you keep winners and losers, what stocks did after you sold, buying after a run-up, and the size of your wins and losses. Past facts about your trades, not advice.";
+  "Four habits read from your own buys and sales. Past facts, not advice.";
 
 /** The Behaviour mirror (lib/behaviour-mirror.ts). */
 export default async function MirrorPage() {
@@ -136,11 +137,12 @@ export default async function MirrorPage() {
       </div>
 
       <p className="text-[12px] leading-5 text-muted-foreground">
-        From your own records{m.firstBuy ? ` since ${date(m.firstBuy)}` : ""} and the stored daily closes (stocks outside the 500 largest keep about 13
-        months of prices, so older trades in them may not count). These describe what happened, not what to do next. For your trades next to
-        the rules&apos; plans, see{" "}
+        From your records{m.firstBuy ? ` since ${date(m.firstBuy)}` : ""}. These describe what happened, not what to do next.{" "}
+        <InfoTip label="About the price history" className="-my-1">
+          Stocks outside the 500 largest keep about 13 months of prices, so older trades in them may not count.
+        </InfoTip>{" "}
         <Link href="/app/portfolio/compare" className="underline underline-offset-2 hover:text-foreground">
-          your trades next to the rules
+          Your trades next to the rules
         </Link>
         .
       </p>
@@ -166,7 +168,7 @@ function Habit({
   exampleText?: (e: Example) => ReactNode;
 }) {
   return (
-    <Panel title={title}>
+    <Panel title={title} info={how}>
       <div className="flex flex-col gap-3">
         {figure}
         <p className={figure ? "text-[14px] leading-6" : "text-[13.5px] leading-6 text-muted-foreground"}>{sentence}</p>
@@ -180,7 +182,6 @@ function Habit({
             </ul>
           </div>
         ) : null}
-        <p className="text-[11.5px] leading-5 text-muted-foreground">{how}</p>
       </div>
     </Panel>
   );

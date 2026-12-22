@@ -39,6 +39,7 @@ insert into public.company_financials
   ('QPLP2', 'NSE', '2025-03-31', 1000, 200, 1500, 10, 20, 150, 100, 280, 100, 260, 60, 80),
   ('QPLP2', 'NSE', '2026-03-31', 1200, 240, 1600, 10, 24, 160, 100, 300, 100, 300, 70, 90);
 
+select private.refresh_value_scores();   -- stored since migration 83; the database cron runs it every 30 minutes
 select qp_t41.check((select v.pe > 0 and v.pe < 3 and v.margin_pct > 0 from public.market_valuation v where v.symbol = 'QPLP1'),
                     'fixture: the value check itself still works out a low P/E and a margin');
 select qp_t41.check((select s.value_margin_pct is null and s.value_checks is null and s.last_price = 20

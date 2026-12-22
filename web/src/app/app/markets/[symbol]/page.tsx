@@ -136,19 +136,21 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
       {openTrends.map((t) => (
         <div key={t.id} className="rounded-md border border-border p-3 text-[13px] leading-5">
           <p className="flex flex-wrap items-center gap-2 font-medium">
-            Open {strategyLabel[t.strategy]} {BULLISH.toLowerCase()} signal · {date(t.generated_at)}
+            <span>
+              Open {strategyLabel[t.strategy]} {BULLISH.toLowerCase()} signal · {date(t.generated_at)}{" "}
+              <InfoTip label={`About the ${strategyLabel[t.strategy]} signal`}>
+                {ruleOf(t.strategy) ? `Why: ${ruleOf(t.strategy)!.why}. ` : ""}
+                {isLongTermRule(t.strategy)
+                  ? "A long-term signal: it has no closing signal, no safety stop and no planned review date."
+                  : hasSuperTrendExit(t.strategy)
+                    ? "It closes when its trend turns. No safety stop and no time limit."
+                    : t.strategy === "ma200_trend"
+                      ? "It closes when a session ends under its safety level. No planned review date."
+                      : "No fixed level to close at: in testing, holding to the planned review date did better than closing early."}
+              </InfoTip>
+            </span>
             {t.strategy === "strong_trend" && tagged.has(checkKey(t.strategy, symbol, signalDayOf(t))) ? <CheckTag rule="strong_trend" /> : null}
             <HealthChip row={health.get(t.strategy)} prefix="Rule:" />
-            <InfoTip label={`About the ${strategyLabel[t.strategy]} signal`}>
-              {ruleOf(t.strategy) ? `Why: ${ruleOf(t.strategy)!.why}. ` : ""}
-              {isLongTermRule(t.strategy)
-                ? "A long-term signal: it has no closing signal, no safety stop and no planned review date."
-                : hasSuperTrendExit(t.strategy)
-                  ? "It closes when its trend turns. No safety stop and no time limit."
-                  : t.strategy === "ma200_trend"
-                    ? "It closes when a session ends under its safety level. No planned review date."
-                    : "No fixed level to close at: in testing, holding to the planned review date did better than closing early."}
-            </InfoTip>
           </p>
           <p className="num mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-muted-foreground">
             <span>Signal ₹{price(Number(t.payload.close))}</span>
@@ -174,10 +176,12 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
       {openDips.map((d) => (
         <div key={d.id} className="rounded-md border border-border p-3 text-[13px] leading-5">
           <p className="flex flex-wrap items-center gap-2 font-medium">
-            Open {strategyLabel[d.strategy]} trade · {date(d.generated_at)}
+            <span>
+              Open {strategyLabel[d.strategy]} trade · {date(d.generated_at)}{" "}
+              <InfoTip label={`About the ${strategyLabel[d.strategy]} trade`}>Entered on a dip in a rising stock. {DIP_EXIT}.</InfoTip>
+            </span>
             {d.strategy === "rsi_dip" && tagged.has(checkKey(d.strategy, symbol, signalDayOf(d))) ? <CheckTag rule="rsi_dip" /> : null}
             <HealthChip row={health.get(d.strategy)} prefix="Rule:" />
-            <InfoTip label={`About the ${strategyLabel[d.strategy]} trade`}>Entered on a dip in a rising stock. {DIP_EXIT}.</InfoTip>
           </p>
           <p className="num mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-muted-foreground">
             <span>Entered ₹{price(Number(d.payload.fill))}</span>
@@ -190,13 +194,15 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
       {watches.map((w) => (
         <div key={w.strategy} className="rounded-md border border-border p-3 text-[13px] leading-5">
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium">
-            <span>{strategyLabel[w.strategy]} level for the next session</span>
+            <span>
+              {strategyLabel[w.strategy]} level for the next session{" "}
+              <InfoTip label="About this level">
+                From the close of {date(w.signal_day)}. If the price trades down to the level in the next session the rule enters
+                there; otherwise the level expires.
+              </InfoTip>
+            </span>
             {w.strategy === "rsi_dip" && tagged.has(checkKey(w.strategy, symbol, w.signal_day)) ? <CheckTag rule="rsi_dip" /> : null}
             <HealthChip row={health.get(w.strategy)} prefix="Rule:" />
-            <InfoTip label="About this level">
-              From the close of {date(w.signal_day)}. If the price trades down to the level in the next session the rule enters
-              there; otherwise the level expires.
-            </InfoTip>
           </p>
           <p className="num mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-muted-foreground">
             <span>
@@ -217,7 +223,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
         {openTrends.length || openDips.length || watches.length ? <div className="flex flex-col gap-3">{notes}</div> : null}
         {stayIn ? (
           can(s, "stay_in") ? (
-            <Panel title="Stay-in Plan" info="Optional: instead of closing on the planned review date, stay with a trend rule's bullish signal until the stock turns weak.">
+            <Panel title="Stay-in Plan" info="Optional: stay with a trend signal until the stock turns weak, instead of closing on the review date.">
               <StayInCard state={stayIn} held={held > 0} messages={stayInMessages} />
             </Panel>
           ) : (
@@ -226,7 +232,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
         ) : null}
         {q.segment !== "index" ? (
           can(s, "head_start") ? (
-            <Panel title="Am I too late?" info="How far the stock has moved above its 1-year low, and how closed-trade rules performed starting from this stage in 2007–Aug 2026 testing.">
+            <Panel title="Am I too late?" info="Where the price sits above its 1-year low, and how rules did from there in testing.">
               <HeadStart lastPrice={q.last_price} low={q.low_52w} high={q.high_52w} liveKeys={rules.map((r) => r.key)} />
             </Panel>
           ) : (
@@ -237,7 +243,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
           <Panel
             title="Your plan: stop and levels"
             meta={latestBuySignal ? `From the ${strategyLabel[latestBuySignal.strategy] ?? latestBuySignal.strategy} ${BULLISH.toLowerCase()} signal` : "From today's price"}
-            info="A stop and three price levels for your own plan, worked out from the price, its averages and RSI. Research, not advice."
+            info="Worked out from the price, its averages and RSI. Research, not advice."
           >
             <TradePlan
               key={q.symbol}
@@ -396,14 +402,14 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
   const tradesTab = (
     <Panel
       title={`Trade logs on ${q.symbol}`}
-      info="Every trade a rule took on this stock: when it turned bullish and bearish, the result, and how high and low the price went in between. Before costs. A rule's full record across all stocks is on the Signals page."
+      info="Every trade a rule took here, before costs. Full records are on the Signals page."
     >
       {logs.length ? <TradeLogs symbol={q.symbol} logs={logs} initialRule={initialRule} /> : <Empty title="No rules are switched on right now." />}
     </Panel>
   );
 
   const backtestTab = (
-    <Panel title="Backtest Lab" info="See what following one of our rules on this stock would have done to an amount, after costs, or try a monthly SIP.">
+    <Panel title="Backtest Lab" info="What following a rule, or a monthly SIP, would have done to an amount.">
       {candles.length >= 20 && logs.length ? <BacktestLab candles={candles} symbol={q.symbol} logs={logs} initialRule={initialRule} /> : <Empty title={logs.length ? "Not enough price history yet." : "No rules are switched on right now."} />}
     </Panel>
   );
@@ -423,8 +429,10 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
           <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <span className="num text-[15px] font-medium">{q.symbol}</span>
             <span className="num text-[30px] leading-none">₹{price(q.last_price)}</span>
-            <Delta value={q.change} kind="abs" className="text-[15px]" />
-            <Delta value={q.change_pct} className="text-[15px]" showGlyph={false} />
+            <span className="inline-flex gap-x-3 whitespace-nowrap">
+              <Delta value={q.change} kind="abs" className="text-[15px]" />
+              <Delta value={q.change_pct} className="text-[15px]" showGlyph={false} />
+            </span>
             <span className="text-[12px] text-muted-foreground">
               Close · {date(q.as_of)} · {PRICE_SOURCE}
             </span>
@@ -500,6 +508,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
               "No open signal"
             )
           }
+          foot={<p className="text-[11.5px] leading-4 text-muted-foreground">Research, not advice.</p>}
         />
         <Glance
           label="Research note"

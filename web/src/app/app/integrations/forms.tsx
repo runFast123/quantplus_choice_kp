@@ -9,11 +9,8 @@ import { fetchProviderModelsAction, saveAiKeyAction } from "./actions";
 
 const PRESET_MODELS: Record<string, { id: string; label: string }[]> = {
   anthropic: [
-    { id: "claude-3-7-sonnet-latest", label: "Claude 3.7 Sonnet (Latest recommended)" },
-    { id: "claude-3-5-sonnet-latest", label: "Claude 3.5 Sonnet" },
-    { id: "claude-3-5-haiku-latest", label: "Claude 3.5 Haiku (High speed)" },
-    { id: "claude-opus-5-5", label: "Claude Opus 5.5 (Deep research)" },
-    { id: "claude-3-opus-latest", label: "Claude 3 Opus" },
+    { id: "claude-sonnet-5-6", label: "Claude Sonnet 5.6 (recommended)" },
+    { id: "claude-opus-5-5", label: "Claude Opus 5.5 (deep research)" },
   ],
   openai: [
     { id: "gpt-4o", label: "GPT-4o (Flagship recommended)" },
@@ -180,7 +177,7 @@ export function AiKeyForm() {
         >
           <Input
             id="custom_model_id"
-            placeholder="e.g. claude-3-5-sonnet-20241022 or ft:gpt-4o:my-org:custom"
+            placeholder="e.g. claude-sonnet-5-6 or ft:gpt-4o:my-org:custom"
             maxLength={80}
             value={customModel}
             onChange={(e) => setCustomModel(e.target.value)}

@@ -62,7 +62,7 @@ export default async function MarketsPage({ searchParams }: PageProps<"/app/mark
       <PageHeader
         eyebrow={asOf ? `End of day · ${date(asOf)} · ${PRICE_SOURCE}` : `End of day · ${PRICE_SOURCE}`}
         title="Markets"
-        description="Every NSE stock, SME issue, major ETF and NSE index, with the last close."
+        description="NSE stocks, SMEs, big ETFs and indices."
       />
 
       <SectorPulse />

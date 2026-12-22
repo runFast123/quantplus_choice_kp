@@ -51,7 +51,7 @@ export default async function OverviewPage() {
     {
       key: "push",
       label: "Turn on browser notifications",
-      detail: "Hear about new signals without opening the app",
+      detail: "Hear about new signals",
       href: "/app/settings?tab=notifications",
       done: (pushRes.count ?? 0) > 0,
     },
@@ -103,7 +103,7 @@ export default async function OverviewPage() {
           <div className="col-span-2 flex flex-col justify-center gap-1 p-4 lg:col-span-3">
             <span className="text-[12.5px] text-muted-foreground">Your portfolio</span>
             <p className="text-[13.5px]">
-              No holdings yet. Add what you own to see its value and your P&amp;L here.{" "}
+              No holdings yet.{" "}
               <Link href="/app/portfolio" className="underline underline-offset-4">
                 Add a holding
               </Link>
@@ -142,7 +142,7 @@ export default async function OverviewPage() {
         >
           {radarSymbols.length === 0 ? (
             <Empty title="Your radar is empty." action={<ButtonLink href="/app/markets" size="sm">Browse the market</ButtonLink>}>
-              Add up to {ent?.max_watchlist_symbols ?? 10} stocks to follow. Their price, signals and research show up here.
+              Follow up to {ent?.max_watchlist_symbols ?? 10} stocks here.
             </Empty>
           ) : (
             <RadarList symbols={radarSymbols} quotes={allQuotes} sparks={sparks} notes={noteBySymbol} />
@@ -150,10 +150,10 @@ export default async function OverviewPage() {
         </Panel>
 
         <div className="flex min-w-0 flex-col gap-6">
-          <Panel title="Your signals" meta="Last 14 days" info="Bullish and bearish signals on stocks on your radar or in your portfolio, from the last 14 days. Research, not advice." bodyClassName="p-0">
+          <Panel title="Your signals" meta="Last 14 days" info="On stocks in your radar or portfolio." bodyClassName="p-0">
             {signals.length === 0 ? (
               <p className="px-4 py-6 text-[13px] text-muted-foreground">
-                {tracked.length ? "No signals on your stocks in the last 14 days." : "Signals on your stocks will show here."}
+                {tracked.length ? "No signals on your stocks in the last 14 days." : "Nothing yet."}
               </p>
             ) : (
               <ol>
@@ -175,6 +175,7 @@ export default async function OverviewPage() {
                 ))}
               </ol>
             )}
+            {signals.length ? <p className="border-t border-border px-4 py-2 text-[11.5px] text-muted-foreground">Research, not advice.</p> : null}
           </Panel>
 
           <Panel
@@ -187,7 +188,7 @@ export default async function OverviewPage() {
           >
             {headlines.length === 0 ? (
               <p className="text-[13px] text-muted-foreground">
-                {tracked.length ? "No headlines on your stocks yet." : "News about your stocks will show here."}
+                {tracked.length ? "No headlines on your stocks yet." : "Nothing yet."}
               </p>
             ) : (
               <NewsList items={headlines} showSummary={false} />

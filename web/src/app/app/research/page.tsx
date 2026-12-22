@@ -5,6 +5,7 @@ import { ArrowDownRightIcon, ArrowUpRightIcon, ChartLineUpIcon, MagnifyingGlassI
 import { FilterBar } from "@/components/market/filter-bar";
 import { ValueCheck } from "@/components/market/value-check";
 import { Badge, ScoreBar, StanceBadge } from "@/components/ui/data";
+import { InfoTip } from "@/components/ui/info-tip";
 import { Empty, PageHeader, Panel, TableWrap, td, tdNum, th, thNum, tr } from "@/components/ui/layout";
 import { date, price, signedInt } from "@/lib/format";
 import { LOW_PE, peTooLow, STRENGTH, type Valuation } from "@/lib/valuation";
@@ -55,14 +56,7 @@ export default async function ValuePage({ searchParams }: PageProps<"/app/resear
     <div className="flex flex-col gap-5">
       <PageHeader
         title="QuantsPulse Value"
-        description="Two plain reads of every stock: a research note after each close, and a check of its price against what the business earns. Summaries, not recommendations."
-        more={
-          <>
-            Two reads of every stock. The research note scores its trend, momentum, place in the year, the latest rule signal and
-            news tone after each close. The value check compares the price with what the business earns and owns, from its latest
-            yearly figures. Mechanical summaries, not recommendations.
-          </>
-        }
+        description="A score and a price check for every stock. Summaries, not recommendations."
       />
 
       {symbol ? <StockFocus db={s.supabase} symbol={symbol} close={keep({ symbol: "" })} /> : null}
@@ -120,10 +114,12 @@ async function NotesList({ db, str, sp, q, scope, mine, params, keep }: ListProp
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="max-w-[46rem] text-[12.5px] leading-5 text-muted-foreground">
-        {asOf ? <>Notes from the {date(asOf)} close. </> : null}Five signs, each scored from −2 to +2 and weighted: trend 30%, momentum
-        20%, place in the 52-week range 10%, the latest rule signal 15% and news tone 25%. The total runs from −100 to +100: constructive
-        is +25 and above, cautious −25 and below.
+      <p className="flex items-center gap-1 text-[12.5px] leading-5 text-muted-foreground">
+        {asOf ? <>Notes from the {date(asOf)} close.</> : <>Updated after each close.</>}
+        <InfoTip label="How the score works">
+          Five signs, each scored from −2 to +2 and weighted: trend 30%, momentum 20%, place in the 52-week range 10%, the latest rule
+          signal 15% and news tone 25%. The total runs from −100 to +100: constructive is +25 and above, cautious −25 and below.
+        </InfoTip>
       </p>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
@@ -375,10 +371,12 @@ async function StockFocus({ db, symbol, close }: { db: Db; symbol: string; close
         <p role="note" className="flex items-start gap-2 rounded-lg border border-border bg-card p-3 text-[13px] leading-5" data-testid="value-suspect">
           <WarningCircleIcon size={17} aria-hidden className="mt-0.5 shrink-0 text-loss" />
           <span>
-            <span className="font-medium">Pulse Value doesn&apos;t fit {symbol} right now.</span> A P/E of{" "}
-            {Number((valuation as Valuation).pe).toFixed(1)} means the price is under three years of last year&apos;s profit. That usually
-            means a one-off gain (a debt write-back, an asset or stake sale) carried the year, the company is in trouble, or the yearly
-            figures are off. Pulse Value assumes steady profits, so don&apos;t lean on this value check here.
+            <span className="font-medium">Pulse Value doesn&apos;t fit {symbol} right now.</span> Its P/E of{" "}
+            {Number((valuation as Valuation).pe).toFixed(1)} is unusually low, so don&apos;t lean on this value check.{" "}
+            <InfoTip label="Why a low P/E is a problem" className="-my-1">
+              The price is under three years of last year&apos;s profit. That usually means a one-off gain (a debt write-back, an asset or
+              stake sale) carried the year, the company is in trouble, or the yearly figures are off. Pulse Value assumes steady profits.
+            </InfoTip>
           </span>
         </p>
       ) : null}
@@ -409,9 +407,12 @@ async function ValueList({ db, str, sp, q, mine, params, keep }: ListProps) {
 
   return (
     <div className="flex flex-col gap-5">
-      <p className="max-w-[46rem] text-[12.5px] leading-5 text-muted-foreground">
-        Pulse Value is √(22.5 × earnings per share × book value per share). A price under it leaves a margin of safety; the seven
-        checks are the classic long-term value tests. From Yahoo Finance&apos;s latest yearly figures, never tested as a signal.
+      <p className="flex items-center gap-1 text-[12.5px] leading-5 text-muted-foreground">
+        From the latest yearly figures. Not a tested signal.
+        <InfoTip label="How Pulse Value works">
+          Pulse Value is √(22.5 × earnings per share × book value per share). A price under it leaves a margin of safety; the seven
+          checks are the classic long-term value tests. Figures from Yahoo Finance.
+        </InfoTip>
       </p>
 
       <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
@@ -545,9 +546,11 @@ async function ValueList({ db, str, sp, q, mine, params, keep }: ListProps) {
       </Panel>
       {leftOut ? (
         <p className="text-[12px] leading-5 text-muted-foreground" data-testid="value-left-out">
-          {leftOut} {leftOut === 1 ? "company" : "companies"} with a P/E under {LOW_PE} {leftOut === 1 ? "is" : "are"} left out. A P/E that low
-          usually means a one-off gain carried the year, the company is in trouble, or the figures are off, and Pulse Value assumes
-          steady profits.
+          {leftOut} {leftOut === 1 ? "company" : "companies"} with a P/E under {LOW_PE} {leftOut === 1 ? "is" : "are"} left out.{" "}
+          <InfoTip label="Why they are left out" className="-my-1">
+            A P/E that low usually means a one-off gain carried the year, the company is in trouble, or the figures are off, and Pulse
+            Value assumes steady profits.
+          </InfoTip>
         </p>
       ) : null}
     </div>

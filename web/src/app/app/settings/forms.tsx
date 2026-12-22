@@ -19,9 +19,7 @@ export function ExitRulesForm({ rules, chosen, stayIn }: { rules: readonly Rule[
             <input type="checkbox" name="rule" value={r.key} defaultChecked={chosen.includes(r.key)} className="mt-1 size-4 accent-primary" />
             <span className="text-[13px]">
               <span className="font-medium">{r.name}</span>
-              <span className="block text-[12px] leading-5 text-muted-foreground">
-                {r.kind === "trend" ? "Holds a trade for weeks or months." : "Trades are short, so it messages often. Off unless you turn it on."}
-              </span>
+              {r.kind === "trend" ? null : <span className="block text-[12px] leading-5 text-muted-foreground">Short trades, so it messages often.</span>}
             </span>
           </label>
         ))}
@@ -39,8 +37,8 @@ export function ExitRulesForm({ rules, chosen, stayIn }: { rules: readonly Rule[
           <span className="font-medium">Stay-in Plan</span>
           <span className="block text-[12px] leading-5 text-muted-foreground">
             {stayIn.allowed
-              ? "After a trend rule gives a bullish signal on a stock you hold, message me when it first turns weak (or reaches the rule's safety stop): the tested Stay-in Plan closes there. Off unless you turn it on."
-              : "Part of Pro: a message when a trend-rule stock you hold first turns weak."}
+              ? "Message me when a held stock with a trend signal turns weak or hits its safety stop."
+              : "Part of Pro."}
           </span>
         </span>
       </label>

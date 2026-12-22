@@ -24,8 +24,7 @@ export default async function WelcomePage({ searchParams }: PageProps<"/app/welc
         Before we open <em>the desk</em>.
       </h1>
       <p className="mt-3 text-[15px] leading-7 text-muted-foreground">
-        We record what you agree to — and when — so you can see and withdraw it later in Settings. Your holdings, watchlists and
-        alerts are private to you, including from any organisation you join.
+        Change these later in Settings. Your holdings and lists stay private.
       </p>
 
       {error === "save" ? (

@@ -113,7 +113,7 @@ export default async function DryRunPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Dry Run"
-        description="Try a plan on real past prices before you put in a rupee: pick stocks and an amount, and see what the money did and how bad the bad days got."
+        description="Try a plan on past prices, with no real money."
       />
       <DryRunStudio candidates={candidates} benchmark={nifty} health={Object.fromEntries(health)} />
     </div>

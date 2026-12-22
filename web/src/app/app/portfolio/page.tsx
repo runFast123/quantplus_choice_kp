@@ -30,7 +30,7 @@ export default async function PortfolioPage({ searchParams }: PageProps<"/app/po
   if (!can(s, "portfolio")) {
     return (
       <div className="flex flex-col gap-6">
-        <PageHeader title="Portfolio" description="Track what you own, your day and overall P&L, and how concentrated you are by sector." />
+        <PageHeader title="Portfolio" description="What you own and how it is doing." />
         <PlanGate feature="Portfolio tracking" />
       </div>
     );
@@ -123,7 +123,7 @@ export default async function PortfolioPage({ searchParams }: PageProps<"/app/po
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Portfolio"
-        description="Valued at the last close. Only you can see this: not workspace admins, not our support team."
+        description="At the last close. Only you can see it."
         actions={
           <div className="flex flex-wrap items-center gap-2.5">
             {ent?.max_portfolio_symbols != null ? (
@@ -155,7 +155,7 @@ export default async function PortfolioPage({ searchParams }: PageProps<"/app/po
         <Stat className="p-4" label="Day's P&L" value={<Delta value={sum.dayPnl} kind="inr" />} sub={<Delta value={sum.dayPct} />} />
         <Stat className="p-4" label="On shares you hold" value={<Delta value={sum.totalPnl} kind="inr" />} sub={<Delta value={sum.totalPct} />} />
         <Stat
-          className="p-4"
+          className="col-span-2 p-4 md:col-span-1"
           label="Realized gain"
           value={<Delta value={sales.length ? realized : null} kind="inr" />}
           sub={sales.length ? <Delta value={realizedCost ? (realized / realizedCost) * 100 : null} /> : "nothing sold yet"}
@@ -167,7 +167,7 @@ export default async function PortfolioPage({ searchParams }: PageProps<"/app/po
           title="Split and bonus changes"
           meta="last 30 days"
           id="adjustments"
-          info="When a company splits its shares or gives bonus shares, we change your quantity and average price so your gain or loss stays right. The money you put in stays the same. If your broker shows other numbers, undo it."
+          info="After a split or bonus, we adjust your quantity and average price; money invested stays the same. If your broker differs, undo it."
         >
           <ul className="divide-y divide-border/60">
             {adjustments.map((a) => (

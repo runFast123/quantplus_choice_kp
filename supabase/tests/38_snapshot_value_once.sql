@@ -27,6 +27,7 @@ insert into public.company_financials
   ('QPSV1', 'NSE', '2025-03-31', 1000, 200, 1500, 10, 20, 150, 100, 280, 100, 260, 60, 80),
   ('QPSV1', 'NSE', '2026-03-31', 1200, 240, 1600, 10, 24, 160, 100, 300, 100, 300, 70, 90);
 
+select private.refresh_value_scores();   -- stored since migration 83; the database cron runs it every 30 minutes
 select qp_t38.check((select s.value_margin_pct = v.margin_pct and s.value_checks = v.checks_met and s.value_margin_pct = 49.0
                        from public.market_snapshot s join public.market_valuation v using (symbol, exchange)
                       where s.symbol = 'QPSV1'), 'the same value numbers as the value check');

@@ -151,7 +151,7 @@ export function RecordTradeForm({
           </label>
         </div>
         <p className="mt-2 text-[12px] text-muted-foreground">
-          Charges are brokerage, STT, GST and stamp duty from your contract note. They count in your gains, not in the average price.
+          Brokerage and taxes from your contract note. They count in gains, not average price.
         </p>
       </details>
       <FormMessage state={state} />

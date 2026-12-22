@@ -217,7 +217,7 @@ export function ContractNoteModal({
                   {/* Extract action */}
                   <div className="flex items-center justify-between">
                     <p className="text-[11.5px] text-muted-foreground">
-                      Parsed with your BYOK AI key. PDF content is never saved or logged.
+                      Read with your AI key. The PDF is never saved or logged.
                     </p>
                     <button
                       type="button"

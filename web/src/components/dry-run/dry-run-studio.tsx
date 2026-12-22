@@ -352,8 +352,7 @@ export function DryRunStudio({ candidates, benchmark, health }: { candidates: Ca
                 Pick a few stocks
               </h2>
               <p className="mt-0.5 text-[12.5px] text-muted-foreground">
-                Fresh rule buys among India&apos;s 500 largest companies (last 3 weeks) and your Market Radar.{" "}
-                <span className="text-foreground">A match is research, not a tip.</span>
+                Recent rule matches and your radar. <span className="text-foreground">A match is research, not a tip.</span>
               </p>
             </div>
             <div className="relative w-full sm:w-60">
@@ -668,8 +667,7 @@ export function DryRunStudio({ candidates, benchmark, health }: { candidates: Ca
                   </p>
                   <ReplayChart points={replay.points} />
                   <p className="text-[11.5px] text-muted-foreground">
-                    Looking back flatters stocks picked today: you already know they&apos;re here now. Someone choosing on {date(replay.start)} couldn&apos;t have.
-                    The past doesn&apos;t repeat on schedule.
+                    Looking back flatters stocks picked today. Someone choosing on {date(replay.start)} couldn&apos;t have known.
                   </p>
                 </div>
               ) : (
@@ -678,7 +676,7 @@ export function DryRunStudio({ candidates, benchmark, health }: { candidates: Ca
             </div>
 
             <div role="tabpanel" id="dr-panel-bad" aria-labelledby="dr-tab-bad" hidden={tab !== "bad"}>
-              <p className="mb-3 text-[12.5px] text-muted-foreground">The roughest stretches this money went through in the replay. Every plan has them; better to see them now.</p>
+              <p className="mb-3 text-[12.5px] text-muted-foreground">The worst stretches in the replay.</p>
               {bad ? (
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3" data-testid="dry-run-bad-days">
                   <Tile
@@ -717,7 +715,7 @@ export function DryRunStudio({ candidates, benchmark, health }: { candidates: Ca
                   {passed}
                   <span className="text-[16px] text-muted-foreground">/{rails.length}</span>
                 </p>
-                <p className="text-[12.5px] text-muted-foreground">General investing basics, checked on your plan. They describe good habits, not what to buy.</p>
+                <p className="text-[12.5px] text-muted-foreground">Good habits, not what to buy.</p>
               </div>
               <ul className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
                 {rails.map((g) => (

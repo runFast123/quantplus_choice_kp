@@ -103,6 +103,10 @@ Requirement IDs refer to `docs/BRD.md`.
       (`blog/data.ts`, `compare_blog.py`); retire or re-run. `trade-field-data.ts` needs `npm run trade-field` after the replay.
 - [ ] Daily history is 2.5 years in the database (owner, 21 Dec: keep for now); 20 years would need ~300 MB more and the
       database is already 521 MB (Supabase free plan cap 500 MB).
+- [ ] Stay-in Plan: its card shows a record tested on the old rules and calls a trade "ended" on an intraday low while the
+      rule (closing prices) keeps it open. Hide it or re-test it for the ADR-086 rules (owner's call).
+- [ ] When Yahoo publishes late, stocks sit on two dates (21 Dec 2026: 637 of ~3,600 had the new day) and the Overview's
+      rose/fell line mixes them; count one session only.
 - [ ] The landing page's product tour video (ADR-074) still shows the older stock page (Signals Chart, five answers, buy/exit marks); record it again.
 
 ## Known limitations (by design for now)

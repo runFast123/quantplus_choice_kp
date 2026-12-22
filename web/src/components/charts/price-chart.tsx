@@ -24,13 +24,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { price as fmtPrice, volume as fmtVolume } from "@/lib/format";
 import { bollinger, ema, macd, rsi, type Series } from "@/lib/indicators";
 import { explainMarker, signalAction, tradeFor, type TradeView } from "@/lib/signal-trade";
-import { isRule, ruleTag, type Rule } from "@/lib/rules";
+import { isRule, ruleTag, strategyName, type Rule } from "@/lib/rules";
 import { BEARISH, BULLISH, PULSE_LEVELS } from "@/lib/signal-words";
 import { istDay } from "@/lib/trade-log";
 import { groupMarkers, labelGapPx, labelRuns, runText } from "@/lib/chart-marker-groups";
 import { deduplicateChartSignals, type RawChartMarker } from "@/lib/trade-plan";
 import type { Candle } from "@/lib/types";
-import { LineSegmentIcon, PlayCircleIcon, TableIcon, XIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, LineSegmentIcon, PlayCircleIcon, TableIcon, XIcon } from "@phosphor-icons/react";
 import { ChartMenu, MenuGroup, Swatch, type SwatchKind } from "./chart-controls";
 import { ChartReplay } from "./chart-replay";
 import { selectRule, useChartSelection } from "./chart-selection";
@@ -132,10 +132,6 @@ function computeSma(candles: Candle[], period: number) {
 
 
 /** "14 Oct 25" from an IST day (YYYY-MM-DD). */
-const fmtDayShort = (day: string) => {
-  const [y, mo, d] = day.split("-").map(Number);
-  return `${d} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][mo - 1]} ${String(y).slice(2)}`;
-};
 
 const markerKey = (m: ChartMarker) => `${m.ts}|${m.label}`;
 
@@ -478,6 +474,7 @@ export function PriceChart({
     [selectedSignal, allPlanMarkers],
   );
 
+  const [detailsOpen, setDetailsOpen] = useState(false);
   // The journey of the trade opened from the Trade logs, while that trade is the one showing.
   const journeyView =
     trade && selection.focus?.journey && selection.focus.strategy === trade.entry.strategy && istDay(selection.focus.ts) === istDay(trade.entry.ts)
@@ -1244,130 +1241,76 @@ export function PriceChart({
 
 
       {/* Interactive Chart Canvas, with the trade view and new-signal rings drawn over it */}
-      <div className="relative flex flex-col">
-        {/* The hovered or selected signal: over the top of the chart, or under it on a phone, where it would hide the
-            candles. Never above it: a line that comes and goes there makes the plot jump on every hover. */}
+      <div className="relative">
+        {/* The hovered or selected signal, in two words. It floats, so hovering never moves the plot; everything else about
+            the trade is in the closed "Trade details" bar below and in the Trade logs. */}
         {activeSignal ? (
-          <div data-testid="signal-hud" className="order-last mt-2 flex flex-col items-start gap-1 sm:pointer-events-none sm:absolute sm:left-2 sm:right-16 sm:top-2 sm:z-10 sm:order-none sm:mt-0">
-            {activeSignal ? (() => {
-              const isGainTone = pointsUp(activeSignal);
-              const badgeTitle = isGainTone ? `▲ ${BULLISH}` : `▼ ${BEARISH}`;
-
-              return (
-                <div
-                  className={clsx(
-                    "num pointer-events-auto inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-md border bg-card px-2.5 py-0.5 text-[11px] font-medium shadow-xs",
-                    isGainTone
-                      ? "border-gain/40 text-gain"
-                      : "border-loss/40 text-loss",
-                  )}
-                >
-                  <span className="font-bold">{badgeTitle}</span>
-                  <span className="font-semibold text-foreground">· {activeSignal.label}</span>
-                  {activeSignal.price ? <span>@ ₹{fmtPrice(activeSignal.price)}</span> : null}
-                  {activeSignal.stop ? <span className="text-muted-foreground">(Stop: ₹{fmtPrice(activeSignal.stop)})</span> : null}
-                  {activeSignal.target1 ? <span className="text-gain font-semibold">({PULSE_LEVELS[0]}: ₹{fmtPrice(activeSignal.target1)})</span> : null}
-                  {activeSignal.target2 ? <span className="text-gain font-semibold">({PULSE_LEVELS[1]}: ₹{fmtPrice(activeSignal.target2)})</span> : null}
-                  {activeSignal.pnlPct != null ? (
-                    <span className={clsx("font-bold", activeSignal.pnlPct >= 0 ? "text-gain" : "text-loss")}>
-                      ({activeSignal.pnlPct >= 0 ? "+" : ""}{activeSignal.pnlPct.toFixed(2)}%)
-                    </span>
-                  ) : null}
-                  {activeSignal.barsHeld != null ? (
-                    <span className="text-muted-foreground text-[10.5px]">· {activeSignal.barsHeld} sessions</span>
-                  ) : null}
-                  {selectedSignal ? (
-                    <button
-                      type="button"
-                      onClick={() => setSelectedSignal(null)}
-                      className="ml-1 text-[9.5px] uppercase font-bold underline opacity-80 hover:opacity-100 cursor-pointer"
-                    >
-                      Clear
-                    </button>
-                  ) : null}
-                </div>
-              );
-            })() : null}
-          {/* A pile-up on one day: how many signals, and which trades the exits close */}
-          {activeSignal && sameDaySignals.length > 1 ? (() => {
-            const opened = sameDaySignals.filter((m) => m.entryDay);
-            return (
-              <p data-testid="signal-group" className="max-w-full rounded border border-border/60 bg-card px-2 py-1 text-[12px] leading-5 text-muted-foreground shadow-xs">
-                <span className="num font-semibold text-foreground">
-                  {sameDaySignals.length} {pointsUp(activeSignal) ? "bullish" : "bearish"} signals
-                </span>{" "}
-                on this day
-                {opened.length
-                  ? `, closing trades opened ${opened
-                      .slice(0, 8)
-                      .map((m) => `${fmtDayShort(m.entryDay!)}${m.pnlPct != null ? ` (${m.pnlPct >= 0 ? "+" : "−"}${Math.abs(m.pnlPct).toFixed(1)}%)` : ""}`)
-                      .join(", ")}${opened.length > 8 ? ` and ${opened.length - 8} more` : ""}`
-                  : ""}
-                {". "}Click the arrow again to step through them.
-              </p>
-            );
-          })() : null}
-
-          {/* What the hovered or selected signal means, in plain words */}
-          {activeSignal && explainMarker(activeSignal) ? (
-            <p data-testid="signal-explainer" className="max-w-full rounded border border-border/60 bg-card px-2 py-1 text-[12px] leading-5 text-muted-foreground shadow-xs">
-              {explainMarker(activeSignal)}
-              {!selectedSignal ? <span className="ml-1">Click its arrow to see how the trade played out.</span> : null}
-            </p>
-          ) : null}
+          <div
+            data-testid="signal-hud"
+            className={clsx(
+              "pointer-events-none absolute left-2 top-2 z-10 inline-flex items-center gap-1.5 rounded-md border bg-card px-2 py-0.5 text-[12px] font-medium",
+              pointsUp(activeSignal) ? "border-gain/40 text-gain" : "border-loss/40 text-loss",
+            )}
+          >
+            {pointsUp(activeSignal) ? `▲ ${BULLISH}` : `▼ ${BEARISH}`}
+            {sameDaySignals.length > 1 ? <span className="num">×{sameDaySignals.length}</span> : null}
+            {strategyFilter === "all" && activeSignal.strategy ? <span className="font-normal text-muted-foreground">{strategyName(activeSignal.strategy)}</span> : null}
+            {selectedSignal ? (
+              <button type="button" aria-label="Clear the selected signal" onClick={() => setSelectedSignal(null)} className="pointer-events-auto -mr-1 grid size-5 place-items-center rounded text-muted-foreground hover:text-foreground">
+                <XIcon size={11} aria-hidden />
+              </button>
+            ) : null}
           </div>
         ) : null}
-        <div className="relative">
-          <div
-            ref={el}
-            data-testid="price-chart"
-            data-panes={1 + panesBelow}
-            className={clsx(
-              "w-full rounded border border-border/40 bg-background/50",
-              panesBelow === 0 && "h-[420px] md:h-[480px] lg:h-[520px]",
-              panesBelow === 1 && "h-[540px] md:h-[600px] lg:h-[640px]",
-              panesBelow === 2 && "h-[660px] md:h-[720px] lg:h-[760px]",
-              drawing && "cursor-crosshair",
-            )}
-            role="img"
-            aria-label={`${symbol} daily price chart, ${range}${showMacd ? ", with MACD" : ""}${showRsi ? ", with RSI" : ""}${levels.length ? `, your lines at ${levels.map((l) => `₹${fmtPrice(l)}`).join(", ")}` : ""}`}
-          />
-          {overlay ? (
-            <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-              {trade
-                ? overlay.zones.map((z) => (
-                    <div
-                      key={`${markerKey(trade.entry)}-${z.kind}`}
-                      data-testid={`trade-zone-${z.kind}`}
-                      className={clsx(
-                        "animate-fade-quick absolute border-y",
-                        z.kind === "reward" ? "bg-gain-soft border-gain/40" : "bg-loss-soft border-loss/40",
-                      )}
-                      style={{ left: z.left, top: z.top, width: z.width, height: z.height }}
-                    />
-                  ))
-                : null}
-              {trade && overlay.label && trade.risk ? (
-                <span
-                  key={`${markerKey(trade.entry)}-label`}
-                  className="animate-fade-quick num absolute rounded bg-card/95 px-1.5 py-0.5 text-[11px] font-medium text-foreground shadow-xs ring-1 ring-border"
-                  style={{ left: overlay.label.left, top: overlay.label.top }}
-                >
-                  {trade.direction === "long" ? `▲ ${BULLISH}` : `▼ ${BEARISH}`} · stop {((trade.risk / trade.entryPrice) * 100).toFixed(1)}% away
-                  {trade.exit ? null : " · open"}
-                </span>
-              ) : null}
-              {overlay.rings.map((r) => (
-                <span
-                  key={r.key}
-                  data-testid="new-signal-ring"
-                  className={clsx("signal-ring", r.up ? "text-gain" : "text-loss")}
-                  style={{ left: r.left, top: r.top }}
-                />
-              ))}
-            </div>
-          ) : null}
-        </div>
+        <div
+          ref={el}
+          data-testid="price-chart"
+          data-panes={1 + panesBelow}
+          className={clsx(
+            "w-full rounded border border-border/40 bg-background/50",
+            panesBelow === 0 && "h-[420px] md:h-[480px] lg:h-[520px]",
+            panesBelow === 1 && "h-[540px] md:h-[600px] lg:h-[640px]",
+            panesBelow === 2 && "h-[660px] md:h-[720px] lg:h-[760px]",
+            drawing && "cursor-crosshair",
+          )}
+          role="img"
+          aria-label={`${symbol} daily price chart, ${range}${showMacd ? ", with MACD" : ""}${showRsi ? ", with RSI" : ""}${levels.length ? `, your lines at ${levels.map((l) => `₹${fmtPrice(l)}`).join(", ")}` : ""}`}
+        />
+        {overlay ? (
+          <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+            {trade
+              ? overlay.zones.map((z) => (
+                  <div
+                    key={`${markerKey(trade.entry)}-${z.kind}`}
+                    data-testid={`trade-zone-${z.kind}`}
+                    className={clsx(
+                      "animate-fade-quick absolute border-y",
+                      z.kind === "reward" ? "bg-gain-soft border-gain/40" : "bg-loss-soft border-loss/40",
+                    )}
+                    style={{ left: z.left, top: z.top, width: z.width, height: z.height }}
+                  />
+                ))
+              : null}
+            {trade && overlay.label && trade.risk ? (
+              <span
+                key={`${markerKey(trade.entry)}-label`}
+                className="animate-fade-quick num absolute rounded bg-card/95 px-1.5 py-0.5 text-[11px] font-medium text-foreground shadow-xs ring-1 ring-border"
+                style={{ left: overlay.label.left, top: overlay.label.top }}
+              >
+                {trade.direction === "long" ? `▲ ${BULLISH}` : `▼ ${BEARISH}`} · stop {((trade.risk / trade.entryPrice) * 100).toFixed(1)}% away
+                {trade.exit ? null : " · open"}
+              </span>
+            ) : null}
+            {overlay.rings.map((r) => (
+              <span
+                key={r.key}
+                data-testid="new-signal-ring"
+                className={clsx("signal-ring", r.up ? "text-gain" : "text-loss")}
+                style={{ left: r.left, top: r.top }}
+              />
+            ))}
+          </div>
+        ) : null}
       </div>
       {trade ? (
         <p className="sr-only" aria-live="polite">
@@ -1377,8 +1320,31 @@ export function PriceChart({
           {trade.exit ? `, closed ${new Date(trade.exit.ts).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })}` : ", still open"}.
         </p>
       ) : null}
-      {trade && journeyView ? <SignalJourneyCard key={`journey-${markerKey(trade.entry)}`} symbol={symbol} view={journeyView} candles={candles} /> : null}
-      {trade ? <TradeOdds key={markerKey(trade.entry)} symbol={symbol} candles={candles} trade={trade} markers={allPlanMarkers} /> : null}
+      {/* Everything else about the trade, one closed bar; its contents are only worked out once it is opened. */}
+      {trade ? (
+        <details data-testid="trade-details" open={detailsOpen} onToggle={(e) => setDetailsOpen(e.currentTarget.open)} className="group rounded-md border border-border">
+          <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-[12.5px] font-medium [&::-webkit-details-marker]:hidden">
+            Trade details
+            <CaretDownIcon size={13} aria-hidden className="text-muted-foreground transition-transform duration-150 group-open:rotate-180" />
+          </summary>
+          {detailsOpen ? (
+            <div className="flex flex-col gap-3 border-t border-border p-3">
+              {activeSignal && explainMarker(activeSignal) ? (
+                <p data-testid="signal-explainer" className="text-[12.5px] leading-5 text-muted-foreground">
+                  {explainMarker(activeSignal)}
+                </p>
+              ) : null}
+              {activeSignal && sameDaySignals.length > 1 ? (
+                <p data-testid="signal-group" className="text-[12.5px] leading-5 text-muted-foreground">
+                  One of <span className="num">{sameDaySignals.length}</span> {pointsUp(activeSignal) ? "bullish" : "bearish"} signals that day. Click the arrow again for the next one.
+                </p>
+              ) : null}
+              {journeyView ? <SignalJourneyCard key={`journey-${markerKey(trade.entry)}`} symbol={symbol} view={journeyView} candles={candles} /> : null}
+              <TradeOdds key={markerKey(trade.entry)} symbol={symbol} candles={candles} trade={trade} markers={allPlanMarkers} />
+            </div>
+          ) : null}
+        </details>
+      ) : null}
 
       {/* Accessible Daily OHLCV Table View (MASTER.md §Charts & WCAG 2.1 AA) */}
       {showDataTable && visible.length > 0 && (

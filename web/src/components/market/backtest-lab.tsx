@@ -169,8 +169,7 @@ export function BacktestLab({ symbol, candles, logs, initialRule }: BacktestLabP
               )}
 
               <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-                Uses {active.name}&rsquo;s recorded signals on {symbol}, the same trades as Trade logs. After your cost, before tax. Past results on one
-                stock, not a forecast or advice.
+                After your cost, before tax. Past results on one stock, not a forecast or advice.
                 {result && result.summary.slices > 1
                   ? ` Trades overlap here, so the amount is split into ${result.summary.slices} equal parts, one for each trade that can be open at once; gains are not reinvested.`
                   : ""}
@@ -262,7 +261,7 @@ export function BacktestLab({ symbol, candles, logs, initialRule }: BacktestLabP
             <Empty title="Not enough price history for a SIP yet." />
           )}
           <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-            Uses {symbol}&rsquo;s daily closing prices. Before costs and tax. Past results on one stock, not a forecast or advice.
+            Before costs and tax. Past results on one stock, not a forecast or advice.
           </p>
         </>
       )}

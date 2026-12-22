@@ -111,6 +111,7 @@ const ALL_STRATEGIES: { key: string; title: string; short: string; rule: string;
 ];
 // The rule cards fill whole rows on wide screens: rows of three, and a short last row shares its row.
 const ruleSpan = (i: number, n: number) => {
+  if (n === 4) return "xl:col-span-3"; // two by two, not three and a stretched one
   const lastRow = n % 3;
   const inLast = i >= n - lastRow;
   return clsx(
@@ -225,8 +226,8 @@ export default async function SignalsPage({
           stop: null,
           stopTitle: "No safety stop: the rule closes the trade itself",
           status: { label: "Open", tone: "neutral" as const },
-          next: "Closed by the rule itself",
-          nextSub: "no fixed level",
+          next: "Rule closes it",
+          nextSub: "",
           nextTitle: "No fixed level and no time limit: the rule closes the trade itself",
         },
       };
@@ -242,9 +243,14 @@ export default async function SignalsPage({
           stop,
           stopTitle: "Safety stop below the signal price",
           status: strongTrendStatus(stop, last),
-          next: `Review ~${date(reviewDate(sg.generated_at).toISOString())}`,
-          nextSub: "planned review",
-          nextTitle: "No fixed level: a planned review (the exact day depends on holidays)",
+          // Trend Strength closes under its safety level only (ADR-086); the other stop-and-review rules keep their date.
+          ...(sg.strategy === "ma200_trend"
+            ? { next: "Closes below it", nextSub: "", nextTitle: "The trade closes when the price ends a day under its safety level" }
+            : {
+                next: `Review ~${date(reviewDate(sg.generated_at).toISOString())}`,
+                nextSub: "planned review",
+                nextTitle: "No fixed level: a planned review (the exact day depends on holidays)",
+              }),
         },
       };
     }
@@ -258,7 +264,7 @@ export default async function SignalsPage({
           stopTitle: "Safety stop under the entry price",
           status: dipStatus(stop, last),
           next: "Closes on the bounce",
-          nextSub: "with a time limit",
+          nextSub: "time limit",
           nextTitle: DIP_EXIT,
         },
       };
@@ -334,7 +340,7 @@ export default async function SignalsPage({
                         {strategyLabel[sg.strategy]} · {date(sg.generated_at)}
                       </p>
                     </div>
-                    {own ? <Badge tone={own.status.tone}>{own.status.label}</Badge> : null}
+                    {own && own.status.tone === "loss" ? <Badge tone={own.status.tone}>{own.status.label}</Badge> : null}
                   </div>
                   <p className="num flex flex-wrap items-baseline gap-x-2 text-[12.5px]">
                     <span className="text-muted-foreground">₹{price(at)} →</span>
@@ -526,9 +532,9 @@ export default async function SignalsPage({
                     <th className={th}>Rule</th>
                     <th className={thNum}>Price then</th>
                     <th className={thNum}>Stop</th>
-                    <th className={thNum}>Next level or review</th>
+                    <th className={thNum}>Next step</th>
                     <th className={thNum}>Last close</th>
-                    <th className={thNum}>Change since</th>
+                    <th className={thNum}>Change</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -664,7 +670,7 @@ export default async function SignalsPage({
         })}
       </div>
       <p className="flex items-center gap-1 text-[12px] leading-5 text-muted-foreground">
-        Each rule is checked after every close and never changed or switched off on its own.
+        Never changed or switched off on its own.
         <InfoTip label="How the rules are checked">
           Each rule&apos;s last 40 finished trades are compared with how it did in testing, and every losing trade is sorted by what
           went wrong. A rule that drifts outside its normal range is flagged for review, because a short bad run is usually just
@@ -691,8 +697,8 @@ export default async function SignalsPage({
                 <thead>
                   <tr>
                     <th className={th}>Rule</th>
-                    <th className={thNum}>Trades closed</th>
                     <th className={thNum}>Made money</th>
+                    <th className={thNum}>Trades closed</th>
                     <th className={thNum}>Average trade</th>
                     <th className={thNum}>Higher after 20 sessions</th>
                     <th className={thNum}>Vs the Nifty 500 (points)</th>
@@ -705,8 +711,8 @@ export default async function SignalsPage({
                     return (
                       <tr key={`${r.strategy}-${r.side}`} className={tr}>
                         <td className={td}>{strategyLabel[r.strategy] ?? r.strategy}</td>
-                        <td className={tdNum}>{t ? Number(t.trades).toLocaleString("en-IN") : "—"}</td>
                         <td className={tdNum}>{t ? pct(t.made_money_pct) : "—"}</td>
+                        <td className={tdNum}>{t ? Number(t.trades).toLocaleString("en-IN") : "—"}</td>
                         <td className={tdNum}>{t ? <Delta value={t.avg_result_pct == null ? null : Number(t.avg_result_pct)} /> : "—"}</td>
                         <td className={tdNum}>{pct(r.up_20_pct)}</td>
                         <td className={tdNum}>
@@ -801,7 +807,8 @@ export default async function SignalsPage({
     <div className="flex flex-col gap-5">
       <PageHeader
         title="Signals"
-        description={`${Count} simple rules scan every NSE stock after each close. Signals are research prompts, not advice.`}
+        description="Signals are research prompts, not advice."
+        more={`${Count} rules check every NSE stock after each close.`}
         actions={
           <div role="group" aria-label="Stocks" className="flex rounded-md border border-border p-0.5 text-[12.5px]">
             {(["mine", "all"] as const).map((k) => (
@@ -823,7 +830,7 @@ export default async function SignalsPage({
       />
 
       {/* Today in one row: the market, what fired, what to watch, how the rules are doing */}
-      <section aria-label="Today" className="panel grid grid-cols-2 lg:grid-cols-4">
+      <section aria-label="Today" className={clsx("panel grid grid-cols-2", hasDip ? "lg:grid-cols-4" : "lg:grid-cols-3")}>
         <div className="col-span-2 flex items-start gap-3 border-b border-border p-4 lg:col-span-1 lg:border-b-0 lg:border-r" role="region" aria-label="Market weather">
           <WeatherIcon size={22} weight="duotone" aria-hidden className="mt-0.5 shrink-0 text-muted-foreground" />
           <div className="min-w-0">
@@ -836,16 +843,18 @@ export default async function SignalsPage({
             </p>
           </div>
         </div>
-        <a href="#today" className="flex flex-col gap-1 border-r border-border p-4 hover:bg-foreground/[0.02]">
+        <a href="#today" className={clsx("flex flex-col gap-1 border-r border-border p-4 hover:bg-foreground/[0.02]", !hasDip && "col-span-2 lg:col-span-1")}>
           <span className="eyebrow">Fresh bullish</span>
           <span className="num text-[22px] leading-7">{fresh.length}</span>
           <span className="text-[11.5px] text-muted-foreground">last 7 days</span>
         </a>
-        <a href="#today" className="flex flex-col gap-1 p-4 hover:bg-foreground/[0.02] lg:border-r lg:border-border">
-          <span className="eyebrow">To watch next session</span>
-          <span className="num text-[22px] leading-7">{watches.length}</span>
-          <span className="text-[11.5px] text-muted-foreground">dip entry levels</span>
-        </a>
+        {hasDip ? (
+          <a href="#today" className="flex flex-col gap-1 p-4 hover:bg-foreground/[0.02] lg:border-r lg:border-border">
+            <span className="eyebrow">To watch next session</span>
+            <span className="num text-[22px] leading-7">{watches.length}</span>
+            <span className="text-[11.5px] text-muted-foreground">dip entry levels</span>
+          </a>
+        ) : null}
         <a href="#rules" className="col-span-2 flex flex-col gap-1 border-t border-border p-4 hover:bg-foreground/[0.02] lg:col-span-1 lg:border-t-0">
           <span className="eyebrow">Rules lately</span>
           <span className="num text-[22px] leading-7">

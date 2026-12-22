@@ -78,8 +78,7 @@ export function PushControls() {
   return (
     <div className="flex max-w-xl flex-col gap-4" data-testid="push-controls" data-status={status}>
       <p className="text-[13px] leading-6 text-muted-foreground">
-        Get bearish signals on stocks you hold, research stance changes and plan reminders as browser notifications.
-        They arrive after each market close, with the same text as the bell in the app.
+        After each close: bearish signals on your holdings, research changes and plan reminders.
       </p>
       {status === "unsupported" ? (
         <p className="text-[13px]">This browser can&apos;t show web notifications. On iPhone, add QuantsPulse to your Home Screen first (Share → Add to Home Screen), then open it from there.</p>

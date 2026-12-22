@@ -10,8 +10,8 @@ import { checkRows, marginSentence, STRENGTH, type FinancialYear, type Valuation
  * The stock page's Value tab (ADR-070): Pulse Value against the price, the seven value checks and the business's
  * strength, then its last few years. Research on Yahoo's yearly figures, never a tested signal.
  */
-/** Crores, Indian grouping, no decimals: ₹1,66,417 Cr. */
-const cr = (v: number) => `${v < 0 ? "−" : ""}₹${Math.round(Math.abs(v) / 1e7).toLocaleString("en-IN")} Cr`;
+/** Crores, Indian grouping, no decimals: 1,66,417 (the column heading carries "₹ Cr"). */
+const cr = (v: number) => `${v < 0 ? "−" : ""}${Math.round(Math.abs(v) / 1e7).toLocaleString("en-IN")}`;
 
 export function ValueCheck({ v, years }: { v: Valuation | null; years: FinancialYear[] }) {
   if (!v) {
@@ -31,7 +31,7 @@ export function ValueCheck({ v, years }: { v: Valuation | null; years: Financial
       <div className="flex min-w-0 flex-col gap-5">
         <Panel
           title="Pulse Value"
-          info="What the business is worth from its profit and its assets: √(22.5 × earnings per share × book value per share). A price well below it leaves a margin of safety."
+          info="√(22.5 × earnings per share × book value per share). A price well below it leaves a margin of safety."
         >
           {v.pulse_value == null || v.margin_pct == null ? (
             <p className="text-[13.5px] text-muted-foreground">No Pulse Value: the company made a loss or has no book value in its latest year.</p>
@@ -124,10 +124,10 @@ export function ValueCheck({ v, years }: { v: Valuation | null; years: Financial
                 <thead>
                   <tr>
                     <th className={th}>Year to</th>
-                    <th className={thNum}>Revenue</th>
-                    <th className={thNum}>Profit</th>
+                    <th className={thNum}>Revenue ₹Cr</th>
+                    <th className={thNum}>Profit ₹Cr</th>
                     <th className={thNum}>Profit / share</th>
-                    <th className={thNum}>Free cash</th>
+                    <th className={thNum}>Free cash ₹Cr</th>
                   </tr>
                 </thead>
                 <tbody>

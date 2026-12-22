@@ -34,7 +34,7 @@ export function MarketBreadthCard({ breadth }: { breadth: MarketBreadthData }) {
     <Panel
       title="How the market moved"
       meta={asOf ? date(asOf) : undefined}
-      info="Every NSE stock that closed up or down on the last trading day. When most stocks move the same way, the move is broad, not just a few big names."
+      info="When most stocks move the same way, the move is broad, not just a few big names."
       actions={
         <Link prefetch={false} href="/app/markets" className="inline-flex items-center gap-1 text-[12px] text-muted-foreground transition-colors hover:text-foreground">
           All {total > 0 ? total.toLocaleString("en-IN") : ""} stocks <ArrowUpRightIcon size={12} aria-hidden />
@@ -66,8 +66,8 @@ export function MarketBreadthCard({ breadth }: { breadth: MarketBreadthData }) {
             <div style={{ width: `${downPct}%` }} className="rounded-r-full bg-loss" />
           </div>
           <div className="flex justify-between text-[12px]">
-            <span className="num text-gain">▲ {Math.round(upPct)}% rose</span>
-            <span className="num text-loss">▼ {Math.round(downPct)}% fell</span>
+            <span className="num text-gain">▲ {Math.round(upPct)}%</span>
+            <span className="num text-loss">▼ {Math.round(downPct)}%</span>
           </div>
         </div>
 

@@ -21,7 +21,7 @@ export default async function ImportTradesPage() {
       </Link>
       <PageHeader
         title="Import your trades"
-        description="Bring in every buy and sell from your broker's tradebook, so your portfolio knows what you paid, when, and what each sale made."
+        description="Upload your broker's tradebook: every buy and sell."
       />
     </>
   );

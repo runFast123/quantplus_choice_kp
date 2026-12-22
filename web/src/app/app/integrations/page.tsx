@@ -1,13 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  BrowserIcon,
   CheckCircleIcon,
   DownloadSimpleIcon,
-  FileCsvIcon,
   LockIcon,
-  SparkleIcon,
-} from "@phosphor-icons/react/ssr";
+  } from "@phosphor-icons/react/ssr";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { Badge } from "@/components/ui/data";
 import { ButtonLink } from "@/components/ui/button";
@@ -20,7 +17,7 @@ import { AiKeyForm } from "./forms";
 export const metadata: Metadata = { title: "Integrations & Extensions" };
 
 // Keep in step with extension/manifest.json when the zip in public/downloads is rebuilt.
-const EXTENSION_VERSION = "1.2.3";
+const EXTENSION_VERSION = "1.2.4";
 
 export default async function IntegrationsPage() {
   const s = await requireSession();
@@ -35,18 +32,14 @@ export default async function IntegrationsPage() {
     <div className="flex flex-col gap-8 max-w-4xl">
       <PageHeader
         title="Integrations & Extensions"
-        description="See QuantsPulse signals on your broker's chart, bring in holdings from your broker, or add your own AI key."
+        description="Connect your broker chart, holdings or AI key."
       />
 
       {/* 1. Chrome extension */}
       <section className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <BrowserIcon size={20} className="text-coral-ink" aria-hidden />
-          <h2 className="display text-[22px]">Chrome extension</h2>
-        </div>
         <Panel
-          title="Signals on your broker's chart"
-          info="The extension spots the stock or index open on your broker or TradingView and shows its latest signal, safety stop and plan in a small bar on the chart, with more in a side panel. Works on Choice FinX, Zerodha Kite, Groww, Angel One, Upstox, Dhan, Fyers, Kotak Neo, TradingView and more."
+          title="Chrome extension"
+          info="Shows the open stock's latest signal, safety stop and plan on your chart. Works on Choice FinX, Zerodha Kite, Groww, Angel One, Upstox, Dhan, Fyers, Kotak Neo, TradingView and more."
         >
           <div className="flex flex-col gap-5 text-[13.5px]">
 
@@ -74,33 +67,32 @@ export default async function IntegrationsPage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <CheckCircleIcon size={18} className="text-gain shrink-0" aria-hidden />
-                  <span className="text-[13px] font-medium text-foreground">Signed in</span>
+                  <span className="text-[13px] font-medium text-foreground">The extension uses your sign-in</span>
                 </div>
                 <div className="flex items-center gap-1.5 text-muted-foreground text-[11.5px] min-w-0 max-w-full">
                   <LockIcon size={13} className="shrink-0" aria-hidden />
                   <span className="num truncate">{s.email}</span>
                 </div>
               </div>
-              <p className="mt-2 text-[12px] leading-5 text-muted-foreground">The extension uses this sign-in.</p>
             </div>
 
             <details className="rounded-lg border border-border bg-card/60 p-4">
               <summary className="cursor-pointer select-none text-[13px] font-medium">How to install (2 minutes)</summary>
               <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-[12.5px] leading-relaxed text-muted-foreground">
                 <li>
-                  Click <strong>&ldquo;Download Extension (.zip)&rdquo;</strong> above and extract the downloaded ZIP file to a folder on your computer (e.g. into your Documents or Tools folder).
+                  Download the .zip above and extract it to a folder.
                 </li>
                 <li>
-                  Open Google Chrome and navigate to <code className="rounded bg-background px-1 py-0.5 font-mono text-foreground">chrome://extensions</code>.
+                  Open <code className="rounded bg-background px-1 py-0.5 font-mono text-foreground">chrome://extensions</code>.
                 </li>
                 <li>
-                  Toggle on <strong>&ldquo;Developer mode&rdquo;</strong> in the top-right corner.
+                  Turn on <strong>&ldquo;Developer mode&rdquo;</strong> (top right).
                 </li>
                 <li>
-                  Click <strong>&ldquo;Load unpacked&rdquo;</strong> in the top-left corner and select the folder you just extracted.
+                  Click <strong>&ldquo;Load unpacked&rdquo;</strong> and pick that folder.
                 </li>
                 <li>
-                  Open a chart on your broker or TradingView. While you&apos;re signed in here, the signal bar appears on the chart.
+                  Open a chart on your broker or TradingView.
                 </li>
               </ol>
             </details>
@@ -110,13 +102,9 @@ export default async function IntegrationsPage() {
 
       {/* 3. Multi-Broker Portfolio Import */}
       <section className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <FileCsvIcon size={20} className="text-coral-ink" aria-hidden />
-          <h2 className="display text-[22px]">Broker import</h2>
-        </div>
         <Panel
           title="Import your holdings"
-          info="Download your holdings file from your broker and upload it on the Portfolio page. We tidy up the stock codes and value everything at the last close."
+          info="Download your broker's holdings file and upload it on Portfolio. We tidy the stock codes."
         >
           <div className="flex flex-col gap-4 text-[13.5px]">
             <div className="flex flex-wrap items-center gap-2">
@@ -137,15 +125,11 @@ export default async function IntegrationsPage() {
 
       {/* 4. AI Keys (BYOK) */}
       <section className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <SparkleIcon size={20} className="text-coral-ink" aria-hidden />
-          <h2 className="display text-[22px]">Your own AI key</h2>
-        </div>
         {!can(s, "ai_byok") ? (
           <PlanGate feature="Bring-your-own AI keys" />
         ) : (
           <>
-            <Panel title="Your keys">
+            <Panel title="Your AI keys">
               {(keysRes.data ?? []).length === 0 ? (
                 <Empty title="No keys yet.">Add an Anthropic, OpenAI or Gemini key. Keys are encrypted and never logged.</Empty>
               ) : (

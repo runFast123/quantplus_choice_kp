@@ -24,7 +24,7 @@ export default async function BillingPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Plan & billing" description="Plans are per person, per workspace, billed yearly in rupees." />
+      <PageHeader title="Plan & billing" description="Billed yearly in rupees, per person and workspace." />
 
       <Panel>
         {ent ? (
@@ -44,11 +44,11 @@ export default async function BillingPage() {
               </p>
             </div>
             <div className="max-w-sm text-[13px] leading-6 text-muted-foreground">
-              To upgrade or renew, pay by UPI or bank transfer and email{" "}
+              To upgrade, pay by UPI or bank transfer, then email{" "}
               <a className="text-foreground underline underline-offset-4" href={`mailto:${SUPPORT}?subject=Plan%20activation%20-%20${encodeURIComponent(s.email)}`}>
                 {SUPPORT}
               </a>{" "}
-              with the reference number. We activate within one working day and it appears below.
+              the reference number. Active within one working day.
             </div>
           </div>
         ) : (

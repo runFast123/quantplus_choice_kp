@@ -64,7 +64,8 @@ export default async function WatchlistPage({ searchParams }: PageProps<"/app/wa
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Market Radar"
-        description="The stocks you're waiting on. Every rule checks them after each close; when one fires, it shows here and on your overview."
+        description="Stocks you're watching."
+        more="Every rule checks them after each close. When one fires, it shows here and on your overview."
         actions={
           <div className="min-w-[220px]">
             <div className="flex items-baseline justify-between text-[12px]">

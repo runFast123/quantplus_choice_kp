@@ -22,7 +22,7 @@ const PAGE_SIZE = 20;
 const SYMBOL = /^[A-Z0-9&\-.]{1,20}$/;
 const TITLE = "Your trades next to the rules";
 const DESCRIPTION =
-  "For each of your buys and sales, what our rules did in the same stock at the time, worked out on the rule's whole trade with your money and your charges.";
+  "What our rules did in the same stocks when you bought and sold.";
 
 /** Step D (ADR-050): each of your buys and sales next to the rules' trades in the same stock, as past facts. */
 export default async function ComparePage({ searchParams }: PageProps<"/app/portfolio/compare">) {

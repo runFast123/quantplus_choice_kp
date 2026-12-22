@@ -5,6 +5,22 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Changed — less on every page, and lighter reads (ADR-092, 22 Dec 2026)
+- **Chart:** a hovered signal shows two words ("▲ Bullish", "▼ Bearish ×7"). After a click everything else sits in one closed
+  bar, "Trade details"; the "what happens next" simulation runs only once it is opened.
+- **Trade logs:** three columns (bullish day, bearish day, result), one layout for phone and desktop; a row opens to its
+  prices, highest, lowest, days, reason and milestone. Three headline numbers.
+- **Every member page:** shorter text, how-it-works notes and formulas behind tips, repeated headings gone; records, data
+  dates and "research, not advice" stay in view. Rule cards 2 × 2; Signals and yearly figures no longer clip at 1440.
+- **Speed (migration 83):** `market_snapshot` worked out every company's value check on each read (14,309 pages for one
+  stock). The scores are stored (`market_value_scores`, refreshed every 30 minutes by the database): 9 pages, same rows
+  (0 of 3,659 differ). An index ends the 3.6 s search for the first graded trade that timed out a holding's page.
+- **Fixed:** Trend Strength cards no longer show a review date (it has none since ADR-086); the extension version on
+  Integrations (1.2.4); the AI key form's Claude models (Sonnet 5.6 recommended).
+- **Decided:** the database stays on Supabase (owner, 22 Dec).
+- **Checks:** DB harness 730, typecheck, ESLint, unit 328, build; e2e 188 passed, 3 failed while the live price run was going and
+  passed on their own (`setups`, `tradebook-import`, `writes`). Migration 83 is not applied live yet.
+
 ### Fixed — the evening run no longer ends red after a split, and the monthly history keeps up by itself (ADR-091, 22 Dec 2026)
 - **What happened:** since 21 Dec both evening runs failed. CHOICEIN's bonus (18 Dec) made `eod.py` reload its monthly
   history from the 20-year data file, which is not on GitHub; the red step then skipped the price audit and the NSE check.

@@ -141,7 +141,6 @@ export default async function StockHistoryPage({ params, searchParams }: PagePro
         eyebrow="Your trades"
         title={symbol}
         subtitle={name ?? undefined}
-        description="Every buy and sell you recorded for this stock."
         more="Shares are sold oldest first, as your broker's P&L report and Indian tax count them."
         actions={
           <div className="flex flex-wrap items-center gap-2">

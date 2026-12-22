@@ -51,7 +51,7 @@ export function FirstRun({ userId, steps }: { userId: string; steps: FirstRunSte
     {
       key: "extension",
       label: "Add the Chrome extension",
-      detail: "See the signal and plan beside your broker or TradingView chart.",
+      detail: "Signals beside your broker chart.",
       href: "/api/extension/download",
       done: extension,
     },

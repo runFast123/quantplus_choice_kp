@@ -62,7 +62,7 @@ export function RuleHealthCard({ title, row, history, label, strategy }: { title
     return (
       <section aria-label={`${title} health`} className="flex min-w-0 flex-col gap-3 rounded-lg border border-border p-3.5">
         <p className="text-[13px] font-semibold">{label ?? title}</p>
-        <p className="text-[12px] text-muted-foreground">Entry-only long-term rule: it has no closing signal, so recent closed-trade tracking does not apply. See Tested record above for 1-year forward outcomes.</p>
+        <p className="text-[12px] text-muted-foreground">Entry-only long-term rule: no closing signal. See Tested record.</p>
       </section>
     );
   }

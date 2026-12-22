@@ -51,7 +51,7 @@ export function StayInCard({ state, held, messages }: { state: StayIn; held: boo
       </div>
 
       <TableWrap label="The Stay-in Plan's tested record">
-        <table className="w-full min-w-[440px]">
+        <table className="w-full max-sm:[&_td]:px-1 max-sm:[&_th]:whitespace-normal max-sm:[&_th]:px-1">
           <thead>
             <tr>
               <th className={th}>Period</th>
@@ -62,7 +62,7 @@ export function StayInCard({ state, held, messages }: { state: StayIn; held: boo
           <tbody>
             {STAY_IN_RECORD.map((r) => (
               <tr key={r.period} className={tr}>
-                <td className={td}>{r.period}</td>
+                <td className={`${td} max-sm:w-20 max-sm:whitespace-normal`}>{r.period}</td>
                 <td className={`${tdNum} py-1.5`}>
                   {pct(r.plan.cagr)} a year
                   <span className="block text-[11px] text-muted-foreground">worst fall {r.plan.fall.toFixed(1)}%</span>

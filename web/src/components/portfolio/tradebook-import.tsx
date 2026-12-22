@@ -405,8 +405,7 @@ function ColumnsStep({ file, setColumn, onDone }: { file: Loaded; setColumn: (f:
       <div>
         <p className="text-[14px] font-medium">Which column is which in {file.name}?</p>
         <p className="mt-0.5 max-w-2xl text-[13px] leading-5 text-muted-foreground">
-          We didn&apos;t recognise every column. Pick them once and we remember your choice for this broker&apos;s files. A stock can be named by its symbol or
-          by the company name.
+          Pick them once; we remember them for this broker.
         </p>
       </div>
       <div className="overflow-x-auto rounded-md border border-border" tabIndex={0} role="region" aria-label="The first rows of the file">
@@ -575,8 +574,7 @@ function ReviewStep(props: {
         </p>
       ) : null}
       <p className="text-[12px] text-muted-foreground">
-        Tradebooks usually don&apos;t list charges, so gains here are before brokerage and taxes unless you add charges to a trade later. Shares are matched oldest
-        first, as your broker&apos;s profit and loss report and Indian tax count them.
+        Gains are before charges unless you add them. Oldest shares are matched first.
       </p>
 
       <div className="flex flex-wrap items-center gap-2">

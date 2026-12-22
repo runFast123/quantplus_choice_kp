@@ -60,7 +60,7 @@ test.describe("Strategy-Isolated Signals Chart & KK Breakout Plan", () => {
     await expect(proPage.getByTestId("chart-controls").getByRole("radio", { name: /^Trend Strength/ })).toHaveAttribute("aria-checked", "true");
   });
 
-  test("the Trade logs list every rule in use, with bullish and bearish signals and how high the price went", async ({ proPage }, info) => {
+  test("the Trade logs list every rule in use, with bullish and bearish signals and how high the price went", async ({ proPage }) => {
     await proPage.goto("/app/markets/TCS#trades");
     const logs = proPage.getByTestId("trade-logs");
     await expect(logs).toBeVisible();
@@ -69,8 +69,15 @@ test.describe("Strategy-Isolated Signals Chart & KK Breakout Plan", () => {
       await expect(rules.getByRole("radio", { name: new RegExp(`^${name}`) })).toBeAttached();
     }
     for (const name of HIDDEN_RULES) await expect(rules.getByRole("radio", { name: new RegExp(`^${name}`) })).toHaveCount(0);
-    const view = info.project.name === "mobile" ? logs.getByTestId("trade-log-cards") : logs.getByTestId("trade-log-table");
+    const view = logs.getByTestId("trade-log-table");
     if (await view.count()) {
+      // a row opens to show the rest of the trade, one at a time
+      await expect(logs.getByTestId("trade-log-detail")).toHaveCount(0);
+      await view.getByRole("button", { name: /^Details of the/ }).first().click();
+      await expect(logs.getByTestId("trade-log-detail")).toContainText("Highest it went");
+      // on a phone every column fits: nothing slides out of view
+      await proPage.setViewportSize({ width: 375, height: 900 });
+      expect(await view.evaluate((t) => t.scrollWidth - t.parentElement!.clientWidth)).toBeLessThanOrEqual(0);
       await expect(view).toContainText(/Bullish/);
       await expect(view).not.toContainText(/\b(BUY|SELL|Buy|Sell|Target)\b/);
     }

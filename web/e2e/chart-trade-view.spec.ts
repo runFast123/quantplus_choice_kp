@@ -38,6 +38,13 @@ async function openClosedTrade(page: Page, side: "▲" | "▼") {
 const openWinningTrade = (page: Page) => openClosedTrade(page, "▲");
 const openStoppedTrade = (page: Page) => openClosedTrade(page, "▼");
 
+/** The closed "Trade details" bar under the chart holds everything but the signal itself. */
+async function openTradeDetails(page: Page) {
+  const bar = page.getByTestId("trade-details");
+  await expect(bar).toBeVisible();
+  await bar.getByText("Trade details").click();
+}
+
 test.describe("price chart trade view @chart", () => {
   test("the chart opens clean, and no rule's code is offered to copy", async ({ proPage }) => {
     await proPage.goto("/app/markets/TCS");
@@ -58,6 +65,10 @@ test.describe("price chart trade view @chart", () => {
     await openStoppedTrade(proPage);
     await expect(proPage.getByTestId("trade-zone-risk")).toBeVisible();
     await expect(proPage.getByText(/▲ Bullish · stop [0-9.]+% away/)).toBeVisible();
+    // On the chart: only the signal's word. The rest waits in one closed bar.
+    await expect(proPage.getByTestId("signal-hud")).toHaveText(/^(▲ Bullish|▼ Bearish)( ×\d+|×\d+)?$/);
+    await expect(proPage.getByTestId("signal-explainer")).toHaveCount(0);
+    await openTradeDetails(proPage);
     await expect(proPage.getByTestId("signal-explainer")).not.toBeEmpty();
     await expect(proPage.getByTestId("chart-signals-menu")).not.toContainText("Signals: None");
     await proPage.waitForTimeout(500);
@@ -111,6 +122,7 @@ test.describe("price chart trade view @chart", () => {
     await proPage.waitForLoadState("networkidle");
     await openWinningTrade(proPage);
 
+    await openTradeDetails(proPage);
     const card = proPage.getByTestId("signal-journey");
     await expect(card).toBeVisible();
     await expect(card).toContainText("Closed"); // a closed trade: its figures stop at the bearish close
@@ -128,6 +140,8 @@ test.describe("price chart trade view @chart", () => {
     await proPage.waitForLoadState("networkidle");
     await openStoppedTrade(proPage);
 
+    await expect(proPage.getByTestId("trade-odds")).toHaveCount(0); // not worked out until asked for
+    await openTradeDetails(proPage);
     const odds = proPage.getByTestId("trade-odds");
     await expect(odds).toBeVisible();
     await expect(odds.getByTestId("odds-verdict")).toHaveText(/About even|toward|Too early to tell|coin flip|break-even|Undecided/);

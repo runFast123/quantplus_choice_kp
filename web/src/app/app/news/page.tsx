@@ -73,7 +73,7 @@ export default async function NewsPage({ searchParams }: PageProps<"/app/news">)
     <div className="flex flex-col gap-5">
       <PageHeader
         title="News"
-        description="Headlines matched to the stocks they name, marked positive, negative or neutral."
+        description="Headlines marked positive, negative or neutral."
         more="Headlines come from public feeds, and each story opens on the publisher's site."
         actions={
           <div role="tablist" aria-label="Stocks" className="flex rounded-md border border-border p-0.5 text-[12.5px]">

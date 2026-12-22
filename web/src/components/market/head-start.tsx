@@ -56,11 +56,11 @@ export function HeadStart({
             </InfoTip>
           </p>
           <TableWrap label={`Tested trades starting ${bandLabel}`}>
-            <table className="w-full min-w-[440px] text-[12.5px]">
+            <table className="w-full text-[12.5px] max-sm:[&_td]:px-1 max-sm:[&_th]:whitespace-normal max-sm:[&_th]:px-1">
               <thead>
                 <tr>
                   <th className={th}>Rule</th>
-                  <th className={thNum}>Trades (20y)</th>
+                  <th className={clsx(thNum, "max-sm:hidden")}>Trades (20y)</th>
                   {PERIODS.map((p) => (
                     <th key={p.key} className={thNum}>
                       {p.short} med
@@ -71,8 +71,8 @@ export function HeadStart({
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.rule} className={tr}>
-                    <td className={clsx(td, "font-medium")}>{r.name}</td>
-                    <td className={tdNum}>{r.band.n.toLocaleString("en-IN")}</td>
+                    <td className={clsx(td, "font-medium max-sm:whitespace-normal")}>{r.name}</td>
+                    <td className={clsx(tdNum, "max-sm:hidden")}>{r.band.n.toLocaleString("en-IN")}</td>
                     {PERIODS.map((p, idx) => {
                       const st = r.periods[idx]?.band;
                       return (

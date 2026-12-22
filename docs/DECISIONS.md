@@ -354,6 +354,16 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-092 · Value scores are stored; the chart shows only the signal; the database stays on Supabase
+**Date** 2026-12-22 · **Status** accepted (changes ADR-078's once-per-read value check, ADR-084's card placement)
+- **Context:** every page read the value check of all companies to show a price, flushing the small server's memory, so other
+  reads came from disk (seconds, sometimes the 8 s limit). The owner also found too much written on the chart and pages.
+- **Decision:** `market_value_scores` holds the two columns, refreshed by the database every 30 minutes; up to 30 minutes of
+  lag after a load is fine for a yearly-figures score. The chart carries only Bullish/Bearish and a count; details wait in
+  one closed bar and in the Trade logs rows. Moving off Supabase was weighed (own server: ~0.8–1 GB with 20 years) and
+  declined by the owner.
+- **Consequences:** the database is 524 MB; the free plan's cap is 500 MB.
+
 ### ADR-091 · The monthly history takes its scale from the candles, not from a file
 **Date** 2026-12-22 · **Status** accepted (changes ADR-088's loader and ADR-089's split step)
 - **Context:** a split rescales the candles, and the pre-candle monthly history must follow. Reloading it needs the owner's
