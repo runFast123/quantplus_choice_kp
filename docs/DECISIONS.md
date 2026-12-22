@@ -355,7 +355,7 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   does for missing values.
 
 ### ADR-094 · The owner's revised rule text: a least-squares slope, and a smoothed monthly RSI
-**Date** 2026-12-22 · **Status** accepted, not live until the owner says so · **Supersedes** the matching parts of ADR-086
+**Date** 2026-12-22 · **Status** accepted, live since 22 Dec · **Supersedes** the matching parts of ADR-086
 - **Context:** the owner sent a revised signal document and asked for it "word by word".
 - **Decision (migration 84):** "the 200-day average is flat or rising" is the sign of the ordinary least-squares slope of its latest 20
   values, the signal day included, >= 0 (was: today against 20 sessions back). Trend Strength and Trend Acceleration share it; for

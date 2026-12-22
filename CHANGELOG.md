@@ -5,16 +5,18 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
-### Changed — three rules follow the owner's revised text (ADR-094, 22 Dec 2026; not live yet)
+### Changed — three rules follow the owner's revised text (ADR-094, 22 Dec 2026)
 - **Trend Strength, Trend Acceleration:** "the 200-day average is flat or rising" is the least-squares slope of its latest 20 values
   (was: two end points). **Structural Momentum:** the 14-month average of the monthly RSI crosses 50 (was: the RSI itself), so it
   signals about a quarter as often. Momentum Revival is unchanged.
 - Migration 84, `pipelines/eod/verify_signals.py`, tests 42, 45, 49, `test_verify_signals.py`; `records_independent.py` now prints all three
   records (`--checker` for an older version of the rules), `head_start_independent.py` also covers Trend Acceleration, whose
   "Am I too late?" numbers were still those of the rule before ADR-086. Records and texts updated.
-- **Going live, together and between price runs:** push and deploy, `npm run migrate`, `rebuild-rules.mjs --rules
+- **Live since 22 Dec.** Order used, and the one for a future rule change: push and deploy, `npm run migrate`, `rebuild-rules.mjs --rules
   ma200_trend,supertrend_breakout,sma_trend`, then `verify_signals.py --gate --recheck --all --write`, and `npm run trade-field`
-  for the landing page's snapshot.
+  for the landing page's snapshot. 15,115 signals of the three rules; recomputed by hand from the live prices: no difference on 482
+  stocks (176 stay withheld for gaps in their prices). A delayed scheduled price run overlapped the rebuild without harm: check
+  `gh run list --workflow market-eod.yml` right before starting, not only the clock.
 - **Checks:** DB harness, checker tests 161, unit 353, typecheck, ESLint, build; e2e 190 passed and 2 failed on the old record's
   figures, which pass now that the spec has the new ones.
 
