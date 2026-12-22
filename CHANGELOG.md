@@ -17,7 +17,9 @@ building something; it may already exist (then check `docs/CODEMAP.md`).
   above fill it.
 - **`market-eod.yml`:** the accuracy audit and the NSE check now run even when the load step ends red.
 - **Checks:** DB harness 723/723 (new `47_monthly_history_sync.sql`), Python 151; a rolled-back rehearsal on the live data:
-  0.3 s a night, 0 of 365 stocks out of step. Migration 82 is not applied to the live database yet.
+  0.3 s a night, 0 of 365 stocks out of step.
+- **Live, 22 Dec:** migration 82 applied (2,968 months copied for 503 stocks). CHOICEIN: 6 `rsi_events` rows computed from the two
+  bad prices repaired on 21 Dec were left behind and failed the accuracy audit; removed, its analytics recomputed.
 
 ### Fixed — readable chart signals and no jitter on hover (22 Dec 2026)
 - **Clutter:** with Trend Strength following every signal (ADR-089) a stock hovering around its average drew dozens of
