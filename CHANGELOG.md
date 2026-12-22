@@ -5,6 +5,16 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Fixed — readable chart signals and no jitter on hover (22 Dec 2026)
+- **Clutter:** with Trend Strength following every signal (ADR-089) a stock hovering around its average drew dozens of
+  labelled arrows and a tower of same-day "Bearish" labels. Same-day, same-side signals are now one arrow with a count
+  ("Bearish ×7"); arrows too close for their labels share one ("Bullish ×12") that splits as you zoom in; clicking a grouped
+  arrow steps through its trades, each still opening with its own entry and exit (`lib/chart-marker-groups.ts`, 10 tests).
+- **Jitter:** hovering near a signal inserted the signal chip and its explanation above the chart, pushing the plot down
+  ~22–36 px and back on every hover (owner's recording, ICICIBANK). They now float as a legend over the top-left of the
+  chart (`signal-hud`), so the plot never moves; e2e `chart-trade-view.spec.ts` sweeps the pointer and fails on any move.
+- **Checks:** typecheck, ESLint, unit 328/328, chart e2e specs 15/15; the jitter test fails on the old code (22 px).
+
 ### Changed — Trend Strength signals stand alone; review fixes; CHOICEIN repaired from NSE (ADR-089, ADR-090, 21 Dec 2026)
 - **No more "one trade at a time" (migration 81):** every fresh Trend Strength signal is followed on its own, with its own
   safety level and its own bearish exit; each exit names its entry (`payload.entry_day`) and Trade logs, the chart, record

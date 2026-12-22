@@ -78,6 +78,31 @@ test.describe("price chart trade view @chart", () => {
     await expect(proPage.getByTestId("trade-zone-risk")).toHaveCount(0);
   });
 
+  test("hovering across the chart and its signals never moves the plot (no jitter)", async ({ proPage }) => {
+    await proPage.goto("/app/markets/ICICIBANK");
+    await proPage.waitForLoadState("networkidle");
+    await chooseRule(proPage, /^Trend Acceleration/);
+    const chart = proPage.getByTestId("price-chart");
+    await expect(chart).toBeVisible();
+    await chart.scrollIntoViewIfNeeded();
+    // the chart's place on the page (not the viewport), so a scroll is not mistaken for a jump
+    const pageBox = () => chart.evaluate((n) => { const r = n.getBoundingClientRect(); return { top: r.top + window.scrollY, height: r.height }; });
+    const start = (await chart.boundingBox())!;
+    const base = await pageBox();
+    let sawSignal = false;
+    // sweep the pointer across the plot at a few heights, as a member reading the chart would
+    for (const yf of [0.3, 0.45, 0.6]) {
+      for (let i = 1; i <= 24; i++) {
+        await proPage.mouse.move(start.x + (start.width * i) / 25, start.y + start.height * yf);
+        if (await proPage.getByTestId("signal-hud").count()) sawSignal = true;
+        const now = await pageBox();
+        expect(Math.abs(now.top - base.top), `the chart moved by ${now.top - base.top}px`).toBeLessThan(0.5);
+        expect(Math.abs(now.height - base.height)).toBeLessThan(0.5);
+      }
+    }
+    expect(sawSignal, "the sweep passed over at least one signal").toBe(true);
+  });
+
   test("a trade opened from the Trade logs shows its journey since the signal (ADR-084)", async ({ proPage }, info) => {
     await proPage.goto("/app/markets/TCS");
     await proPage.waitForLoadState("networkidle");

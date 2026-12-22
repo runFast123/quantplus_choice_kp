@@ -27,6 +27,7 @@ import { explainMarker, signalAction, tradeFor, type TradeView } from "@/lib/sig
 import { isRule, ruleTag, type Rule } from "@/lib/rules";
 import { BEARISH, BULLISH, PULSE_LEVELS } from "@/lib/signal-words";
 import { istDay } from "@/lib/trade-log";
+import { groupMarkers, labelGapPx, labelRuns, runText } from "@/lib/chart-marker-groups";
 import { deduplicateChartSignals, type RawChartMarker } from "@/lib/trade-plan";
 import type { Candle } from "@/lib/types";
 import { LineSegmentIcon, PlayCircleIcon, TableIcon, XIcon } from "@phosphor-icons/react";
@@ -129,6 +130,12 @@ function computeSma(candles: Candle[], period: number) {
   return result;
 }
 
+
+/** "14 Oct 25" from an IST day (YYYY-MM-DD). */
+const fmtDayShort = (day: string) => {
+  const [y, mo, d] = day.split("-").map(Number);
+  return `${d} ${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][mo - 1]} ${String(y).slice(2)}`;
+};
 
 const markerKey = (m: ChartMarker) => `${m.ts}|${m.label}`;
 
@@ -675,37 +682,59 @@ export function PriceChart({
     const panes = chart.panes();
     panes.forEach((p, i) => p.setStretchFactor(i === 0 ? 3 : 1));
 
-    // Clean Strategy-Filtered Buy/Exit Signal Markers directly on candles
+    // Signal arrows: one per bar and side ("Bearish ×7"), and in a dense stretch one text for the whole run, which
+    // falls apart into its own labels as you zoom in (src/lib/chart-marker-groups.ts). Nothing is hidden: every
+    // arrow stays; only the text is shared.
     const firstDay = istDay(visible[0].ts);
-    createSeriesMarkers(
-      mainSeries,
-      activeMarkers
-        .filter((m) => istDay(m.ts) >= firstDay)
-        .map((m) => {
-          const bar = barFor(visible, m.ts) ?? visible[0];
-          // Bullish below the bar pointing up, bearish above it pointing down (ADR-082: never buy, sell or target).
-          const up = pointsUp(m);
+    const barIndex = new Map<number, number>(visible.map((c, i) => [toTime(c.ts) as number, i]));
+    const shownMarkers = activeMarkers.filter((m) => istDay(m.ts) >= firstDay);
+    const groups = groupMarkers(
+      shownMarkers,
+      (m) => barIndex.get(toTime((barFor(visible, m.ts) ?? visible[0]).ts)) ?? null,
+      pointsUp,
+    );
+    const markersApi = createSeriesMarkers(mainSeries, []);
+    let drawn = "";
+    const drawMarkers = () => {
+      const ts = chart.timeScale();
+      const spacing = ts.options().barSpacing;
+      const runs = showLabels ? labelRuns(groups, spacing, labelGapPx(ts.width())) : [];
+      const carries = new Map(runs.map((r) => [r.anchor, r]));
+      const signature = `${runs.map((r) => `${r.anchor.bar}${r.up ? "u" : "d"}${r.count}`).join()}|${showLabels}`;
+      if (signature === drawn) return;
+      drawn = signature;
+      markersApi.setMarkers(
+        groups.map((g) => {
+          const up = g.up;
+          const run = carries.get(g);
           const word = up ? BULLISH : BEARISH;
-          const textLabel = showLabels ? (isRule(m.strategy) && strategyFilter === "all" ? `${ruleTag(m.strategy)} ${word}` : word) : undefined;
-          const position = up ? ("belowBar" as const) : ("aboveBar" as const);
-          const shape = up ? ("arrowUp" as const) : ("arrowDown" as const);
-          const color = up ? gain : loss;
-
+          // One signal keeps its rule's tag in "All rules"; a run or a pile-up says how many.
+          const text = !run
+            ? undefined
+            : run.count === 1 && isRule(g.markers[0].strategy) && strategyFilter === "all"
+              ? `${ruleTag(g.markers[0].strategy)} ${word}`
+              : runText(run, word);
           return {
-            time: toTime(bar.ts),
-            position,
-            shape,
-            color,
-            text: textLabel,
+            time: toTime(visible[g.bar].ts),
+            // Bullish below the bar pointing up, bearish above it pointing down (ADR-082: never buy, sell or target).
+            position: up ? ("belowBar" as const) : ("aboveBar" as const),
+            shape: up ? ("arrowUp" as const) : ("arrowDown" as const),
+            color: up ? gain : loss,
+            text,
             size: 1.3,
           };
-        })
-        .sort((a, b) => (a.time as number) - (b.time as number)),
-    );
+        }),
+      );
+    };
+    drawMarkers();
+    chart.timeScale().subscribeVisibleLogicalRangeChange(drawMarkers);
 
     seriesRef.current = mainSeries;
     chart.timeScale().subscribeVisibleLogicalRangeChange(bump);
-    const resize = new ResizeObserver(bump);
+    const resize = new ResizeObserver(() => {
+      bump();
+      drawMarkers();
+    });
     resize.observe(el.current);
 
     // A rebuild (range, style, overlays) keeps the selected trade in frame.
@@ -722,8 +751,14 @@ export function PriceChart({
       if ((p.paneIndex ?? 0) !== 0) return;
       if (!drawingRef.current) {
         if (p.time == null) return;
-        const hit = activeMarkers.find((m) => toTime((barFor(visible, m.ts) ?? visible[0]).ts) === p.time);
-        if (hit) setSelectedSignal((prev) => (prev && markerKey(prev) === markerKey(hit) ? null : hit));
+        // Several signals on one bar (a pile-up of exits): each click opens the next one's trade, then closes.
+        const hits = activeMarkers.filter((m) => toTime((barFor(visible, m.ts) ?? visible[0]).ts) === p.time);
+        if (!hits.length) return;
+        setSelectedSignal((prev) => {
+          const at = prev ? hits.findIndex((m) => markerKey(m) === markerKey(prev)) : -1;
+          if (at < 0) return hits[0];
+          return hits[at + 1] ?? null;
+        });
         return;
       }
       if (!p.point) return;
@@ -736,6 +771,7 @@ export function PriceChart({
       chart.unsubscribeClick(onClick);
       chart.unsubscribeCrosshairMove(onMove);
       chart.timeScale().unsubscribeVisibleLogicalRangeChange(bump);
+      chart.timeScale().unsubscribeVisibleLogicalRangeChange(drawMarkers);
       resize.disconnect();
       chart.remove();
       chartRef.current = null;
@@ -857,6 +893,8 @@ export function PriceChart({
         const yBar = y(up ? bar.low : bar.high);
         const xBar = ts.timeToCoordinate(toTime(bar.ts));
         if (yBar == null || xBar == null) continue;
+        // A pile-up on one bar gets one ring.
+        if (placed.some((r) => r.left === xBar && r.up === up)) continue;
         placed.push({ key: markerKey(m), left: xBar, top: yBar + (up ? 16 : -16), up });
       }
       setOverlay({ zones, label, rings: placed });
@@ -882,6 +920,14 @@ export function PriceChart({
     const candleDay = istDay(shown.ts);
     return activeMarkers.find((m) => istDay(m.ts) === candleDay) ?? null;
   }, [shown, selectedSignal, activeMarkers]);
+
+  // Signals of the same side on the same day as the one shown: a pile-up reads as one line ("7 bearish signals").
+  const sameDaySignals = useMemo(() => {
+    if (!activeSignal) return [];
+    const day = istDay(activeSignal.ts);
+    const up = pointsUp(activeSignal);
+    return activeMarkers.filter((m) => istDay(m.ts) === day && pointsUp(m) === up);
+  }, [activeSignal, activeMarkers]);
 
   // The control bar's lists (ADR-072): the rules members can show (none at first, ADR-082), and every indicator with
   // how it is drawn.
@@ -1194,57 +1240,82 @@ export function PriceChart({
           ) : null}
         </dl>
 
-        {activeSignal ? (() => {
-          const isGainTone = pointsUp(activeSignal);
-          const badgeTitle = isGainTone ? `▲ ${BULLISH}` : `▼ ${BEARISH}`;
-
-          return (
-            <div
-              className={clsx(
-                "num inline-flex flex-wrap items-center gap-1.5 rounded-md px-2.5 py-0.5 text-[11px] font-medium border shadow-xs transition-all",
-                isGainTone
-                  ? "border-gain/40 bg-gain/10 text-gain"
-                  : "border-loss/40 bg-loss/10 text-loss",
-              )}
-            >
-              <span className="font-bold">{badgeTitle}</span>
-              <span className="font-semibold text-foreground">· {activeSignal.label}</span>
-              {activeSignal.price ? <span>@ ₹{fmtPrice(activeSignal.price)}</span> : null}
-              {activeSignal.stop ? <span className="text-muted-foreground">(Stop: ₹{fmtPrice(activeSignal.stop)})</span> : null}
-              {activeSignal.target1 ? <span className="text-gain font-semibold">({PULSE_LEVELS[0]}: ₹{fmtPrice(activeSignal.target1)})</span> : null}
-              {activeSignal.target2 ? <span className="text-gain font-semibold">({PULSE_LEVELS[1]}: ₹{fmtPrice(activeSignal.target2)})</span> : null}
-              {activeSignal.pnlPct != null ? (
-                <span className={clsx("font-bold", activeSignal.pnlPct >= 0 ? "text-gain" : "text-loss")}>
-                  ({activeSignal.pnlPct >= 0 ? "+" : ""}{activeSignal.pnlPct.toFixed(2)}%)
-                </span>
-              ) : null}
-              {activeSignal.barsHeld != null ? (
-                <span className="text-muted-foreground text-[10.5px]">· {activeSignal.barsHeld} sessions</span>
-              ) : null}
-              {selectedSignal ? (
-                <button
-                  type="button"
-                  onClick={() => setSelectedSignal(null)}
-                  className="ml-1 text-[9.5px] uppercase font-bold underline opacity-80 hover:opacity-100 cursor-pointer"
-                >
-                  Clear
-                </button>
-              ) : null}
-            </div>
-          );
-        })() : null}
       </div>
 
-      {/* What the hovered or selected signal means, in plain words */}
-      {activeSignal && explainMarker(activeSignal) ? (
-        <p data-testid="signal-explainer" className="-mt-1 text-[12px] text-muted-foreground">
-          {explainMarker(activeSignal)}
-          {!selectedSignal ? <span className="ml-1">Click its arrow to see how the trade played out.</span> : null}
-        </p>
-      ) : null}
 
       {/* Interactive Chart Canvas, with the trade view and new-signal rings drawn over it */}
       <div className="relative">
+        {/* The hovered or selected signal, floated over the top of the chart so hovering never moves the plot */}
+        {activeSignal ? (
+          <div data-testid="signal-hud" className="pointer-events-none absolute left-2 right-16 top-2 z-10 flex flex-col items-start gap-1">
+            {activeSignal ? (() => {
+              const isGainTone = pointsUp(activeSignal);
+              const badgeTitle = isGainTone ? `▲ ${BULLISH}` : `▼ ${BEARISH}`;
+
+              return (
+                <div
+                  className={clsx(
+                    "num pointer-events-auto inline-flex max-w-full flex-wrap items-center gap-1.5 rounded-md border bg-card/95 px-2.5 py-0.5 text-[11px] font-medium shadow-xs",
+                    isGainTone
+                      ? "border-gain/40 bg-gain/10 text-gain"
+                      : "border-loss/40 bg-loss/10 text-loss",
+                  )}
+                >
+                  <span className="font-bold">{badgeTitle}</span>
+                  <span className="font-semibold text-foreground">· {activeSignal.label}</span>
+                  {activeSignal.price ? <span>@ ₹{fmtPrice(activeSignal.price)}</span> : null}
+                  {activeSignal.stop ? <span className="text-muted-foreground">(Stop: ₹{fmtPrice(activeSignal.stop)})</span> : null}
+                  {activeSignal.target1 ? <span className="text-gain font-semibold">({PULSE_LEVELS[0]}: ₹{fmtPrice(activeSignal.target1)})</span> : null}
+                  {activeSignal.target2 ? <span className="text-gain font-semibold">({PULSE_LEVELS[1]}: ₹{fmtPrice(activeSignal.target2)})</span> : null}
+                  {activeSignal.pnlPct != null ? (
+                    <span className={clsx("font-bold", activeSignal.pnlPct >= 0 ? "text-gain" : "text-loss")}>
+                      ({activeSignal.pnlPct >= 0 ? "+" : ""}{activeSignal.pnlPct.toFixed(2)}%)
+                    </span>
+                  ) : null}
+                  {activeSignal.barsHeld != null ? (
+                    <span className="text-muted-foreground text-[10.5px]">· {activeSignal.barsHeld} sessions</span>
+                  ) : null}
+                  {selectedSignal ? (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedSignal(null)}
+                      className="ml-1 text-[9.5px] uppercase font-bold underline opacity-80 hover:opacity-100 cursor-pointer"
+                    >
+                      Clear
+                    </button>
+                  ) : null}
+                </div>
+              );
+            })() : null}
+          {/* A pile-up on one day: how many signals, and which trades the exits close */}
+          {activeSignal && sameDaySignals.length > 1 ? (() => {
+            const opened = sameDaySignals.filter((m) => m.entryDay);
+            return (
+              <p data-testid="signal-group" className="max-w-full rounded border border-border/60 bg-card/95 px-2 py-1 text-[12px] leading-5 text-muted-foreground shadow-xs line-clamp-2">
+                <span className="num font-semibold text-foreground">
+                  {sameDaySignals.length} {pointsUp(activeSignal) ? "bullish" : "bearish"} signals
+                </span>{" "}
+                on this day
+                {opened.length
+                  ? `, closing trades opened ${opened
+                      .slice(0, 8)
+                      .map((m) => `${fmtDayShort(m.entryDay!)}${m.pnlPct != null ? ` (${m.pnlPct >= 0 ? "+" : "−"}${Math.abs(m.pnlPct).toFixed(1)}%)` : ""}`)
+                      .join(", ")}${opened.length > 8 ? ` and ${opened.length - 8} more` : ""}`
+                  : ""}
+                {". "}Click the arrow again to step through them.
+              </p>
+            );
+          })() : null}
+
+          {/* What the hovered or selected signal means, in plain words */}
+          {activeSignal && explainMarker(activeSignal) ? (
+            <p data-testid="signal-explainer" className="max-w-full rounded border border-border/60 bg-card/95 px-2 py-1 text-[12px] leading-5 text-muted-foreground shadow-xs line-clamp-2">
+              {explainMarker(activeSignal)}
+              {!selectedSignal ? <span className="ml-1">Click its arrow to see how the trade played out.</span> : null}
+            </p>
+          ) : null}
+          </div>
+        ) : null}
         <div
           ref={el}
           data-testid="price-chart"
