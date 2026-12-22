@@ -15,6 +15,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 import type { NotificationRow } from "@/lib/types";
 import { getTape } from "@/server/market-data";
 import { isPlatformAdmin } from "@/server/privileged/admin";
+import { wealthAccess } from "@/server/privileged/wealth";
 import { can, displayName, requireSession } from "@/server/session";
 import { refreshClaimsAction } from "./shell-actions";
 import "./app-motion.css";
@@ -29,7 +30,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   const store = await cookies();
   const theme = store.get("qp_theme")?.value === "dark" ? "dark" : "light";
 
-  const [tape, notesRes, admin] = await Promise.all([tapeP, notesP, isPlatformAdmin(s.userId)]);
+  const [tape, notesRes, admin, wealth] = await Promise.all([tapeP, notesP, isPlatformAdmin(s.userId), wealthAccess(s.userId).then(Boolean)]);
 
   const ent = s.entitlements;
   const planLabel = ent
@@ -47,6 +48,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
       <Sidebar
         locked={{ portfolio: !can(s, "portfolio") }}
         isPlatformAdmin={admin}
+        wealth={wealth}
         planLabel={planLabel}
       />
       <div className="linen flex min-w-0 flex-1 flex-col">
@@ -65,7 +67,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
               <Notifications userId={s.userId} initial={(notesRes.data ?? []) as NotificationRow[]} />
               <ThemeToggle initial={theme} />
               <span className="ml-1">
-                <UserMenu name={displayName(s)} email={s.email} isPlatformAdmin={admin} portfolioLocked={!can(s, "portfolio")} />
+                <UserMenu name={displayName(s)} email={s.email} isPlatformAdmin={admin} portfolioLocked={!can(s, "portfolio")} wealth={wealth} />
               </span>
             </div>
           </div>
@@ -95,7 +97,7 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
           {children}
         </main>
       </div>
-      <MobileNav isPlatformAdmin={admin} />
+      <MobileNav isPlatformAdmin={admin} wealth={wealth} />
     </div>
   );
 }

@@ -16,6 +16,7 @@ import {
 import { ingestNews } from "@/server/privileged/news";
 import { RULE_SETTINGS_TAG, setRuleStatus } from "@/server/privileged/rules";
 import { PrivilegedError } from "@/server/privileged/guards";
+import { setPageStatus } from "@/server/privileged/wealth";
 import { requireSession } from "@/server/session";
 
 const schema = z.object({
@@ -186,5 +187,20 @@ export async function setRuleStatusAction(input: { key: string; status: "live" |
   } catch (e) {
     const m = e instanceof PrivilegedError ? e.message : "";
     return { error: m.includes("NOT_AUTHORIZED") ? "Not a platform admin." : m.includes("NOT_FOUND") ? "That rule isn't in the list." : "The switch didn't save." };
+  }
+}
+
+/** Show or hide an optional page for every member (ADR-096). Platform admins only: checked here and again in the database. */
+export async function setPageStatusAction(input: { key: string; status: "live" | "hidden" }): Promise<ActionState> {
+  const s = await requireSession();
+  const parsed = ruleSwitch.safeParse(input);
+  if (!parsed.success) return { error: "That isn't a page." };
+  try {
+    await setPageStatus(s.userId, s.supabase, parsed.data.key, parsed.data.status);
+    revalidatePath("/", "layout");
+    return { ok: true, message: parsed.data.status === "live" ? "Saved. Every member sees the page now." : "Saved. Only platform admins see the page now." };
+  } catch (e) {
+    const m = e instanceof PrivilegedError ? e.message : "";
+    return { error: m.includes("NOT_AUTHORIZED") ? "Not a platform admin." : "The switch didn't save." };
   }
 }

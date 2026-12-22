@@ -3,6 +3,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createUser, signInClaims } from "./helpers/admin";
 import { AUTH_DIR } from "./helpers/env";
+import { writeWealthData } from "./helpers/wealth-data";
 
 /**
  * Creates two disposable users (Basic trial, Pro) with consents already
@@ -11,6 +12,7 @@ import { AUTH_DIR } from "./helpers/env";
  */
 export default async function globalSetup(config: FullConfig) {
   mkdirSync(AUTH_DIR, { recursive: true });
+  writeWealthData(join(AUTH_DIR, "wealth"));
   const basic = await createUser("basic", "basic");
   const pro = await createUser("pro", "pro", ["terms", "privacy_policy", "ai_processing"]);
   const { claims } = await signInClaims(pro.email, pro.password);

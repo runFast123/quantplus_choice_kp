@@ -61,6 +61,12 @@ export interface SimEvent {
   sharesBefore?: number;
   sharesAfter?: number;
   note?: string;
+  /** The corporate action's own ex-date (its event may fall on the next session). */
+  exDate?: string;
+  /** The dividend ex-dates that set off this reinvestment. */
+  exDates?: string[];
+  /** The stock's dividend cash not yet reinvested, after this event. */
+  dividendsAfter?: number;
   cashAfter: number;
   reserveUnitsAfter: number;
   pendingUnitsAfter: number;
@@ -179,12 +185,12 @@ export function simulateWealth(input: {
   const events: SimEvent[] = [];
   const days: SimDay[] = [];
   const flows: { date: string; amount: number }[] = [];
-  type Pos = SimHolding & { reinvestDue: boolean };
+  type Pos = SimHolding & { reinvestDue: string[] };
   const pos = new Map<string, Pos>();
   const position = (code: string): Pos => {
     let p = pos.get(code);
     if (!p) {
-      p = { code, shares: 0, mark: null, markDate: null, stale: false, value: null, signalInvestment: 0, dividendReinvestment: 0, dividendsEarned: 0, dividendsPending: 0, reinvestDue: false };
+      p = { code, shares: 0, mark: null, markDate: null, stale: false, value: null, signalInvestment: 0, dividendReinvestment: 0, dividendsEarned: 0, dividendsPending: 0, reinvestDue: [] };
       pos.set(code, p);
     }
     return p;
@@ -240,15 +246,15 @@ export function simulateWealth(input: {
         p.dividendsEarned += credit;
         p.dividendsPending += credit;
         // "The next session after the ex-date": today already is that session when the ex-date had none.
-        if (a.date < date) p.reinvestDue = true;
-        else creditedToday.set(a.code, (creditedToday.get(a.code) ?? 0) + credit);
-        log("DIVIDEND", { code: a.code, quantity: eligible, price: a.dps, amount: credit, sharesBefore: p.shares, sharesAfter: p.shares });
+        if (cfg.reinvestDividends && !p.reinvestDue.includes(a.date)) p.reinvestDue.push(a.date);
+        if (a.date === date) creditedToday.set(a.code, (creditedToday.get(a.code) ?? 0) + credit);
+        log("DIVIDEND", { code: a.code, quantity: eligible, price: a.dps, amount: credit, sharesBefore: p.shares, sharesAfter: p.shares, exDate: a.date, dividendsAfter: p.dividendsPending });
       } else {
         if (!valid(a.factor)) throw new Error(`${a.kind} of ${a.code} on ${a.date} has no factor.`);
         const was = p.shares;
         p.shares = was * a.factor;
         if (p.mark !== null) p.mark /= a.factor; // an old mark must not value the new number of shares
-        log(a.kind === "split" ? "SPLIT" : "BONUS", { code: a.code, quantity: p.shares - was, price: a.factor, sharesBefore: was, sharesAfter: p.shares });
+        log(a.kind === "split" ? "SPLIT" : "BONUS", { code: a.code, quantity: p.shares - was, price: a.factor, sharesBefore: was, sharesAfter: p.shares, exDate: a.date, dividendsAfter: p.dividendsPending });
       }
     }
 
@@ -263,13 +269,14 @@ export function simulateWealth(input: {
       park();
     }
     for (const p of pos.values()) {
-      if (!p.reinvestDue) continue;
-      p.reinvestDue = false; // one attempt; what is left waits for the next dividend
+      const exDates = p.reinvestDue.filter((d) => d < date);
+      if (!exDates.length) continue;
+      p.reinvestDue = p.reinvestDue.filter((d) => d >= date); // one attempt; what is left waits for the next dividend
       const usable = p.dividendsPending - (creditedToday.get(p.code) ?? 0);
       const open = quotes.get(p.code)!.get(date)?.rawOpen;
       const qty = valid(open) ? whole(usable / (open * (1 + fee))) : 0;
       if (!valid(open) || qty < 1) {
-        log("REINVEST_PENDING", { code: p.code, amount: usable, note: valid(open) ? "Not enough for one share" : "No valid opening price" });
+        log("REINVEST_PENDING", { code: p.code, amount: usable, sharesBefore: p.shares, sharesAfter: p.shares, exDates, dividendsAfter: p.dividendsPending, note: valid(open) ? "Not enough for one share" : "No valid opening price" });
         continue;
       }
       const was = p.shares;
@@ -277,9 +284,8 @@ export function simulateWealth(input: {
       p.shares += qty;
       p.dividendsPending = Math.max(0, p.dividendsPending - amount * (1 + fee));
       p.dividendReinvestment += amount * (1 + fee);
-      log("DIVIDEND_REINVEST", { code: p.code, quantity: qty, price: open, amount, fee: amount * fee, sharesBefore: was, sharesAfter: p.shares });
+      log("DIVIDEND_REINVEST", { code: p.code, quantity: qty, price: open, amount, fee: amount * fee, sharesBefore: was, sharesAfter: p.shares, exDates, dividendsAfter: p.dividendsPending });
     }
-    if (cfg.reinvestDividends) for (const c of creditedToday.keys()) position(c).reinvestDue = true;
 
     // 4. Signals: every executable one gets the same share of all the money that can be used.
     const ready: { code: string; signalDate: string; open: number }[] = [];
@@ -309,7 +315,7 @@ export function simulateWealth(input: {
         cash = Math.max(0, cash - amount * (1 + fee));
         p.shares += qty;
         p.signalInvestment += amount * (1 + fee);
-        log("SIGNAL_BUY", { code, signalDate, target, quantity: qty, price: open, amount, fee: amount * fee, sharesBefore: was, sharesAfter: p.shares });
+        log("SIGNAL_BUY", { code, signalDate, target, quantity: qty, price: open, amount, fee: amount * fee, sharesBefore: was, sharesAfter: p.shares, dividendsAfter: p.dividendsPending });
       }
       park();
     }

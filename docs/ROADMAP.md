@@ -108,6 +108,8 @@ Requirement IDs refer to `docs/BRD.md`.
 - [ ] When Yahoo publishes late, stocks sit on two dates (21 Dec 2026: 637 of ~3,600 had the new day) and the Overview's
       rose/fell line mixes them; count one session only.
 - [ ] The landing page's product tour video (ADR-074) still shows the older stock page (Signals Chart, five answers, buy/exit marks); record it again.
+- [ ] Wealth Creation (ADR-096): prices and signals end at the owner's last delivery (24 Aug 2026); a dated, authenticated feed from the owner
+      would keep it current. 34 unexplained price changes and 233 recorded actions in that data still need a check.
 
 ## Known limitations (by design for now)
 - NSE symbol changes are handled by hand (ADR-081): noticed when the audit fails on the new symbol, then moved by a

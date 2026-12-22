@@ -371,6 +371,20 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   Structural Momentum 648 signals (was 2,840), one year later 61 in 100 higher (was 63), +24.4 % on average (was +27.0).
   Rarer, better after one to six months, not after a year.
 
+### ADR-096 · Wealth Creation's page: the owner's data stays on the server, in Storage, behind a switch
+**Date:** 22 Dec 2026 · **Status:** accepted, not live until the owner says so · **Builds on** ADR-095, ADR-086
+
+- **The simulation runs on the server.** The kit is confidential and may not be shipped to clients, so the browser never receives prices or
+  the signal list as data, only one run's results. A run counter per member (60 in 10 minutes) keeps an account from copying the history.
+  Signals shown in a result are still visible to whoever may open the page: that is the page's purpose, and the owner's call.
+- **Files in a private Storage bucket, not tables.** The database is at its plan's size limit; the data is read whole per stock and never
+  queried. The bucket has no policy at all, so only the service role reads it. Each delivery is its own snapshot folder and the
+  pointer is written last, so a run always uses one complete delivery. Adjusted prices are not stored, only each signal's results.
+- **Hidden until switched on** (`public.page_settings`, same rules as `rule_settings`): platform admins preview it first.
+- **Prices end where the owner's delivery ends** and the page says so. Mixing in our own closes was rejected: they are adjusted, and the
+  ledger needs the prices actually paid.
+- **Tests use two made-up companies** (`e2e/helpers/wealth-data.ts`, `WEALTH_DATA_DIR`, ignored on Vercel), never the owner's data.
+
 ### ADR-095 · Wealth Creation: the owner's portfolio simulator, matched to their developer kit
 **Date** 2026-12-22 · **Status** engine built, no page yet
 - **Context:** a separate document specifies a monthly-investment simulator that takes its buy signals from the owner's own feed. It

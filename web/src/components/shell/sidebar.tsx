@@ -11,6 +11,7 @@ import {
   CreditCardIcon,
   FlaskIcon,
   GearSixIcon,
+  PiggyBankIcon,
   ListIcon,
   LightningIcon,
   NewspaperIcon,
@@ -28,9 +29,10 @@ type Item = NavItem;
 
 /**
  * Every page of the app, shared by the sidebar, the phone menu and the account menu. Alerts is hidden for now and its
- * data kept (ADR-082); Research and the Value check are one page, QuantsPulse Value.
+ * data kept (ADR-082); Research and the Value check are one page, QuantsPulse Value. Wealth Creation is listed only for
+ * those who may open it (ADR-096).
  */
-export function researchPages(locked: { portfolio: boolean } = { portfolio: false }): NavItem[] {
+export function researchPages(locked: { portfolio: boolean } = { portfolio: false }, wealth = false): NavItem[] {
   return [
     { href: "/app", label: "Overview", icon: SquaresFourIcon, exact: true },
     { href: "/app/markets", label: "Markets", icon: ChartLineUpIcon },
@@ -38,6 +40,7 @@ export function researchPages(locked: { portfolio: boolean } = { portfolio: fals
     { href: "/app/portfolio", label: "Portfolio", icon: BriefcaseIcon, locked: locked.portfolio },
     { href: "/app/signals", label: "Signals", icon: LightningIcon },
     { href: "/app/dry-run", label: "Dry Run", icon: FlaskIcon },
+    ...(wealth ? [{ href: "/app/wealth", label: "Wealth Creation", icon: PiggyBankIcon }] : []),
     { href: "/app/research", label: "QuantsPulse Value", icon: ScalesIcon },
     { href: "/app/news", label: "News", icon: NewspaperIcon },
   ];
@@ -68,15 +71,18 @@ function useIntentPrefetch() {
 export function Sidebar({
   locked,
   isPlatformAdmin,
+  wealth,
   planLabel,
 }: {
   locked: { portfolio: boolean };
+  /** Wealth Creation is in the menu only for those who may open it. */
+  wealth: boolean;
   isPlatformAdmin: boolean;
   planLabel: string;
 }) {
   const pathname = usePathname();
   const intent = useIntentPrefetch();
-  const research = researchPages(locked);
+  const research = researchPages(locked, wealth);
   const account = accountPages(isPlatformAdmin);
 
   const isActive = (i: Item) => (i.exact ? pathname === i.href : pathname === i.href || pathname.startsWith(i.href + "/"));
@@ -157,7 +163,7 @@ export function Sidebar({
   );
 }
 
-export function MobileNav({ isPlatformAdmin = false }: { isPlatformAdmin?: boolean }) {
+export function MobileNav({ isPlatformAdmin = false, wealth = false }: { isPlatformAdmin?: boolean; wealth?: boolean }) {
   const pathname = usePathname();
   const intent = useIntentPrefetch();
   const [open, setOpen] = useState(false);
@@ -168,7 +174,7 @@ export function MobileNav({ isPlatformAdmin = false }: { isPlatformAdmin?: boole
     { href: "/app/portfolio", label: "Portfolio", icon: BriefcaseIcon },
   ];
   // Everything else lives in a sheet so phones can reach every page.
-  const more: Item[] = [...researchPages().filter((p) => !items.some((i) => i.href === p.href)), ...accountPages(isPlatformAdmin)];
+  const more: Item[] = [...researchPages(undefined, wealth).filter((p) => !items.some((i) => i.href === p.href)), ...accountPages(isPlatformAdmin)];
   const moreActive = more.some((i) => pathname === i.href || pathname.startsWith(i.href + "/"));
   const isActive = (i: Item) => (i.exact ? pathname === i.href : pathname.startsWith(i.href));
   const routeIndex = items.findIndex(isActive);

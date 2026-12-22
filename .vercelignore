@@ -21,3 +21,18 @@ web/test-results/
 web/playwright-report/
 web/.next/
 **/node_modules/
+# Private or local files that sit in the repo root: never part of a deployment (git's own exclude list does not apply here).
+/*.zip
+/*.docx
+/*.pdf
+/*.json
+/formula.html
+/reports/
+/research/
+/pipelines/
+/.ecc/
+/test-results/
+/.playwright-mcp/
+/scratch/
+/extension/
+/.gemini/

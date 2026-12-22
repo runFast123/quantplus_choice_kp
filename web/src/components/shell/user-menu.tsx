@@ -17,11 +17,13 @@ export function UserMenu({
   email,
   isPlatformAdmin = false,
   portfolioLocked = false,
+  wealth = false,
 }: {
   name: string;
   email: string;
   isPlatformAdmin?: boolean;
   portfolioLocked?: boolean;
+  wealth?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -95,7 +97,7 @@ export function UserMenu({
           </div>
           <div className="my-1 h-px bg-border" />
           <p className="px-2.5 pb-1 pt-1.5 text-[11.5px] text-muted-foreground">Pages</p>
-          <div className="grid grid-cols-2 gap-0.5">{researchPages({ portfolio: portfolioLocked }).map((i) => item(i, true))}</div>
+          <div className="grid grid-cols-2 gap-0.5">{researchPages({ portfolio: portfolioLocked }, wealth).map((i) => item(i, true))}</div>
           <div className="my-1 h-px bg-border" />
           <p className="px-2.5 pb-1 pt-1.5 text-[11.5px] text-muted-foreground">Account</p>
           <div className="flex flex-col gap-0.5">{accountPages(isPlatformAdmin).map((i) => item(i, false))}</div>

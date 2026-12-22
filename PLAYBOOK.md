@@ -229,6 +229,8 @@ E2E_BASE_URL=https://quantplus-ten.vercel.app npx playwright test   # verify the
 ```
 - Env vars live in Vercel (production + preview). Add with `printf '%s' "$VALUE" | vercel env add NAME production
   [--sensitive]` — never paste values into commands that get logged. `NEXT_PUBLIC_*` changes need a redeploy.
+- A push to `main` already deploys production from git. `vercel deploy` uploads the whole folder instead, untracked files included and
+  whatever `.git/info/exclude` hides: keep private files out of the repo folder, or make sure `.vercelignore` names them.
 - `.vercelignore` patterns for root folders must start with `/` (unanchored names match nested folders too).
 - Region: keep functions next to the database (`icn1`). The project setting wins over `vercel.json` under Fluid compute:
   `MSYS_NO_PATHCONV=1 vercel api /v9/projects/quantplus -X PATCH --input -` with

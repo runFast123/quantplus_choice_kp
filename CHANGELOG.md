@@ -5,6 +5,25 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Fixed — a deploy from this computer no longer uploads private local files (22 Dec 2026)
+- `.vercelignore` now also leaves out root-level archives, documents, data files and the folders the build does not use. `vercel deploy` had
+  sent them with the source (never served by the site; the source view needs a login to the Vercel project). PLAYBOOK §Q.
+
+### Added — the Wealth Creation page (ADR-096, 22 Dec 2026; not live yet)
+- `/app/wealth`: pick stocks and a monthly amount; the page shows how investing on their bullish signals and holding would have gone,
+  with the stock ledger, what followed every signal, instalments, reserve and dividends, a comparison with a fund's file, data notes
+  and seven downloads. Hidden from members until a platform admin turns it on (Platform admin → Strategies → Pages).
+- The owner's prices and signals stay on the server: a private Storage bucket, read only by `server/privileged/wealth.ts`; the browser
+  gets one run's results from `POST /api/wealth` (60 runs in 10 minutes per member).
+- Migration 85 (`page_settings`, `set_page_status`, bucket `wealth-data`), `lib/wealth-report.ts`, `components/wealth/`,
+  `pipelines/wealth/load_kit.py`, tests `50_wealth_page.sql`, `wealth-report.test.mts`, `test_load_kit.py`, `e2e/wealth.spec.ts`.
+- **Fixed in the engine:** with dividend reinvesting off, a dividend whose ex-date was not a trading day was still reinvested.
+- **Checked against the owner's exports:** both reference portfolios, every cell of the stock ledger and the stock summary equal; all
+  500 stocks run alone pass the ledger's own controls.
+- **Checks:** DB harness (51 test files), unit 361, loader tests, typecheck, ESLint, build and the full e2e suite pass; a member gets no menu
+  entry, page or data while it is hidden.
+- **To go live:** push and deploy, `npm run migrate`, `load_kit.py KIT --upload`, look at the page as an admin, then the switch.
+
 ### Changed — three rules follow the owner's revised text (ADR-094, 22 Dec 2026)
 - **Trend Strength, Trend Acceleration:** "the 200-day average is flat or rising" is the least-squares slope of its latest 20 values
   (was: two end points). **Structural Momentum:** the 14-month average of the monthly RSI crosses 50 (was: the RSI itself), so it

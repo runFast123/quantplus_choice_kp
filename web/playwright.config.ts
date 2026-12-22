@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { join } from "node:path";
 
 /**
  * End-to-end tests against a running build (`npm run build` first).
@@ -37,6 +38,8 @@ export default defineConfig({
         command: `npx.cmd next start -p ${PORT}`,
         url: `http://localhost:${PORT}/login`,
         reuseExistingServer: true,
+        // Wealth Creation reads made-up stocks written by global-setup, never the owner's data (ADR-096).
+        env: { WEALTH_DATA_DIR: join(__dirname, "e2e", ".auth", "wealth") },
         timeout: 120_000,
       },
 });
