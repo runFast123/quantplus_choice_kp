@@ -402,7 +402,7 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   Rarer, better after one to six months, not after a year.
 
 ### ADR-096 · Wealth Creation's page: the owner's data stays on the server, in Storage, behind a switch
-**Date:** 22 Dec 2026 · **Status:** accepted, live for platform admins since 22 Dec; named QuantGrowth since ADR-097 · **Builds on** ADR-095, ADR-086
+**Date:** 22 Dec 2026 · **Status:** accepted, live for platform admins since 22 Dec, for every member since 23 Dec; named QuantGrowth since ADR-097 · **Builds on** ADR-095, ADR-086
 
 - **The simulation runs on the server.** The kit is confidential and may not be shipped to clients, so the browser never receives prices or
   the signal list as data, only one run's results. A run counter per member (60 in 10 minutes) keeps an account from copying the history.

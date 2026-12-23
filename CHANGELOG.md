@@ -27,8 +27,9 @@ building something; it may already exist (then check `docs/CODEMAP.md`).
   four rules rebuilt: 15,729 signals, 15,683 confirmed, 46 withheld (was 176). Compared with the independent rebuild: 0 false, 0 missed in all
   four rules. The landing page's trade snapshot is refreshed (`trade-field-data.ts`). The chart test's pointer sweep is finer than a candle.
 - **QuantGrowth's data refreshed live, 23 Dec** (snapshot `2026-12-22-3fac9a1043`, the one before kept): prices to 22 Dec, 3,490 sampled opens and closes
-  equal NSE's, PTCIL fixed. The page is still for platform admins only.
-- **Still to do (each needs the owner's yes):** schedule the feed workflow; the page switch.
+  equal NSE's, PTCIL fixed. **Open to every member since 23 Dec, 14:36 IST** (`page_settings` wealth = live, set by
+  SQL with an audit row; Platform admin → Strategies → Pages hides it again).
+- **Still to do (each needs the owner's yes):** schedule the feed workflow.
 
 ### Fixed — a deploy from this computer no longer uploads private local files (22 Dec 2026)
 - `.vercelignore` now also leaves out root-level archives, documents, data files and the folders the build does not use. `vercel deploy` had
