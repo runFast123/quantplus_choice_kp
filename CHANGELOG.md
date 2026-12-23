@@ -17,7 +17,7 @@ building something; it may already exist (then check `docs/CODEMAP.md`).
   real, and re-fetches a stock whose history Yahoo rescaled without a split. `--rebuild` / `--apply` repair a stock's history. The signal gate
   accepts a 25 %+ day NSE shows as traded (RECLTD, INDUSINDBK, POLICYBZR, OFSS were withheld).
 - **`pipelines/wealth/feed.py` (ADR-099):** QuantGrowth's prices, dividends, splits and bonuses after the kit's last day, from Yahoo, checked
-  against NSE's list. It can't make signals: they end 24 Aug 2026 until the owner sends more (`--signals`), and the page says so.
+  against NSE's list; every new open and close is NSE's own (Yahoo rewrites prices the day of a split and has no weekend sessions). It can't make signals: they end 24 Aug 2026 until the owner sends more (`--signals`), and the page says so.
 - **Fixed:** correcting a trade closed the form over the old figures until the page caught up, up to 13 seconds on a slow database moment.
   It now says "Saving…" and closes together with the new figures (`EditTrade`).
 - **Fixed:** PTC Industries was listed as PTC (PTC India) in QuantGrowth's stock list; it is PTCIL.
@@ -26,8 +26,9 @@ building something; it may already exist (then check `docs/CODEMAP.md`).
 - **Prices repaired live, 23 Dec (ADR-098):** 21,101 bars from NSE's files (6,288 corrected, 14,813 added), 1,314 of 1,402 set-aside days marked real, the
   four rules rebuilt: 15,729 signals, 15,683 confirmed, 46 withheld (was 176). Compared with the independent rebuild: 0 false, 0 missed in all
   four rules. The landing page's trade snapshot is refreshed (`trade-field-data.ts`). The chart test's pointer sweep is finer than a candle.
-- **Still to do (each needs the owner's yes):** load the kit again and start the
-  feed workflow; the page switch.
+- **QuantGrowth's data refreshed live, 23 Dec** (snapshot `2026-12-22-3fac9a1043`, the one before kept): prices to 22 Dec, 3,490 sampled opens and closes
+  equal NSE's, PTCIL fixed. The page is still for platform admins only.
+- **Still to do (each needs the owner's yes):** schedule the feed workflow; the page switch.
 
 ### Fixed — a deploy from this computer no longer uploads private local files (22 Dec 2026)
 - `.vercelignore` now also leaves out root-level archives, documents, data files and the folders the build does not use. `vercel deploy` had

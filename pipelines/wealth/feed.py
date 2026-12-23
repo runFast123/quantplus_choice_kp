@@ -3,8 +3,9 @@
   python pipelines/wealth/feed.py --base FOLDER --out FOLDER [--signals FILE.csv]    files on this computer only
   python pipelines/wealth/feed.py --live [--signals FILE.csv] [--write]              the private bucket (a live change)
 
-Prices, dividends, splits and bonuses come from Yahoo. NSE's corporate actions list is the second opinion: a stock where the
-two disagree gets a note on the page and a line in this run's log. The kit's own days are never changed: every run starts
+Prices, dividends, splits and bonuses come from Yahoo. NSE's daily files then settle every new open and close: Yahoo rewrites
+earlier prices for a split the day it happens, and for a rights issue without saying so, and it has no special weekend sessions.
+NSE's corporate actions list is the second opinion on the rest: a stock where the two disagree gets a note on the page and a line in this run's log. The kit's own days are never changed: every run starts
 again from the kit's last day, so a figure Yahoo corrects later is corrected here too.
 
 What it can't do: make signals. They come from the owner. `--signals` takes a file with the columns symbol,signal_date for
@@ -147,12 +148,50 @@ def read_signals(path, known):
     return {s: sorted(v) for s, v in out.items()}
 
 
-def extend(index, packs, frames, nse, until, signals=None):
+def official(symbols, after, until, fetch=None, changes=None, cache=None):
+    """NSE's own files -> {day: {symbol: (open, close)}} for the sessions after `after`, prices as traded."""
+    from concurrent.futures import ThreadPoolExecutor
+    from nse_days import fetch_day, get, name_on, parse_day, symbol_changes
+    if changes is None:
+        changes = symbol_changes(get("/content/equities/symbolchange.csv"))
+
+    def load(d):
+        if fetch or not cache:
+            return (fetch or fetch_day)(d)
+        p = cache / f"{d:%d%m%Y}.csv"
+        if not p.exists():
+            cache.mkdir(parents=True, exist_ok=True)
+            p.write_text(get(f"/products/content/sec_bhavdata_full_{d:%d%m%Y}.csv") or "", encoding="utf8")
+        return parse_day(p.read_text(encoding="utf8"), d)
+
+    first = date.fromisoformat(after)
+    days = [first + timedelta(days=i) for i in range(1, (date.fromisoformat(until) - first).days + 1)]
+    with ThreadPoolExecutor(4) as pool:
+        files = list(pool.map(load, days))
+    return {d.isoformat(): {s: (b.open, b.close) for s in symbols if (b := f.get(name_on(s, d, changes)))} for d, f in zip(days, files) if f}
+
+
+def settle(got, prices, tol=0.0005):
+    """Puts NSE's open and close in Yahoo's rows, in place -> (closes changed, closes added)."""
+    changed = added = 0
+    for d, day in prices.items():
+        for s, bar in day.items():
+            old = got[s][0].get(d)
+            added += old is None
+            changed += old is not None and abs(old[1] - bar[1]) > max(tol * bar[1], 0.011)
+            got[s][0][d] = bar
+    return changed, added
+
+
+def extend(index, packs, frames, nse, until, signals=None, prices=None, log=print):
     """-> (new index, {symbol: new pack}, flags). `index` / `packs`: any snapshot, fed or not; `nse`: {symbol: NSE's lines},
-    a stock left out was not answered for. Nothing here talks to a network."""
+    a stock left out was not answered for; `prices`: official()'s. Nothing here talks to a network."""
     kit_end = (index.get("feed") or {}).get("kitAsOf") or index["asOf"]
     calendar = index["calendar"][:bisect_right(index["calendar"], kit_end)]
     got = {s: as_traded(frames.get(s), kit_end, until) for s in packs}
+    if prices:
+        changed, added = settle(got, {d: v for d, v in prices.items() if kit_end < d <= until})
+        log(f"feed: NSE's files changed {changed} of Yahoo's closes and added {added}")
     calendar = calendar + new_sessions({s: g[0] for s, g in got.items()}, kit_end)
     signals, flags, out, stocks = signals or {}, [], {}, []
     for st in index["stocks"]:
@@ -277,6 +316,7 @@ def main(argv=None):
     ap.add_argument("--write", action="store_true", help="with --live: store the new snapshot")
     ap.add_argument("--signals", type=Path)
     ap.add_argument("--nse-cache", type=Path, help="NSE's lists from an earlier run (json), to save asking again")
+    ap.add_argument("--day-cache", type=Path, help="a folder that keeps NSE's daily files between runs")
     a = ap.parse_args(argv)
     if a.base and not a.out:
         ap.error("--base needs --out")
@@ -293,7 +333,7 @@ def main(argv=None):
         packs = dict(zip(names, pool.map(lambda s: load(f"s/{s}.json.gz"), names)))
     until = last_settled_day(datetime.now(IST)).isoformat()
     kit_end = (index.get("feed") or {}).get("kitAsOf") or index["asOf"]
-    frames = fetch({s: yahoo_ticker(s) for s in names}, date.fromisoformat(kit_end) + timedelta(days=1), date.fromisoformat(until) + timedelta(days=1))
+    frames = fetch({s: yahoo_ticker(s) for s in names}, date.fromisoformat(kit_end) + timedelta(days=1), datetime.now(IST).date() + timedelta(days=1))   # to today: a split of today has already rewritten the days before
     empty = [s for s in names if frames.get(s) is None or frames[s].empty]
     print(f"feed: {len(names) - len(empty)} of {len(names)} stocks have prices after {kit_end}" + (f"; none for {', '.join(empty[:20])}" if empty else ""))
     if len(empty) > len(names) // 10:
@@ -306,8 +346,13 @@ def main(argv=None):
     if len(nse) < len(names) // 2:
         print(f"feed: NSE's list answered for {len(nse)} stocks only; nothing written")
         return 2
+    try:
+        prices = official(names, kit_end, until, cache=a.day_cache)
+    except (OSError, ValueError) as e:
+        print(f"feed: NSE's daily files not reachable ({str(e)[:120]}); nothing written")
+        return 2
     signals = read_signals(a.signals, set(names)) if a.signals else {}
-    index, packs, flags = extend(index, packs, frames, nse, until, signals)
+    index, packs, flags = extend(index, packs, frames, nse, until, signals, prices)
     name, files = snapshot(index, packs)
     fresh = [f for f in flags if f["date"] > kit_end]
     print(f"feed: prices to {index['asOf']}, signals to {index['feed']['signalsTo']}; NSE answered for {len(nse)} stocks; "

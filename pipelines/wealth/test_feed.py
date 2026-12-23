@@ -47,6 +47,10 @@ class AsTraded(unittest.TestCase):
         self.assertEqual(rows, {"2026-08-25": (100, 102), "2026-08-26": (52, 53)})
         self.assertEqual(events, [("2026-08-25", "dividend", 4), ("2026-08-26", "split", 2)])
 
+    def test_a_split_after_the_last_session_has_already_rewritten_the_days_before(self):
+        rows, events = feed.as_traded(frame(("2026-08-25", 50, 51, 0, 2), ("2026-08-26", 52, 53, 20, 0)), "2026-08-24", "2026-08-25")
+        self.assertEqual((rows, events), ({"2026-08-25": (1000, 1020)}, [("2026-08-25", "dividend", 40)]))
+
     def test_nothing_from_the_kits_days_or_after_the_last_session(self):
         rows, events = feed.as_traded(frame(("2026-08-24", 1, 1, 0, 9), ("2026-08-25", 5, 5, 0, 0), ("2026-08-26", 6, 6, 0, 9)), "2026-08-24", "2026-08-25")
         self.assertEqual((rows, events), ({"2026-08-25": (5, 5)}, []))
@@ -67,6 +71,22 @@ class Extend(unittest.TestCase):
         self.assertEqual((packs["AAA"]["o"][-2:], packs["AAA"]["c"]), ([103, 105], [100, 101, 102, 104, 106]))
         self.assertEqual(packs["AAA"]["actions"], [dict(date="2026-08-25", kind="dividend", value=5, feed=True)])
         self.assertEqual((flags, packs["AAA"]["issues"]), ([], []))
+
+    def test_nses_files_settle_the_prices_and_add_a_weekend_session(self):
+        index, packs = base()
+        said = []
+        index, packs, flags = feed.extend(index, packs, {"AAA": self.F}, {"AAA": [dict(exDate="2026-08-25", purpose="Dividend Rs 5 Per Share")]}, "2026-08-26", None,
+                                          {"2026-08-24": {"AAA": (1, 1)}, "2026-08-25": {"AAA": (103, 104)}, "2026-08-26": {"AAA": (107, 108)}, "2026-08-27": {"AAA": (1, 1)}}, said.append)
+        self.assertEqual((packs["AAA"]["o"][-2:], packs["AAA"]["c"]), ([103, 107], [100, 101, 102, 104, 108]))
+        self.assertEqual(said, ["feed: NSE's files changed 1 of Yahoo's closes and added 0"])
+        got = {"AAA": ({}, [])}
+        self.assertEqual((feed.settle(got, {"2026-11-08": {"AAA": (5, 6)}}), got["AAA"][0]), ((0, 1), {"2026-11-08": (5, 6)}))
+
+    def test_official_uses_the_symbol_of_the_day_and_skips_holidays(self):
+        from nse_days import Raw
+        files = {"2026-08-25": {"OLD": Raw(5, 7, 4, 6, 5, 1)}, "2026-08-27": {"AAA": Raw(8, 9, 7, 8.5, 6, 1)}}
+        got = feed.official(["AAA"], "2026-08-24", "2026-08-27", lambda d: files.get(d.isoformat()), {"AAA": [(feed.date(2026, 8, 26), "OLD")]})
+        self.assertEqual(got, {"2026-08-25": {"AAA": (5, 6)}, "2026-08-27": {"AAA": (8, 8.5)}})
 
     def test_running_on_its_own_result_changes_nothing(self):
         index, packs, _ = self.run_it(signals={"AAA": ["2026-08-25"]})

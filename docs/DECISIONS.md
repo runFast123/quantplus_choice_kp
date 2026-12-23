@@ -358,6 +358,8 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
 **Date** 2026-12-23 · **Status** built, not scheduled until the owner says so · **Builds on** ADR-096
 - **Decision:** `pipelines/wealth/feed.py` starts from the kit's last day on every run, so a figure Yahoo corrects later is corrected here. Yahoo's
   prices are turned back into traded prices (later splits undone), because the page spends real rupees. The kit's own days never change.
+- **New opens and closes are NSE's own** (its daily files). Yahoo rewrites the days before a split on the day it happens (BOSCHLTD, 23 Dec) and scales them for a
+  rights issue without saying so (OLAELEC); it has no weekend sessions. With NSE's files out of reach nothing is stored.
 - NSE's corporate actions list is compared for every stock since 2015. A disagreement is a note on the stock and a line in the log; Yahoo's (or the
   kit's) figure stays in use. An ex-date the kit already announced is not paid twice.
 - **It makes no signals.** The kit says a new one must come from the owner; `--signals` takes a file. The page shows the day signals end.
