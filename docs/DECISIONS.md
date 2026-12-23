@@ -355,7 +355,7 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   does for missing values.
 
 ### ADR-099 · QuantGrowth's nightly feed: Yahoo's figures, NSE's list as the second opinion
-**Date** 2026-12-23 · **Status** built, not scheduled until the owner says so · **Builds on** ADR-096
+**Date** 2026-12-23 · **Status** accepted, nightly since 23 Dec · **Builds on** ADR-096
 - **Decision:** `pipelines/wealth/feed.py` starts from the kit's last day on every run, so a figure Yahoo corrects later is corrected here. Yahoo's
   prices are turned back into traded prices (later splits undone), because the page spends real rupees. The kit's own days never change.
 - **New opens and closes are NSE's own** (its daily files). Yahoo rewrites the days before a split on the day it happens (BOSCHLTD, 23 Dec) and scales them for a

@@ -75,7 +75,7 @@ export function DataTab() {
                   <td className={clsx(td, "num")}>{date(q.last)}</td>
                   <td className={tdNum}>{n(q.missing)}</td>
                   <td className={tdNum}>{q.rankAtStart ?? "—"}</td>
-                  <td className={clsx(td, "min-w-64 whitespace-normal")}><Issues issues={q.issues} /></td>
+                  <td className={clsx(td, "min-w-64 whitespace-normal!")}><Issues issues={q.issues} /></td>
                 </tr>
               ))}
             </tbody>

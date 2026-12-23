@@ -29,7 +29,8 @@ building something; it may already exist (then check `docs/CODEMAP.md`).
 - **QuantGrowth's data refreshed live, 23 Dec** (snapshot `2026-12-22-3fac9a1043`, the one before kept): prices to 22 Dec, 3,490 sampled opens and closes
   equal NSE's, PTCIL fixed. **Open to every member since 23 Dec, 14:36 IST** (`page_settings` wealth = live, set by
   SQL with an audit row; Platform admin → Strategies → Pages hides it again).
-- **Still to do (each needs the owner's yes):** schedule the feed workflow.
+- **QuantGrowth's feed runs by itself** on weekdays from 18:10 IST since 23 Dec (`quantgrowth-feed.yml`). It keeps the newest two snapshots.
+- **Fixed:** the notes on a stock in QuantGrowth's "Data notes" were cut off at the table's edge; they wrap now.
 
 ### Fixed — a deploy from this computer no longer uploads private local files (22 Dec 2026)
 - `.vercelignore` now also leaves out root-level archives, documents, data files and the folders the build does not use. `vercel deploy` had

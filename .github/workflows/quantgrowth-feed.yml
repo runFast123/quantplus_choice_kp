@@ -1,6 +1,6 @@
 # QuantGrowth's prices, dividends, splits and bonuses after the owner's kit ends (ADR-099).
-# NOT SCHEDULED YET: it runs only when started by hand, and stores nothing unless "write" is ticked. To make it nightly,
-# with the owner's yes, uncomment the schedule (18:10 IST on weekdays, after the evening price run).
+# Weekdays from 18:10 IST, after the evening price run (GitHub can start it later); on since 23 Dec 2026. Started by hand it
+# is a dry run unless "write" is ticked. It stores nothing when Yahoo or NSE can't be reached: the page keeps the last data.
 name: QuantGrowth feed
 on:
   workflow_dispatch:
@@ -9,8 +9,8 @@ on:
         description: Store the new snapshot (the page starts using it)
         type: boolean
         default: false
-  # schedule:
-  #   - cron: "40 12 * * 1-5"
+  schedule:
+    - cron: "40 12 * * 1-5"
 permissions:
   contents: read
 concurrency:
