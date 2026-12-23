@@ -205,8 +205,11 @@ Someone rebuilding a rule elsewhere gets another day, or a stock had a rights is
 2. With the owner's yes, and no price run going (`gh run list --workflow market-eod.yml`):
    `python pipelines/eod/nse_days.py --apply fix.jsonl --basis <last stored day> --backup old.jsonl --write`, then
    `--confirm 2023-06-01 --write` (set-aside prices that were real).
-3. Rebuild and re-check the signals: `cd supabase/scripts && node rebuild-rules.mjs`, then `verify_signals.py --gate --recheck --all --write`.
-4. Undo: `overrides.py fix.jsonl --remove`, then `--apply old.jsonl` the same way and `overrides.py old.jsonl --remove`.
+3. Bring the monthly prices in step (`select public.svc_sync_monthly_history()`), rebuild (`cd supabase/scripts && node rebuild-rules.mjs --rules
+   ma200_trend,supertrend_breakout,secular_trend,sma_trend`, 4 minutes), then AT ONCE `verify_signals.py --gate --recheck --all --write`: until it ends
+   (15-20 minutes, let it finish) members see no signals of these rules. Last, `npm run trade-field`. The sync takes the median of six months: a demerger
+   a month or two after the first stored one leaves the older months as they were (RELIANCE was scaled by hand).
+4. Also keep `candle_overrides`, `candle_checks` and the signals before step 2. Undo: `overrides.py fix.jsonl --remove`, then `--apply old.jsonl` the same way and `overrides.py old.jsonl --remove`.
 
 ## O. End-to-end tests (Playwright)
 

@@ -23,7 +23,10 @@ building something; it may already exist (then check `docs/CODEMAP.md`).
 - **Fixed:** PTC Industries was listed as PTC (PTC India) in QuantGrowth's stock list; it is PTCIL.
 - **Live since 23 Dec:** the site and migration 86 (15,314 signals cleaned, no date or price changed). `44_signal_gate` now counts only its own
   rows, so it passes on the live project; `42_pdf_rules` still times out there while loading its fixture, `03` needs calm TCS news.
-- **Still to do (each needs the owner's yes):** the price repair (PLAYBOOK §V); load the kit again and start the
+- **Prices repaired live, 23 Dec (ADR-098):** 21,101 bars from NSE's files (6,288 corrected, 14,813 added), 1,314 of 1,402 set-aside days marked real, the
+  four rules rebuilt: 15,729 signals, 15,683 confirmed, 46 withheld (was 176). Compared with the independent rebuild: 0 false, 0 missed in all
+  four rules. The landing page's trade snapshot is refreshed (`trade-field-data.ts`). The chart test's pointer sweep is finer than a candle.
+- **Still to do (each needs the owner's yes):** load the kit again and start the
   feed workflow; the page switch.
 
 ### Fixed — a deploy from this computer no longer uploads private local files (22 Dec 2026)

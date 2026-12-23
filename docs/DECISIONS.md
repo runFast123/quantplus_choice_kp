@@ -365,14 +365,15 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   looks worse than it was; the page notes it on the stock.
 
 ### ADR-098 · NSE's own daily files repair what Yahoo gets wrong
-**Date** 2026-12-23 · **Status** built, the live repair needs the owner's yes · **Changes** the "never used to correct a price" rule in `nse_check.py`
+**Date** 2026-12-23 · **Status** accepted, live since 23 Dec · **Changes** the "never used to correct a price" rule in `nse_check.py`
 - **Context:** someone rebuilding the rules on TradingView must get our signals. Rebuilt from the rule document on NSE's files, 404 of 3,295 stored
   Trend Strength signals were a day or more off. The rules' code was right; the prices were not: seven special sessions missing (1 Feb and 8 Nov 2026
   among them), rights issues and demergers unadjusted (ADANIENT, SIEMENS, VEDL …), and 63 real spikes set aside by the price guard.
 - **Decision:** a missing session, a wrong bar or a wrong adjustment is repaired from NSE's published file, kept in `candle_overrides`
   (source `nse`). Rights use the standard formula and demergers NSE's opening price ÷ the previous close. TradingView's charts agree on rights;
   on demergers it uses its own factor for some stocks (SIEMENS 0.519, ours 0.497), so a 200-day average there can differ slightly for months.
-- After the repair the same check finds no difference: 3,424 Trend Strength, 4,793 Trend Acceleration, 42 Momentum Revival signals.
+- After the live repair the same check finds no difference: 3,424 Trend Strength, 4,793 Trend Acceleration, 43 Momentum Revival and 136
+  Structural Momentum signals.
 
 ### ADR-097 · How the rules work is private
 **Date** 2026-12-23 · **Status** accepted, live since 23 Dec · **Extends** ADR-085, ADR-090

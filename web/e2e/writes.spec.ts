@@ -99,8 +99,11 @@ test("radar: Basic plan stops at 10 distinct symbols", async ({ browser }) => {
 });
 
 test("portfolio: Basic is gated; Pro records buys and a sale, sees the gain, corrects a trade, removes", async ({ basicPage, proPage }) => {
+  test.slow();
+  // Each save waits for the page's new figures, and the database sometimes needs 10+ seconds for them (docs/ROADMAP.md).
+  const soon = expect.configure({ timeout: 30_000 });
   await basicPage.goto("/app/portfolio");
-  await expect(basicPage.getByTestId("plan-gate")).toBeVisible();
+  await soon(basicPage.getByTestId("plan-gate")).toBeVisible();
 
   await proPage.goto("/app/portfolio");
   const form = proPage.locator("#record");
@@ -114,39 +117,38 @@ test("portfolio: Basic is gated; Pro records buys and a sale, sees the gain, cor
   };
   const positions = proPage.getByTestId("positions");
   await trade("Buy", "2026-01-05", "10", "1000");
-  await expect(form.getByRole("status")).toContainText("Recorded: bought 10 INFY at ₹1,000.00.");
+  await soon(form.getByRole("status")).toContainText("Recorded: bought 10 INFY at ₹1,000.00.");
   await trade("Buy", "2026-02-05", "10", "2000");
-  await expect(positions.locator("tr", { hasText: "INFY" })).toContainText("1,500.00");
+  await soon(positions.locator("tr", { hasText: "INFY" })).toContainText("1,500.00");
 
   // Oldest shares first: the 5 sold came from the ₹1,000 buy.
   await trade("Sell", "2026-03-05", "5", "1800");
-  await expect(form.getByRole("status")).toContainText("Sold 5 INFY: you made ₹4,000.00 after charges.");
-  await expect(positions.locator("tr", { hasText: "INFY" })).toContainText("15");
-  await expect(positions.locator("tr", { hasText: "INFY" })).toContainText("1,666.67");
-  await expect(proPage.getByTestId("sales")).toContainText("₹4,000.00");
-  await expect(proPage.getByTestId("portfolio-stats")).toContainText("Realized gain");
+  await soon(form.getByRole("status")).toContainText("Sold 5 INFY: you made ₹4,000.00 after charges.");
+  await soon(positions.locator("tr", { hasText: "INFY" })).toContainText("15");
+  await soon(positions.locator("tr", { hasText: "INFY" })).toContainText("1,666.67");
+  await soon(proPage.getByTestId("sales")).toContainText("₹4,000.00");
+  await soon(proPage.getByTestId("portfolio-stats")).toContainText("Realized gain");
 
   // The stock's history: correct the first buy, then delete the sale.
   await positions.getByRole("link", { name: "History of INFY" }).click();
-  await expect(proPage).toHaveURL(/\/app\/portfolio\/INFY/);
+  await soon(proPage).toHaveURL(/\/app\/portfolio\/INFY/);
   const trades = proPage.getByTestId("trades");
-  await expect(trades.locator("tbody tr")).toHaveCount(3);
+  await soon(trades.locator("tbody tr")).toHaveCount(3);
   await trades.getByRole("button", { name: /^Edit buy of/ }).first().click();
   await trades.getByLabel("Price per share").fill("1200");
   await trades.getByRole("button", { name: "Save" }).click();
-  // The form waits for the new figures. The database sometimes needs 10+ seconds for them (docs/ROADMAP.md).
-  await expect(trades.getByLabel("Price per share")).toHaveCount(0, { timeout: 30_000 });
-  await expect(proPage.getByTestId("history-stats")).toContainText("₹3,000.00", { timeout: 1_000 });
+  await soon(trades.getByLabel("Price per share")).toHaveCount(0);
+  await soon(proPage.getByTestId("history-stats")).toContainText("₹3,000.00", { timeout: 1_000 });
   await trades.getByRole("button", { name: /^Delete sell of/ }).click();
   await trades.getByRole("button", { name: /^Delete: Delete sell of/ }).click();
-  await expect(trades.locator("tbody tr")).toHaveCount(2);
-  await expect(proPage.getByTestId("history-stats")).toContainText("nothing sold yet");
+  await soon(trades.locator("tbody tr")).toHaveCount(2);
+  await soon(proPage.getByTestId("history-stats")).toContainText("nothing sold yet");
 
   await proPage.goto("/app/portfolio");
   const row = positions.locator("tr", { hasText: "INFY" });
   await row.getByRole("button", { name: "Remove INFY" }).click();
   await row.getByRole("button", { name: /Remove all its trades: Remove INFY/ }).click();
-  await expect(positions.locator("tr", { hasText: "INFY" })).toHaveCount(0);
+  await soon(positions.locator("tr", { hasText: "INFY" })).toHaveCount(0);
 });
 
 test("alerts are hidden: no menu entry, and an old link lands on the Overview (ADR-082)", async ({ proPage }) => {

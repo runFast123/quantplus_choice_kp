@@ -91,6 +91,7 @@ test.describe("price chart trade view @chart", () => {
 
   for (const width of [1440, 375]) {
     test(`hovering across the chart and its signals never moves the plot at ${width}px (no jitter)`, async ({ proPage }) => {
+      test.slow();
       await proPage.setViewportSize({ width, height: 900 });
       await proPage.goto("/app/markets/ICICIBANK");
       await proPage.waitForLoadState("networkidle");
@@ -103,10 +104,11 @@ test.describe("price chart trade view @chart", () => {
       const start = (await chart.boundingBox())!;
       const base = await pageBox();
       let sawSignal = false;
+      const STEPS = 160;
       // sweep the pointer across the plot at a few heights, as a member reading the chart would
       for (const yf of [0.3, 0.45, 0.6]) {
-        for (let i = 1; i <= 24; i++) {
-          await proPage.mouse.move(start.x + (start.width * i) / 25, start.y + start.height * yf);
+        for (let i = 1; i < STEPS; i++) { // finer than a candle, so a signal is never skipped
+          await proPage.mouse.move(start.x + (start.width * i) / STEPS, start.y + start.height * yf);
           if (await proPage.getByTestId("signal-hud").count()) sawSignal = true;
           const now = await pageBox();
           expect(Math.abs(now.top - base.top), `the chart moved by ${now.top - base.top}px`).toBeLessThan(0.5);
