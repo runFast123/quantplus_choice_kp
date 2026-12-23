@@ -11,7 +11,7 @@ sys.modules.setdefault("_wmi", None)   # pandas import can hang on Windows WMI
 import pandas as pd
 
 import eod
-from eod import Candle, fetch, has_break, last_settled_day, on_trading_days, repair_series, rescaled, run_analytics, sessions, split_events, split_history, split_symbols, to_candles, yahoo_ticker
+from eod import Candle, fetch, has_break, last_settled_day, measured_factors, on_trading_days, repair_series, rescaled, run_analytics, sessions, split_events, split_history, split_symbols, to_candles, whole_history_moved, yahoo_ticker
 
 
 def frame(rows):
@@ -177,6 +177,45 @@ class Splits(unittest.TestCase):
         self.assertEqual([e["symbol"] for e in split_events(frames, date(2026, 9, 30))], ["SPLIT"])
 
 
+    def test_a_split_and_a_bonus_on_one_day_are_measured_from_the_prices(self):
+        day = date(2026, 12, 22)
+        act = lambda f, s="BOSCHLTD": {"symbol": s, "exchange": "NSE", "ex_date": "2026-12-23", "factor": f}
+        have = {"BOSCHLTD": (54735.0, day)}
+        run = lambda a, close, h=have: (measured_factors(a, {"BOSCHLTD": [Candle("BOSCHLTD", day, close, close, close, close, 1)]}, h), a[0]["factor"])
+        notes, f = run([act(5.0)], 2736.75)                       # Yahoo's 5, its prices moved by 20
+        self.assertEqual((len(notes), f), (1, 20.0))
+        self.assertEqual(run([act(5.0)], 10947.0), ([], 5.0))     # an ordinary split
+        self.assertEqual(run([act(5.0)], 54735.0), ([], 5.0))     # prices not rescaled yet
+        self.assertEqual(run([act(5.0)], 9630.0), ([], 5.0))      # a further fall of 12 %: a demerger, not a bonus
+        self.assertEqual(run([act(5.0)], 2736.75, {}), ([], 5.0)) # a stock seen for the first time
+        self.assertEqual(run([act(5.0)], 2736.75, {"BOSCHLTD": (54735.0, date(2026, 12, 23))}), ([], 5.0))  # already stored
+        self.assertEqual(run([act(5.0), {**act(2.0), "ex_date": "2026-12-24"}], 2736.75), ([], 5.0))        # two dates: can't tell apart
+
+    def test_repaired_days_are_written_again_after_a_split(self):
+        class Db:
+            wrote, since = [], []
+            def call(self, method, path): return [] if "NEW" in path else [{"ts": "2024-01-01T10:00:00+00:00"}]
+            def rpc(self, fn, body):
+                self.since.append((fn, body["p_symbols"], body["p_since"]))
+                return [{"symbol": "BOSCHLTD", "exchange": "NSE", "ts": "2026-11-08T10:00:00+00:00", "open": 2552.5, "high": 2567.0,
+                         "low": 2525.75, "close": 2540.0, "volume": 369580}]
+            def upsert(self, table, rows, on): self.wrote.append((table, rows, on))
+        db = Db()
+        self.assertEqual(eod.restate_repaired_days(db, {"BOSCHLTD", "NEW"}), 1)      # a stock without prices has none to restate
+        self.assertEqual(db.since, [("svc_candle_overrides", ["BOSCHLTD"], "2024-01-01T10:00:00+00:00")])
+        (table, rows, on), = db.wrote
+        self.assertEqual((table, rows[0]["close"], rows[0]["interval"], on), ("market_candles", 2540.0, "1d", "symbol,exchange,interval,ts"))
+        src = inspect.getsource(eod.main)
+        self.assertLess(src.index('db.upsert("market_candles", rows'), src.index("restate_repaired_days"))
+        self.assertLess(src.index("restate_repaired_days"), src.index("sync_monthly_history("))
+
+    def test_splits_are_stored_before_the_prices_that_follow_them(self):
+        src = inspect.getsource(eod.main)
+        first = src.index('db.upsert("corporate_actions", actions')
+        self.assertLess(first, src.index('db.upsert("market_candles", rows'))
+        self.assertLess(first, src.index("svc_restore_candle_overrides"))
+        self.assertLess(first, src.index("svc_run_eod_notifier"))
+
     def test_split_history_backfill_rows_and_failures(self):
         idx = pd.DatetimeIndex(["2018-03-01", "2024-07-10"], tz="Asia/Kolkata")
         series = {"TCS.NS": pd.Series([2.0, 1.5], index=idx, name="Stock Splits"), "NONE.NS": pd.Series([], dtype=float)}
@@ -271,6 +310,13 @@ class Rescaled(unittest.TestCase):
         new = series([97.0, 97.5, 98.0], start=date(2026, 9, 1))
         self.assertTrue(rescaled(new, 100.0, date(2026, 9, 1)))
         self.assertFalse(rescaled(new, 97.4, date(2026, 9, 1)))                  # a small correction, not a new scale
+
+    def test_one_revised_close_is_not_a_new_scale(self):
+        new = series([100.0, 101.0, 102.0, 57.0], start=date(2026, 9, 1))
+        days = [c.day for c in new]
+        self.assertFalse(whole_history_moved(new, dict(zip(days, [100.0, 101.0, 102.0, 56.05])), days[-1]))
+        self.assertTrue(whole_history_moved(new, dict(zip(days, [110.0, 111.1, 112.2, 62.7])), days[-1]))   # all by 1/1.1
+        self.assertFalse(whole_history_moved(new[-1:], {days[-1]: 62.7}, days[-1]))                         # nothing earlier to see
 
     def test_nothing_to_compare(self):
         new = series([97.0], start=date(2026, 9, 1))

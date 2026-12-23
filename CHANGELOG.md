@@ -5,6 +5,15 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Fixed — a split on a stock with repaired days (23 Dec 2026)
+- **BOSCHLTD, 23 Dec:** split (x5) and bonus (x4) on one day. Yahoo reported x5 and moved its prices by x20, and the split was recorded after
+  the prices were written, so eight repaired days stayed 20 times too high. The signal gate withheld all its signals, so members saw none of
+  the false ones. No holding was changed. The only stock affected.
+- `pipelines/eod/eod.py`: splits are recorded before the prices; `measured_factors` stores the factor the prices really moved by when a second
+  split or bonus explains it; `restate_repaired_days` writes the repaired days again after a rescale (Yahoo sends no bar for a weekend session);
+  `whole_history_moved` no longer takes one revised close for a new scale (SANGANI). Tests in `test_eod.py`.
+- **An admin sync with today's unfinished prices** updates the charts only: no signals, notes or messages (`eod-sync.ts`). It is off by default.
+
 ### Changed — QuantGrowth, private rules, and prices that match NSE (ADR-097, 098, 099, 23 Dec 2026)
 - **Wealth Creation is now QuantGrowth** everywhere it shows: `/app/quantgrowth` (the old address redirects), menu, title, downloads.
 - **The rules are private (ADR-097).** No page members or the public see says how a rule works; the five blog posts and the landing page's tour

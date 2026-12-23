@@ -44,6 +44,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
+from fractions import Fraction
 from pathlib import Path
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -225,6 +226,28 @@ def split_events(frames: dict, settled: date | None = None) -> list[dict]:
     return out
 
 
+def measured_factors(actions: list[dict], per: dict, have: dict) -> list[str]:
+    """Correct, in place, a split whose factor is not the step Yahoo's own prices took; returns a line per correction.
+    Yahoo reports one action a day: for BOSCHLTD's split (x5) and bonus (x4) of 23 Dec 2026 it sent 5 and rescaled by 20,
+    so holdings and the days repaired earlier would have followed the wrong number. Only the first action after the last
+    stored day can be measured, and only a second whole-number split or bonus explains a difference: anything else (a
+    demerger the same day, prices Yahoo has not rescaled yet) leaves Yahoo's factor."""
+    notes = []
+    for a in actions:
+        close, day = have.get(a["symbol"], (None, None))
+        ex = date.fromisoformat(a["ex_date"])
+        now = next((c.close for c in per.get(a["symbol"], []) if c.day == day), None) if close else None
+        if not now or ex <= day or sum(b["symbol"] == a["symbol"] and date.fromisoformat(b["ex_date"]) > day for b in actions) != 1:
+            continue
+        extra = close / now / a["factor"]
+        ratio = Fraction(extra).limit_denominator(10)
+        if extra > 1.05 and ratio > 1 and abs(extra / float(ratio) - 1) <= 0.003:
+            true = round(a["factor"] * float(ratio), 6)
+            notes.append(f"{a['symbol']} {a['ex_date']}: Yahoo reports x{a['factor']:g} but rescaled by x{true:g}; stored x{true:g}")
+            a["factor"] = true
+    return notes
+
+
 def split_symbols(frames: dict) -> list[str]:
     """Symbols whose frame shows a split or bonus."""
     return sorted({e["symbol"] for e in split_events(frames)})
@@ -358,6 +381,16 @@ def rescaled(candles: list[Candle], last_close: float | None, last_day: date | N
     the rest: that left a ten-day step in 11 stocks (NACLIND, SICALLOG …, ADR-098). The full history is fetched again."""
     now = next((c.close for c in candles if c.day == last_day), None) if last_close else None
     return now is not None and abs(now / last_close - 1) > RESCALED
+
+
+def whole_history_moved(candles: list[Candle], stored: dict[date, float], last_day: date) -> bool:
+    """Whether the days before the last stored one moved by the same step. When only that day differs, Yahoo revised one
+    close (SANGANI, 22 Dec 2026: 56.05 on NSE, then 57.00 on Yahoo), and the days repaired earlier must not follow it."""
+    step = {c.day: c.close / stored[c.day] for c in candles if c.day in stored and stored[c.day] > 0}
+    if last_day not in step:
+        return False
+    before = [abs(r / step[last_day] - 1) <= RESCALED / 2 for d, r in step.items() if d < last_day]
+    return len(before) >= 2 and sum(before) * 2 > len(before)
 
 
 def chunks(xs: list, n: int):
@@ -508,6 +541,21 @@ def live_rule_keys(db) -> set[str] | None:
 def signal_checks_wanted(live: set[str] | None) -> bool:
     """False only when the settings were read and neither Strong trend nor RSI dip is live. An unreadable setting runs them."""
     return live is None or bool(live & SIGNAL_CHECK_RULES)
+
+
+def restate_repaired_days(db, symbols) -> int:
+    """After a stock's history moved to a new scale: write its repaired days again. The database gives them the new scale as
+    they are written, but Yahoo sends no bar for a session it never had (Muhurat, a Budget weekend), so those days would keep
+    the old prices: seven of BOSCHLTD's days after its split of 23 Dec 2026. Only days inside the stored history."""
+    n = 0
+    for s in sorted(symbols):
+        first = db.call("GET", f"market_candles?select=ts&symbol=eq.{urllib.parse.quote(s)}&exchange=eq.NSE&interval=eq.1d&order=ts&limit=1") or []
+        days = db.rpc("svc_candle_overrides", {"p_symbols": [s], "p_since": first[0]["ts"]}) or [] if first else []
+        if days:
+            db.upsert("market_candles", [{**{k: d[k] for k in ("symbol", "exchange", "ts", "open", "high", "low", "close", "volume")},
+                                          "interval": "1d"} for d in days], "symbol,exchange,interval,ts")
+        n += len(days)
+    return n
 
 
 def split_rule_symbols(symbols, meta: dict) -> list[str]:
@@ -693,6 +741,12 @@ def main(argv: list[str] | None = None) -> int:
               and has_break(to_candles(s, frames.get(s), settled)[0], *have[s])}
     moved = {s for s in old if meta[s]["segment"] != "index" and s not in resync and s not in breaks
              and rescaled(to_candles(s, frames.get(s), settled)[0], *have[s])}
+    for s in sorted(moved) if len(moved) <= max(50, len(old) // 20) else []:
+        stored = {date.fromisoformat(r["ts"][:10]): float(r["close"]) for r in db.get_all(
+            f"market_candles?select=ts,close&symbol=eq.{urllib.parse.quote(s)}&exchange=eq.NSE&interval=eq.1d"
+            f"&ts=gte.{(have[s][1] - timedelta(days=args.days)).isoformat()}&order=ts")}
+        if not whole_history_moved(to_candles(s, frames.get(s), settled)[0], stored, have[s][1]):
+            moved.discard(s)
     if len(moved) > max(50, len(old) // 20):
         print(f"eod: {len(moved)} stocks' last close differs from Yahoo's; too many to be rescaled histories, left as they are")
         moved = set()
@@ -763,11 +817,22 @@ def main(argv: list[str] | None = None) -> int:
         now = next((c.close for c in per[s] if c.day == have[s][1]), None)
         if now and scale_overrides(db, s, now / have[s][0], have[s][1], settled):
             print(f"eod: {s}: its repaired days moved to Yahoo's new scale; check them with nse_days.py --rebuild {s}")
+    # Before the prices: the database divides a repaired day by the splits recorded since its repair as the day is written
+    # (migration 65), so a split stored afterwards left BOSCHLTD's eight repaired days 20 times too high (23 Dec 2026).
+    # Also before the notifier, which rescales holdings entered before a split or bonus (migration 50).
+    actions = [a for a in split_events(frames, settled) if a["symbol"] in meta and meta[a["symbol"]]["segment"] != "index"]
+    if actions:
+        for line in measured_factors(actions, per, have):
+            print("eod:", line)
+        db.upsert("corporate_actions", actions, "symbol,exchange,ex_date", ignore=True)
+        print(f"eod: {len(actions)} split/bonus record(s) stored")
     db.upsert("market_candles", rows, "symbol,exchange,interval,ts")
     # Repaired bars (migration 65, ADR-066): the database stores them in place of whatever was sent for those days; a
     # replaced history has none for the days whose Yahoo copy was a placeholder (dropped above), so put them back.
     if replaced:
         print(f"eod: {db.rpc('svc_restore_candle_overrides', {'p_symbols': sorted(replaced)})} repaired bar(s) restored")
+    if resync | moved:
+        print(f"eod: {restate_repaired_days(db, resync | moved)} repaired day(s) written again on the new scale")
     # A session Yahoo never has (Muhurat, a Budget weekend) comes from NSE's own file, before anything reads the prices
     # (ADR-098). Not fatal: a day NSE can't be asked about is asked again tomorrow.
     if not args.symbols:
@@ -788,11 +853,6 @@ def main(argv: list[str] | None = None) -> int:
                   + ", ".join(f"{x['symbol']} {x['day']}" for x in waiting[:15]))
     except Exception as e:                # noqa: BLE001 — a log line only
         print("eod: price guard not readable:", str(e)[:120])
-    # Before the notifier, which rescales holdings entered before a split or bonus (migration 50).
-    actions = [a for a in split_events(frames, settled) if a["symbol"] in meta and meta[a["symbol"]]["segment"] != "index"]
-    if actions:
-        db.upsert("corporate_actions", actions, "symbol,exchange,ex_date", ignore=True)
-        print(f"eod: {len(actions)} split/bonus record(s) stored")
     for s, day in HISTORY_FROM.items():
         if s in meta:
             db.prune_before(s, day)

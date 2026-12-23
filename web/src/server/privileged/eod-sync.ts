@@ -253,6 +253,9 @@ export async function syncEodPrices(options: SyncEodOptions = {}): Promise<SyncE
   }
 
   const maxDateStr = getSessionMaxDate(includeToday);
+  // An unfinished day is stored for the charts only: no rule, note or message may be made from it. The evening run rewrites
+  // the day and works everything out from its final prices.
+  const unfinishedDay = maxDateStr !== getSessionMaxDate();
   const allCandles: RawYahooBar[] = [];
   const failedSymbols: string[] = [];
   const updatedSymbolsSet = new Set<string>();
@@ -322,7 +325,7 @@ export async function syncEodPrices(options: SyncEodOptions = {}): Promise<SyncE
 
   const touchedSymbols = Array.from(updatedSymbolsSet);
 
-  if (triggerDownstream && touchedSymbols.length > 0) {
+  if (triggerDownstream && !unfinishedDay && touchedSymbols.length > 0) {
     // A. Recalculate Wilder RSI and SMAs
     const ANALYTICS_CHUNK = 20; // the 8 s statement limit: 50 took ~12 s once the top 500 kept 1,250 days (ADR-041)
     for (let m = 0; m < touchedSymbols.length; m += ANALYTICS_CHUNK) {

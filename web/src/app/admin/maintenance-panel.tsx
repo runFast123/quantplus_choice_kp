@@ -138,7 +138,7 @@ export function MaintenanceOperations() {
                 value="true"
                 className="rounded border-border accent-foreground"
               />
-              <span>Include today&apos;s unsettled bar (before 15:45 IST)</span>
+              <span>Include today&apos;s unfinished prices (before 15:45 IST): charts only, no signals or messages</span>
             </label>
           </div>
           <div className="w-full sm:w-auto">
