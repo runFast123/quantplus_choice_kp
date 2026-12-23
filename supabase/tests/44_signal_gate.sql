@@ -211,8 +211,8 @@ select qp_t44.check((select trades = 1 from public.strategy_trade_summary where 
 select qp_t44.login('44444444-0000-4000-8000-00000000000d');
 set local role authenticated;
 select qp_t44.check(qp_t44.n('trading_signals', $$symbol like 'QPG_'$$) = 7
-                    and qp_t44.n('trading_signals', $$verify_status = 'ok'$$) = 4 and qp_t44.n('trading_signals', $$verify_status = 'mismatch'$$) = 1
-                    and qp_t44.n('trading_signals', $$verify_status = 'data_suspect'$$) = 1 and qp_t44.n('trading_signals', $$verify_status is null$$) = 1,
+                    and qp_t44.n('trading_signals', $$symbol like 'QPG_' and verify_status = 'ok'$$) = 4 and qp_t44.n('trading_signals', $$symbol like 'QPG_' and verify_status = 'mismatch'$$) = 1
+                    and qp_t44.n('trading_signals', $$symbol like 'QPG_' and verify_status = 'data_suspect'$$) = 1 and qp_t44.n('trading_signals', $$symbol like 'QPG_' and verify_status is null$$) = 1,
                     'admin: every signal with its status');
 reset role;
 
@@ -222,9 +222,9 @@ create temp table r2 as select private.run_eod_notifier() as r;
 select qp_t44.check((select (r ->> 'exit_signals')::int = 1 and (r ->> 'stay_in')::int = 1 and jsonb_array_length(r -> 'errors') = 0 from r2),
                     'notifier: one exit message, one Stay-in message, no errors');
 select qp_t44.check((select count(*) = 1 and bool_and(data ->> 'symbol' = 'QPG1' and body like 'It closed its trade at ₹90.00. This is the rule''s own research trade%')
-                       from public.notifications where type = 'exit_signal' and data ? 'signal_id' and not data ? 'plan'),
+                       from public.notifications where data ->> 'symbol' like 'QPG_' and type = 'exit_signal' and data ? 'signal_id' and not data ? 'plan'),
                     'notifier: QPG1''s confirmed exit, "It closed its trade"');
-select qp_t44.check((select count(*) = 1 and bool_and(data ->> 'symbol' = 'QPG1') from public.notifications where data ->> 'plan' = 'stay_in'),
+select qp_t44.check((select count(*) = 1 and bool_and(data ->> 'symbol' = 'QPG1') from public.notifications where data ->> 'symbol' like 'QPG_' and data ->> 'plan' = 'stay_in'),
                     'stay-in: QPG1 only; QPG2''s unconfirmed buy starts no plan');
 
 -- 10. A later verdict releases what was held back, once.
@@ -232,9 +232,9 @@ select public.svc_set_signal_verification(jsonb_build_array(
   jsonb_build_object('id', qp_t44.id('g2buy'), 'status', 'ok'), jsonb_build_object('id', qp_t44.id('g2exit'), 'status', 'ok')));
 create temp table r3 as select private.run_eod_notifier() as r;
 select qp_t44.check((select (r ->> 'exit_signals')::int = 1 and (r ->> 'stay_in')::int = 1 from r3)
-                    and (select count(*) = 2 from public.notifications where type = 'exit_signal'
+                    and (select count(*) = 2 from public.notifications where data ->> 'symbol' like 'QPG_' and type = 'exit_signal'
                          and data ->> 'plan' is distinct from 'stay_in' and data ? 'signal_id')
-                    and (select count(*) = 2 from public.notifications where data ->> 'plan' = 'stay_in'),
+                    and (select count(*) = 2 from public.notifications where data ->> 'symbol' like 'QPG_' and data ->> 'plan' = 'stay_in'),
                     'notifier: once confirmed, the held exit and Stay-in message go out (and nothing is sent twice)');
 select qp_t44.check((select count(*) = 1 from public.notifications where data ->> 'symbol' = 'QPG2' and body like 'It closed its trade%'),
                     'notifier: a live rule''s exit never says what closed it (migration 86)');

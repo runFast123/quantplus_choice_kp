@@ -375,7 +375,7 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
 - After the repair the same check finds no difference: 3,424 Trend Strength, 4,793 Trend Acceleration, 42 Momentum Revival signals.
 
 ### ADR-097 · How the rules work is private
-**Date** 2026-12-23 · **Status** built, live with the next deploy and migration 86 · **Extends** ADR-085, ADR-090
+**Date** 2026-12-23 · **Status** accepted, live since 23 Dec · **Extends** ADR-085, ADR-090
 - **Decision:** members and the public see a signal, its prices and its record, never what sets it off: not on a page, in a blog post, in an AI
   answer, in a notification, or in a row the browser can read. Platform admins still see everything.
 - The blog compared our rules by name with well-known indicators, which gives them away, so all five posts were taken down; they are in git.

@@ -5,7 +5,7 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
-### Changed — QuantGrowth, private rules, and prices that match NSE (ADR-097, 098, 099, 23 Dec 2026; not live yet)
+### Changed — QuantGrowth, private rules, and prices that match NSE (ADR-097, 098, 099, 23 Dec 2026)
 - **Wealth Creation is now QuantGrowth** everywhere it shows: `/app/quantgrowth` (the old address redirects), menu, title, downloads.
 - **The rules are private (ADR-097).** No page members or the public see says how a rule works; the five blog posts and the landing page's tour
   video (it drew the averages behind the signals) are gone, `/blog/*` redirects to `/method`. Migration 86 also takes the details out of the
@@ -21,7 +21,9 @@ building something; it may already exist (then check `docs/CODEMAP.md`).
 - **Fixed:** correcting a trade closed the form over the old figures until the page caught up, up to 13 seconds on a slow database moment.
   It now says "Saving…" and closes together with the new figures (`EditTrade`).
 - **Fixed:** PTC Industries was listed as PTC (PTC India) in QuantGrowth's stock list; it is PTCIL.
-- **To go live (each needs the owner's yes):** push; `npm run migrate` (86); the price repair (PLAYBOOK §V); load the kit again and start the
+- **Live since 23 Dec:** the site and migration 86 (15,314 signals cleaned, no date or price changed). `44_signal_gate` now counts only its own
+  rows, so it passes on the live project; `42_pdf_rules` still times out there while loading its fixture, `03` needs calm TCS news.
+- **Still to do (each needs the owner's yes):** the price repair (PLAYBOOK §V); load the kit again and start the
   feed workflow; the page switch.
 
 ### Fixed — a deploy from this computer no longer uploads private local files (22 Dec 2026)
