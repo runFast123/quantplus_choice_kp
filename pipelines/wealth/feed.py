@@ -200,6 +200,7 @@ def extend(index, packs, frames, nse, until, signals=None, prices=None, log=prin
         keep = bisect_right(index["calendar"], kit_end) - p["from"]
         p["o"], p["c"] = p["o"][:keep], p["c"][:keep]
         p["actions"] = [a for a in p["actions"] if not a.get("feed")]
+        before = [i for i in p["issues"] if i.get("feed") and i["what"] != "unresolved"]
         p["issues"] = [i for i in p["issues"] if not i.get("feed")]
         p["cycles"] = [c for c in p["cycles"] if not c.get("supplied")]
         rows, events = got[s]
@@ -231,7 +232,9 @@ def extend(index, packs, frames, nse, until, signals=None, prices=None, log=prin
             for d, what in theirs["other"].items():
                 if st["first"] < d <= until:
                     note(d, what)
-        elif events:
+        else:                              # no answer tonight: what NSE's list said last time still holds
+            p["issues"] += before
+        if not theirs and events:
             flags.append(dict(symbol=s, date=events[-1][0], kind="any", ours=None, nse=None, why="NSE's list did not answer"))
         known = {c["signalDate"] for c in p["cycles"]}
         for d in signals.get(s, []):
@@ -268,7 +271,7 @@ def snapshot(index, packs):
 def ask_nse(symbols, since, until, make=None, log=print):
     """{symbol: NSE's lines}; one it doesn't answer for is left out, never read as "no actions"."""
     from nse_check import NseError, NseMcp, OutOfBudget
-    make = make or (lambda: NseMcp(max_calls=900, max_seconds=600))
+    make = make or (lambda: NseMcp(max_calls=900, max_seconds=1200))
     client, out = make(), {}
     for s in symbols:
         try:

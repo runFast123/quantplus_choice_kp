@@ -114,6 +114,12 @@ class Extend(unittest.TestCase):
         _, _, flags = self.run_it(f=frame(("2026-08-25", 98, 60, 0, 0)), nse={"AAA": [dict(exDate="2020-01-01", purpose="Annual General Meeting")]})
         self.assertEqual(flags, [])                                   # opened near the last close: a real fall
 
+    def test_a_night_without_nses_answer_keeps_the_earlier_notes(self):
+        half = frame(("2026-08-25", 50, 51, 0, 0), ("2026-08-26", 52, 53, 0, 0))
+        index, packs, _ = self.run_it(f=half, nse={"AAA": [dict(exDate="2026-08-25", purpose="Demerger")]})
+        _, again, flags = feed.extend(index, packs, {"AAA": half}, {}, "2026-08-26")
+        self.assertIn(dict(date="2026-08-25", what="demerger", feed=True), again["AAA"]["issues"])
+
     def test_the_owners_new_signals(self):
         index, packs, _ = self.run_it(signals={"AAA": ["2026-08-25"]})
         c = packs["AAA"]["cycles"][-1]
