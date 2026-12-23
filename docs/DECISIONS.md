@@ -354,6 +354,17 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-100 · QuantGrowth's signal chart: one stock's prices reach the browser
+**Date** 2026-12-23 · **Status** accepted · **Changes** ADR-096 ("the browser never receives prices")
+- **Context:** the owner asked for a chart like the Markets page's, showing when each signal came for a chosen stock. A price chart cannot be drawn
+  without its prices.
+- **Decision:** `POST /api/wealth/chart` sends one stock, only between the plan's dates: the site's own daily candles where it has them (members see
+  those on the stock's page anyway) and closing prices before that. Opens, volumes, other stocks and dates outside the plan stay on the server. Its
+  own limit, 60 charts in 10 minutes per member.
+- **One scale:** closes are divided by later bonuses and splits, then scaled to meet the first candle, because the candles also carry demergers and
+  rights issues. Candles are used only when both sources keep one ratio over their newest 20 shared days.
+- **Known limit:** a demerger before the first candle shows as a one-day fall; the chart names the day (`steps`).
+
 ### ADR-099 · QuantGrowth's nightly feed: Yahoo's figures, NSE's list as the second opinion
 **Date** 2026-12-23 · **Status** accepted, nightly since 23 Dec · **Builds on** ADR-096
 - **Decision:** `pipelines/wealth/feed.py` starts from the kit's last day on every run, so a figure Yahoo corrects later is corrected here. Yahoo's

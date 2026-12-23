@@ -6,7 +6,8 @@ import type { WealthFile, WealthInputs, WealthView } from "@/lib/wealth-report";
 import { Answer } from "./answer";
 import { PlanForm, firstPlan, planInputs, type PlanDraft } from "./plan-form";
 import { ResultTabs } from "./result-tabs";
-import { ResultsContext, saveFile, type WealthMeta } from "./shared";
+import { ResultsContext, saveFile, type ChartPick, type WealthMeta } from "./shared";
+import { SignalChart } from "./signal-chart";
 
 const FAILED = "The run didn't finish. Try again.";
 
@@ -28,6 +29,10 @@ export function WealthStudio({ meta }: { meta: WealthMeta }) {
   const [downloading, setDownloading] = useState<WealthFile | null>(null);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null);
+  const [pick, setPick] = useState<ChartPick | null>(null);
+  const choose = useCallback((symbol: string, signalDate: string | null, fromList = false) => {
+    setPick((p) => ({ symbol, signalDate, seq: (p?.seq ?? 0) + 1, jump: (p?.jump ?? 0) + (fromList ? 1 : 0) }));
+  }, []);
 
   /** Sends one plan; a newer one cancels it. Nothing is set before the first await. */
   const send = useCallback(async (inputs: WealthInputs) => {
@@ -38,6 +43,7 @@ export function WealthStudio({ meta }: { meta: WealthMeta }) {
       const view = (await (await post(inputs, mine.signal)).json()) as WealthView;
       if (mine.signal.aborted) return;
       setResult({ view, key: JSON.stringify(inputs) });
+      setPick(null);
       setError(null);
       setDownloadError(null);
     } catch (e) {
@@ -76,7 +82,7 @@ export function WealthStudio({ meta }: { meta: WealthMeta }) {
     [view],
   );
 
-  const results = useMemo(() => (view ? { view, meta, download, downloading, downloadError } : null), [view, meta, download, downloading, downloadError]);
+  const results = useMemo(() => (view ? { view, meta, download, downloading, downloadError, pick, choose } : null), [view, meta, download, downloading, downloadError, pick, choose]);
   const stale = result !== null && result.key !== JSON.stringify(planInputs(draft));
 
   return (
@@ -91,6 +97,7 @@ export function WealthStudio({ meta }: { meta: WealthMeta }) {
             </p>
           ) : null}
           <Answer />
+          <SignalChart />
           <ResultTabs />
         </ResultsContext.Provider>
       ) : running ? (

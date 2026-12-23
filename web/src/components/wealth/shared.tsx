@@ -18,6 +18,14 @@ export interface WealthMeta {
   audit: WealthIndex["audit"];
 }
 
+/** The stock and signal shown on the chart. `seq` counts every choice; `jump` only those made from the list of signals. */
+export interface ChartPick {
+  symbol: string;
+  signalDate: string | null;
+  seq: number;
+  jump: number;
+}
+
 /** What every result tab reads. A context, so the tab list itself never changes between runs. */
 export interface Results {
   view: WealthView;
@@ -25,6 +33,8 @@ export interface Results {
   download: (file: WealthFile) => void;
   downloading: WealthFile | null;
   downloadError: string | null;
+  pick: ChartPick | null;
+  choose: (symbol: string, signalDate: string | null, fromList?: boolean) => void;
 }
 
 export const ResultsContext = createContext<Results | null>(null);

@@ -81,9 +81,9 @@ export async function getWealthPacks(index: WealthIndex, symbols: string[]): Pro
 }
 
 /** A generous limit for a person; it stops one account copying the whole signal history. A failed count lets the run go. */
-export async function allowWealthRun(userId: string): Promise<boolean> {
+export async function allowWealthRun(userId: string, what: "run" | "chart" = "run"): Promise<boolean> {
   const who = createHash("sha256").update(userId).digest("hex").slice(0, 40);
-  const { data, error } = await serviceRole().rpc("svc_rate_limit_hit", { p_bucket: `wealth:${who}`, p_max: 60, p_window_seconds: 600 });
+  const { data, error } = await serviceRole().rpc("svc_rate_limit_hit", { p_bucket: `${what === "chart" ? "wealth-chart" : "wealth"}:${who}`, p_max: 60, p_window_seconds: 600 });
   if (error) console.error("rate limit check failed", "wealth", error.code);
   return data !== false;
 }

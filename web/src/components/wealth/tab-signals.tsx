@@ -12,7 +12,13 @@ import { ClientPager, Figure, useResults } from "./shared";
 const PAGE = 50;
 
 export function SignalsTab() {
-  const { view } = useResults();
+  const { view, choose } = useResults();
+  const seeOnChart = (stock: string, signalDate: string) => {
+    choose(stock, signalDate, true);
+    const chart = document.getElementById("signal-chart");
+    chart?.focus({ preventScroll: true });
+    chart?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  };
   const [symbol, setSymbol] = useState("");
   const [page, setPage] = useState(1);
   const picked = view.inputs.symbols.includes(symbol) ? symbol : "";
@@ -63,6 +69,7 @@ export function SignalsTab() {
               <thead>
                 <tr>
                   <th className={th}>Signal date</th>
+                  <th className={th}>Chart</th>
                   <th className={th}>Stock</th>
                   <th className={th}>Entry date</th>
                   <th className={thNum}>Highest rise</th>
@@ -77,6 +84,12 @@ export function SignalsTab() {
                 {rows.slice((at - 1) * PAGE, at * PAGE).map((c) => (
                   <tr key={`${c.symbol}-${c.signalDate}`} className={tr}>
                     <td className={clsx(td, "num")}>{date(c.signalDate)}</td>
+                    <td className={td}>
+                      <button type="button" onClick={() => seeOnChart(c.symbol, c.signalDate)} className="relative rounded text-[12.5px] underline underline-offset-2 hover:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring">
+                        See on chart
+                        <span className="sr-only">: {c.name}, {date(c.signalDate)}</span>
+                      </button>
+                    </td>
                     <td className={clsx(td, "max-w-32 truncate md:max-w-52")} title={c.name}>{c.name}</td>
                     <td className={clsx(td, "num")}>{date(c.entryDate)}</td>
                     <td className={tdNum}><Delta value={c.peakUpsidePct} /></td>

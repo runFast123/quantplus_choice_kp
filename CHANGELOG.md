@@ -5,6 +5,12 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Added — QuantGrowth shows each signal on the stock's chart (ADR-100, 23 Dec 2026)
+- **"Signals on the chart"** under the answer: pick a chosen stock, see its price over the plan with a ▲ on every bullish signal (one the plan
+  bought and one it had no money for look different), candles like the Markets page where the site has them and closing prices before. Picking a
+  signal shows what followed it and what the plan bought; "See on chart" in the Signals tab does the same.
+- `POST /api/wealth/chart`, `lib/wealth-prices.ts`, `lib/wealth-chart-view.ts`, `components/wealth/signal-chart.tsx`, tests for each.
+
 ### Fixed — a split on a stock with repaired days (23 Dec 2026)
 - **BOSCHLTD, 23 Dec:** split (x5) and bonus (x4) on one day. Yahoo reported x5 and moved its prices by x20, and the split was recorded after
   the prices were written, so eight repaired days stayed 20 times too high. The signal gate withheld all its signals, so members saw none of

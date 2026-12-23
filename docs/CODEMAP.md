@@ -211,6 +211,8 @@ pipeline: `market-analytics` (12:25 UTC), `eod-notifier` (12:30 UTC), `research-
 | `wealth-sim.ts` | QuantGrowth's engine (ADR-095): `simulateWealth`, `reserveAccrual`, `sipDates`, `xirr`, `flowAdjustedDrawdown`, `sameFlowsBenchmark`, `signalCycles`, `cycleStats` |
 | `wealth-report.ts` | QuantGrowth's results (ADR-096): `runWealth(index, packs, inputs)` → `WealthView` (summary, chart, stocks, trades, signals, quality, checks), `wealthCsv`, `tradesCsv`, `toCsv`, `ratioText`, `parseLevels`, `levelsDrawdown`; types `WealthIndex`, `WealthPack` |
 | `news-links.ts` | `STOCK_FIRST_MAX`, `linksToRead`, `uniqueNewest`: how many news links to read for a few stocks, and dropping repeats (`news-data.ts`, ADR-093) |
+| `wealth-prices.ts` | `wealthPrices(calendar, pack, candles, start, end)` → `WealthPrices` (days, `candlesFrom`, `entries`, `steps`): one stock's prices for QuantGrowth's signal chart, on one scale (ADR-100) |
+| `wealth-chart-view.ts` | the signal chart's pure helpers (range window, nearest signal, what the plan bought) |
 | `chart-marker-groups.ts` | Pure grouping of chart signal markers: one per day per side with a count, shared labels for dense runs by bar spacing (`price-chart.tsx`) |
 | `backtest-engine.test.mts` | unit tests (`npm run test:unit`) |
 | `portfolio-health.ts` | `calculatePortfolioHealth(positions)`, types `PortfolioHealthReport`, `HealthPosition`, `PortfolioDiagnosticFocus`, `RiskFlag`, `HealthVerdict`, `SectorAllocation` |
@@ -268,6 +270,7 @@ pipeline: `market-analytics` (12:25 UTC), `eod-notifier` (12:30 UTC), `research-
 | `/api/symbols?q=` | ranked symbol search (`search_symbols`) for the header and add forms; signed-in only |
 | `/api/dry-run/stock?symbol=` | one stock for Dry Run: name, sector, segment, last price, 2 years of candles, stored signals as markers; signed-in only |
 | `POST /api/wealth` | one QuantGrowth run → `WealthView`, or a CSV with `file`; signed in, page allowed, 60 runs per 10 minutes (ADR-096) |
+| `POST /api/wealth/chart` | one chosen stock's prices between the plan's dates → `WealthPrices`; signed in, page allowed, 60 charts per 10 minutes (ADR-100) |
 | `/login` `/signup` `/forgot` | auth (group `(auth)`) |
 | `/auth/confirm` | email link handler (token_hash or PKCE code) |
 | `/invite/[token]` | accept organisation invite |

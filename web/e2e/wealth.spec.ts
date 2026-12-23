@@ -74,3 +74,51 @@ test.describe("QuantGrowth: the figures and who gets them", () => {
     expect(readFileSync(await file.path(), "utf8")).toContain("Bought on signal");
   });
 });
+
+test.describe("QuantGrowth: signals on the chart @mobile", () => {
+  // The page opens on Alpha alone, from 2015: signals on 31 Mar 2016 and 31 May 2018, and no candles.
+  test("Next selects a signal and the card tells what followed", async ({ proPage, consoleErrors }) => {
+    await proPage.goto("/app/quantgrowth");
+    const chart = proPage.getByTestId("wealth-signal-chart");
+    await expect(chart.getByTestId("chart-count")).toContainText("2 bullish signals", { timeout: 20_000 });
+    await expect(chart.getByRole("img", { name: /with 2 bullish signals/ })).toBeVisible();
+    const story = chart.getByTestId("signal-story");
+    await expect(story).toContainText("Pick a signal to see what happened next");
+    await chart.getByRole("button", { name: "Next signal" }).click();
+    await expect(chart).toContainText("1 of 2");
+    // ₹100 then; the 1-for-1 bonus in 2019 makes it ₹50 on the chart.
+    await expect(story).toContainText("Next day's opening price: ₹50.00");
+    await expect(story).toContainText("₹100.00 was paid then");
+    await expect(story).toContainText(/Bought [\d,]+ shares for ₹/);
+    await chart.getByRole("button", { name: "Next signal" }).click();
+    await expect(story).toContainText("So far");
+    await expect(story).toContainText("+100.00%");
+    await expectNoHorizontalOverflow(proPage);
+    expect(await seriousViolations(proPage)).toEqual([]);
+    expect(consoleErrors).toEqual([]);
+  });
+
+  test("a signal in the list opens on the chart, and the chart has a table", async ({ proPage }) => {
+    await proPage.goto("/app/quantgrowth");
+    const chart = proPage.getByTestId("wealth-signal-chart");
+    await expect(chart.getByTestId("chart-count")).toContainText("2 bullish signals", { timeout: 20_000 });
+    await proPage.getByRole("tab", { name: "Signals" }).click();
+    await proPage.getByTestId("wealth-signals").getByRole("button", { name: /see on chart/i }).first().click();
+    await expect(chart).toContainText("2 of 2");
+    await expect(chart).toBeFocused();
+    await expect(chart).toBeInViewport();
+    await chart.getByRole("button", { name: "Show as table" }).click();
+    await expect(chart.getByRole("row")).toHaveCount(3);
+    await expectNoHorizontalOverflow(proPage);
+    expect(await seriousViolations(proPage)).toEqual([]);
+  });
+
+  test("prices are refused to a signed-out visitor and for an unknown stock", async ({ proPage, playwright, baseURL }) => {
+    await proPage.goto("/app/quantgrowth");
+    const data = { symbol: "QPALPHA", start: "2016-01-01", end: "2025-12-31" };
+    expect((await proPage.request.post("/api/wealth/chart", { data: { ...data, symbol: "NOPE" } })).status()).toBe(400);
+    const out = await playwright.request.newContext({ baseURL });
+    expect((await out.post("/api/wealth/chart", { data })).status()).toBe(401);
+    await out.dispose();
+  });
+});
