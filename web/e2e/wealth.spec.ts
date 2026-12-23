@@ -83,7 +83,7 @@ test.describe("QuantGrowth: signals on the chart @mobile", () => {
     await expect(chart.getByTestId("chart-count")).toContainText("2 bullish signals", { timeout: 20_000 });
     await expect(chart.getByRole("img", { name: /with 2 bullish signals/ })).toBeVisible();
     const story = chart.getByTestId("signal-story");
-    await expect(story).toContainText("Pick a signal to see what happened next");
+    await expect(story).toContainText("to see what happened after that signal");
     await chart.getByRole("button", { name: "Next signal" }).click();
     await expect(chart).toContainText("1 of 2");
     // ₹100 then; the 1-for-1 bonus in 2019 makes it ₹50 on the chart.

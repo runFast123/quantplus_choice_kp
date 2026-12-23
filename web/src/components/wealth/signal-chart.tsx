@@ -74,6 +74,8 @@ interface Drawing {
   marks: Mark[];
   selected: string | null;
   shade: Shade | null;
+  /** The lowest price drawn on each day, so an arrow and its name can sit clear of the days around them too. */
+  lows: number[];
 }
 
 /**
@@ -113,10 +115,23 @@ function signalLayer(chart: IChartApi, series: ISeriesApi<SeriesType>, state: Dr
   const arrows: IPrimitivePaneRenderer = {
     draw: (target) =>
       target.useMediaCoordinateSpace(({ context: c, mediaSize }) => {
-        const placed = state.marks.flatMap((m) => {
+        const seen = state.marks.flatMap((m) => {
           const px = x(m.at);
           const py = series.priceToCoordinate(m.low);
-          return px === null || py === null ? [] : [{ ...m, x: px as number, y: py + 13 }];
+          return px === null || py === null ? [] : [{ ...m, x: px as number, day: py as number }];
+        });
+        const placed = seen.map((p, i) => {
+          const room = Math.min(i > 0 ? p.x - seen[i - 1].x : Infinity, i < seen.length - 1 ? seen[i + 1].x - p.x : Infinity);
+          const named = p.signalDate === state.selected || room >= 56;
+          // Under the lowest price within the arrow's (or its name's) width.
+          const reach = named ? 26 : 8;
+          const time = chart.timeScale();
+          const from = Math.max(0, Math.floor(time.coordinateToLogical(p.x - reach) ?? p.at));
+          const to = Math.min(state.lows.length - 1, Math.ceil(time.coordinateToLogical(p.x + reach) ?? p.at));
+          let low = p.low;
+          for (let k = from; k <= to; k++) low = Math.min(low, state.lows[k]);
+          const under = series.priceToCoordinate(low) ?? p.day;
+          return { ...p, named, y: Math.min(under + 15, mediaSize.height - (named ? 26 : 10)) };
         });
         hits = placed.filter((p) => p.x >= 0 && p.x <= mediaSize.width);
         c.save();
@@ -129,6 +144,17 @@ function signalLayer(chart: IChartApi, series: ISeriesApi<SeriesType>, state: Dr
           const p = placed[i];
           const on = p.signalDate === state.selected;
           const s = on ? 8 : 6;
+          // A thin line up to the signal's own day when the arrow sits lower than it.
+          if (p.y - s - p.day > 9) {
+            c.globalAlpha = 0.55;
+            c.lineWidth = 1;
+            c.strokeStyle = p.bought ? colors.gain : colors.muted;
+            c.beginPath();
+            c.moveTo(p.x, p.day + 2);
+            c.lineTo(p.x, p.y - s - (on ? 6 : 1));
+            c.stroke();
+            c.globalAlpha = 1;
+          }
           c.beginPath();
           c.moveTo(p.x, p.y - s);
           c.lineTo(p.x + s, p.y + s * 0.8);
@@ -145,10 +171,9 @@ function signalLayer(chart: IChartApi, series: ISeriesApi<SeriesType>, state: Dr
             c.strokeStyle = colors.ink;
             c.stroke();
           }
-          const room = Math.min(i > 0 ? p.x - placed[i - 1].x : Infinity, i < placed.length - 1 ? placed[i + 1].x - p.x : Infinity);
-          if (on || room >= 56) {
+          if (p.named) {
             c.fillStyle = on ? colors.ink : p.bought ? colors.gain : colors.muted;
-            c.fillText("Bullish", p.x, p.y + s + (on ? 8 : 4));
+            c.fillText("Bullish", Math.min(Math.max(p.x, 25), mediaSize.width - 25), p.y + s + (on ? 8 : 4));
           }
         }
         c.restore();
@@ -210,6 +235,7 @@ interface Tip {
 function Canvas({
   data,
   marks,
+  lows,
   selected,
   shade,
   target,
@@ -219,6 +245,7 @@ function Canvas({
 }: {
   data: WealthPrices;
   marks: Mark[];
+  lows: number[];
   selected: string | null;
   shade: Shade | null;
   target: Window;
@@ -230,7 +257,7 @@ function Canvas({
   const [theme, setTheme] = useState(0);
   const [tip, setTip] = useState<Tip | null>(null);
   const live = useRef<{ chart: IChartApi; layer: ReturnType<typeof signalLayer> } | null>(null);
-  const drawing = useRef<Drawing>({ marks, selected, shade });
+  const drawing = useRef<Drawing>({ marks, selected, shade, lows });
   const want = useRef(target);
   const applied = useRef("");
   const pick = useRef(onPick);
@@ -266,7 +293,7 @@ function Canvas({
       // Drag sideways and pinch move the chart; the wheel and an up-or-down swipe still scroll the page.
       handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
       handleScale: { mouseWheel: false, pinch: true, axisPressedMouseMove: false, axisDoubleClickReset: false },
-      localization: { priceFormatter: (v: number) => rupees(v) },
+      localization: { priceFormatter: (v: number) => (v < 0 ? "" : rupees(v, { decimals: v < 100 })) },
     });
     // Without candles (none stored, or "Line" chosen) every day is on the line.
     const found = data.days.findIndex((d) => d.o !== undefined);
@@ -307,9 +334,9 @@ function Canvas({
 
   // The selection and the days in view change without rebuilding the chart.
   useEffect(() => {
-    Object.assign(drawing.current, { marks, selected, shade });
+    Object.assign(drawing.current, { marks, selected, shade, lows });
     live.current?.layer.redraw();
-  }, [marks, selected, shade, data, candles, theme]);
+  }, [marks, lows, selected, shade, data, candles, theme]);
 
   const { from, to } = target;
   useEffect(() => {
@@ -418,7 +445,7 @@ function Arrow({ bought }: { bought: boolean }) {
   );
 }
 
-const segment = "h-full flex-1 rounded-[5px] px-2.5 text-[12px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40 sm:flex-none";
+const segment = "h-full flex-1 rounded-[5px] px-2.5 text-[12px] focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-40 sm:flex-none";
 const segmentClass = (on: boolean) => clsx(segment, on ? "bg-primary font-medium text-primary-foreground" : "text-muted-foreground hover:text-foreground");
 const group = "flex h-8 items-center rounded-md border border-border bg-card p-0.5";
 
@@ -447,11 +474,11 @@ export function SignalChart() {
   const dates = data?.days.map((d) => d.d) ?? [];
   const hasCandles = data ? data.candlesFrom !== null : false;
   const candles = hasCandles && !asLine;
+  const lows = data?.days.map((d) => (candles && d.l !== undefined ? d.l : d.c)) ?? [];
   const marks = cycles.flatMap((c): Mark[] => {
     if (!data || !dates.length || c.signalDate < dates[0]) return [];
     const i = indexAtOrBefore(dates, c.signalDate);
-    const day = data.days[i];
-    return [{ signalDate: c.signalDate, at: i, low: candles && day.l !== undefined ? day.l : day.c, bought: planOutcome(view.trades, symbol, c.signalDate).kind === "bought" }];
+    return [{ signalDate: c.signalDate, at: i, low: lows[i], bought: planOutcome(view.trades, symbol, c.signalDate).kind === "bought" }];
   });
   const shade = cycle?.entryDate && cycle.endDate && dates.length ? { from: indexAtOrBefore(dates, cycle.entryDate), to: indexAtOrBefore(dates, cycle.endDate) } : null;
   const focused = cycle !== null && range.seq !== seq;
@@ -489,7 +516,8 @@ export function SignalChart() {
                     s.symbol === symbol ? "border-primary bg-primary text-primary-foreground" : "border-border text-foreground hover:border-foreground",
                   )}
                 >
-                  <span className="truncate">{s.name}</span>
+                  <span className="num sm:hidden">{s.symbol}</span>
+                  <span className="hidden truncate sm:inline">{s.name}</span>
                   <span className="num">
                     {s.signals}
                     <span className="sr-only"> bullish signals</span>
@@ -577,6 +605,7 @@ export function SignalChart() {
               key={symbol}
               data={data}
               marks={marks}
+              lows={lows}
               selected={cycle?.signalDate ?? null}
               shade={shade}
               target={target}
@@ -611,12 +640,17 @@ export function SignalChart() {
                 {cycle ? (
                   <Story cycle={cycle} plan={planOutcome(view.trades, symbol, cycle.signalDate)} price={price} />
                 ) : (
-                  <p className="text-[13px] text-muted-foreground">Pick a signal to see what happened next.</p>
+                  <p className="text-[13px] text-muted-foreground">Click a ▲, or press Next, to see what happened after that signal.</p>
                 )}
               </div>
             </>
           ) : null}
 
+          {!table && data?.steps.length ? (
+            <p className="text-[12px] text-muted-foreground">
+              The price moved very sharply in one day on {data.steps.map((d) => date(d)).join(", ")}. That can be a company splitting off a business, not a real gain or loss.
+            </p>
+          ) : null}
           {closesBefore || signalsEnded ? (
             <p className="text-[12px] text-muted-foreground">
               {closesBefore ? `Candles from ${date(closesBefore)}. Before that, closing prices only. ` : null}
