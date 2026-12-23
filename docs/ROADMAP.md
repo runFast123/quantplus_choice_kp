@@ -108,7 +108,10 @@ Requirement IDs refer to `docs/BRD.md`.
 - [ ] When Yahoo publishes late, stocks sit on two dates (21 Dec 2026: 637 of ~3,600 had the new day) and the Overview's
       rose/fell line mixes them; count one session only.
 - [ ] The landing page's product tour video (ADR-074) still shows the older stock page (Signals Chart, five answers, buy/exit marks); record it again.
-- [ ] Wealth Creation (ADR-096): prices and signals end at the owner's last delivery (24 Aug 2026); a dated, authenticated feed from the owner
+- [ ] The database stalls now and then: a read that takes under a second can take almost 8 (its plan has 224 MB of cache for 535 MB of data;
+  about 1 trade edit in 27 took 13 s under test). Needs a bigger plan or less stored data
+- [ ] QuantGrowth's feed (ADR-099) is built, not scheduled; demergers and rights issues are noted, not modelled
+- [ ] QuantGrowth (ADR-096): prices and signals end at the owner's last delivery (24 Aug 2026); a dated, authenticated feed from the owner
       would keep it current. 34 unexplained price changes and 233 recorded actions in that data still need a check.
 
 ## Known limitations (by design for now)
@@ -155,8 +158,8 @@ Requirement IDs refer to `docs/BRD.md`.
 - BSE-only listings aren't covered (NSE universe only).
 - Symbols outside the core keep ~13 months of candles (free-tier storage); upgrade the DB to keep more.
 - Invite links are shown to the inviter to copy; nothing is emailed.
-- Price guard (ADR-053): a flagged day counts at its close for the rules until an admin reviews it; there is no second
-  price source to settle it automatically. The chart, replay and Dry Run draw the stored price.
+- Price guard (ADR-053): a flagged day counts at its close for the rules until an admin reviews it or
+  NSE's file shows the same price (ADR-098). The chart, replay and Dry Run draw the stored price.
 - Signal conditions (ADR-053) are stored for every live buy; no research or app feature uses them yet.
 - Prices are end-of-day only; Yahoo can be late or revise a bar (the 20:00 IST re-run picks that up). Signals already
   issued are not rewritten.

@@ -20,9 +20,9 @@ import { Delta, RangeBar, ScoreBar, StanceBadge } from "@/components/ui/data";
 import { Glance, GlanceStrip, RsiTrack, TrendSpark } from "@/components/market/at-a-glance";
 import { Empty, Panel, PlanGate } from "@/components/ui/layout";
 import { date, price, priceMean, qty, rupees, signedInt, strategyLabel, volume } from "@/lib/format";
-import { DIP_EXIT, isDipRule } from "@/lib/dip-rules";
-import { hasSuperTrendExit, isLongTermRule, ruleOf } from "@/lib/rules";
-import { isTrendRule, reviewDate } from "@/lib/strong-trend";
+import { isDipRule } from "@/lib/dip-rules";
+import { hasNoStop, isLongTermRule } from "@/lib/rules";
+import { isTrendRule, ruleLine } from "@/lib/strong-trend";
 import { checkKey, signalDayOf } from "@/lib/signal-checks";
 import { CheckTag } from "@/components/market/check-tag";
 import { HealthChip } from "@/components/market/rule-health";
@@ -81,8 +81,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
   }
   const markers: ChartMarker[] = signals.map(markerFromSignal);
 
-  // The targets calculator follows the last buy of a rule with targets. Strong trend (a safety stop and a 60-session
-  // review) and the dip rules (a safety stop and a bounce exit) were tested with their own plans instead. Only the old
+  // The targets calculator follows the last buy of a rule with targets. The rules in use have their own plans. Only the old
   // rules carry targets, so it follows one of theirs only from the last 30 days; otherwise it starts from today's price
   // (a months-old retired-rule buy with a breached stop read as a live plan next to "No open signal").
   const lastDay = candles.length ? new Date(candles[candles.length - 1].ts).getTime() : 0;
@@ -109,7 +108,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
   const sma50 = sma(50);
   const sma200 = sma(200);
 
-  // The Stay-in Plan (lib/stay-in.ts) follows the latest trend-rule buy, also after the rule's own 60-session trade ended.
+  // The Stay-in Plan (lib/stay-in.ts) follows the latest trend-rule buy, also after the rule's own trade ended.
   const stayIn = q.segment !== "index" ? stayInState(candles, signals) : null;
   const stayInMessages = stayIn && held > 0 && can(s, "stay_in") ? loaded.data.stayInMessages : false;
 
@@ -139,14 +138,8 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
             <span>
               Open {strategyLabel[t.strategy]} {BULLISH.toLowerCase()} signal · {date(t.generated_at)}{" "}
               <InfoTip label={`About the ${strategyLabel[t.strategy]} signal`}>
-                {ruleOf(t.strategy) ? `Why: ${ruleOf(t.strategy)!.why}. ` : ""}
-                {isLongTermRule(t.strategy)
-                  ? "A long-term signal: it has no closing signal, no safety stop and no planned review date."
-                  : hasSuperTrendExit(t.strategy)
-                    ? "It closes when its trend turns. No safety stop and no time limit."
-                    : t.strategy === "ma200_trend"
-                      ? "It closes when a session ends under its safety level. No planned review date."
-                      : "No fixed level to close at: in testing, holding to the planned review date did better than closing early."}
+                {ruleLine(t.strategy)}
+                {hasNoStop(t.strategy) ? " No safety stop." : ""}
               </InfoTip>
             </span>
             {t.strategy === "strong_trend" && tagged.has(checkKey(t.strategy, symbol, signalDayOf(t))) ? <CheckTag rule="strong_trend" /> : null}
@@ -156,19 +149,12 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
             <span>Signal ₹{price(Number(t.payload.close))}</span>
             {isLongTermRule(t.strategy) ? (
               <span className="font-sans">No closing signal</span>
-            ) : hasSuperTrendExit(t.strategy) ? (
-              <span className="font-sans">Closes when its trend turns down</span>
-            ) : t.strategy === "ma200_trend" ? (
+            ) : hasNoStop(t.strategy) ? (
+              <span className="font-sans">Closed by its rule</span>
+            ) : (
               <span>
                 Safety level <span className="text-loss">₹{price(Number(t.payload.stop))}</span>
               </span>
-            ) : (
-              <>
-                <span>
-                  Stop <span className="text-loss">₹{price(Number(t.payload.stop))}</span>
-                </span>
-                <span>Review ~{date(reviewDate(t.generated_at).toISOString())}</span>
-              </>
             )}
           </p>
         </div>
@@ -178,7 +164,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
           <p className="flex flex-wrap items-center gap-2 font-medium">
             <span>
               Open {strategyLabel[d.strategy]} trade · {date(d.generated_at)}{" "}
-              <InfoTip label={`About the ${strategyLabel[d.strategy]} trade`}>Entered on a dip in a rising stock. {DIP_EXIT}.</InfoTip>
+              <InfoTip label={`About the ${strategyLabel[d.strategy]} trade`}>{ruleLine(d.strategy)}</InfoTip>
             </span>
             {d.strategy === "rsi_dip" && tagged.has(checkKey(d.strategy, symbol, signalDayOf(d))) ? <CheckTag rule="rsi_dip" /> : null}
             <HealthChip row={health.get(d.strategy)} prefix="Rule:" />
@@ -197,8 +183,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
             <span>
               {strategyLabel[w.strategy]} level for the next session{" "}
               <InfoTip label="About this level">
-                From the close of {date(w.signal_day)}. If the price trades down to the level in the next session the rule enters
-                there; otherwise the level expires.
+                Set from the close of {date(w.signal_day)}, for the next session only.
               </InfoTip>
             </span>
             {w.strategy === "rsi_dip" && tagged.has(checkKey(w.strategy, symbol, w.signal_day)) ? <CheckTag rule="rsi_dip" /> : null}
@@ -206,7 +191,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
           </p>
           <p className="num mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-muted-foreground">
             <span>
-              Entry at or under <span className="text-foreground">₹{price(Number(w.limit_price))}</span>
+              Entry level <span className="text-foreground">₹{price(Number(w.limit_price))}</span>
             </span>
             <span>
               Stop ~<span className="text-loss">₹{price(Number(w.stop))}</span>
@@ -223,7 +208,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
         {openTrends.length || openDips.length || watches.length ? <div className="flex flex-col gap-3">{notes}</div> : null}
         {stayIn ? (
           can(s, "stay_in") ? (
-            <Panel title="Stay-in Plan" info="Optional: stay with a trend signal until the stock turns weak, instead of closing on the review date.">
+            <Panel title="Stay-in Plan" info="Optional: a different way to close a trend signal's trade, with its own tested record.">
               <StayInCard state={stayIn} held={held > 0} messages={stayInMessages} />
             </Panel>
           ) : (
@@ -393,7 +378,7 @@ export default async function SymbolPage({ params }: PageProps<"/app/markets/[sy
   // here on the server so the browser gets rows, not a second copy of the prices.
   const logs: RuleLog[] = rules.map((r) => {
     const rows = buildTradeLog(signals, candles, r.key, benchmark);
-    return { rule: r.key, name: r.name, why: r.why, rows, summary: summarizeTradeLog(rows) };
+    return { rule: r.key, name: r.name, rows, summary: summarizeTradeLog(rows) };
   });
   // The log opens on the rule with a trade open now, else the one that signalled last.
   const latestRuleSignal = signals.find((sg) => rules.some((r) => r.key === sg.strategy));

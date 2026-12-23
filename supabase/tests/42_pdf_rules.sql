@@ -90,12 +90,11 @@ select qp_t42.check(not exists (select 1 from qp_t42.act where rule = 'ma200_tre
                                   and (stop is null or payload ? 'review_sessions')),
                     'Bedrock: the stop (a swing low) is stored, no 4 x ATR stop and no 60-session review');
 select qp_t42.check(not exists (select 1 from qp_t42.act where rule = 'ma200_trend' and typ = 'exit'
-                                  and (payload ->> 'result' <> 'SWING_LOW' or price >= (payload ->> 'level')::numeric
-                                       or (payload ->> 'entry_fill')::numeric is null)),
-                    'Bedrock: an exit is a close under the stop, result SWING_LOW, with the signal close as its entry');
+                                  and (payload ->> 'result' <> 'CLOSED' or (payload ->> 'entry_fill')::numeric is null)),
+                    'Bedrock: an exit is stored as CLOSED, with the signal close as its entry');
 select qp_t42.check(not exists (select 1 from qp_t42.act where rule = 'supertrend_breakout' and typ = 'exit'
-                                  and payload ->> 'result' <> 'ST_RED'),
-                    'Voyager: an exit is the session Supertrend turned bearish, result ST_RED');
+                                  and payload ->> 'result' <> 'CLOSED'),
+                    'Voyager: an exit is stored as CLOSED');
 select qp_t42.check(not exists (select 1 from (
                                   select typ, lag(typ) over (partition by sym, rule order by day, typ) as prev
                                   from qp_t42.act where rule = 'supertrend_breakout') x
@@ -114,15 +113,17 @@ select qp_t42.check(not exists (select 1 from qp_t42.act x
                                                     where b.sym = x.sym and b.rule = x.rule and b.typ = 'buy'
                                                       and b.day = x.entry_day and b.day < x.day
                                                       and (x.payload ->> 'entry_fill')::numeric = b.price
-                                                      and (x.payload ->> 'level')::numeric = b.stop)),
-                    'Bedrock: every exit names an earlier buy of its own day and carries that buy''s price and safety level');
+                                                      and x.price < b.stop)),
+                    'Bedrock: every exit names an earlier buy of its own day, carries its price and closes under its safety level');
 select qp_t42.check(not exists (select sym, entry_day from qp_t42.act where rule = 'ma200_trend' and typ = 'exit'
                                  group by sym, entry_day having count(*) > 1),
                     'Bedrock: a buy is closed by at most one exit');
-select qp_t42.check(not exists (select 1 from qp_t42.act x join public.market_candles c
+select qp_t42.check(not exists (select 1 from qp_t42.act x
+                                  join qp_t42.act b on b.sym = x.sym and b.rule = x.rule and b.typ = 'buy' and b.day = x.entry_day
+                                  join public.market_candles c
                                     on c.symbol = x.sym and c.exchange = 'NSE' and c.interval = '1d'
                                    and (c.ts at time zone 'Asia/Kolkata')::date > x.entry_day and (c.ts at time zone 'Asia/Kolkata')::date < x.day
-                                 where x.rule = 'ma200_trend' and x.typ = 'exit' and c.close < (x.payload ->> 'level')::numeric),
+                                 where x.rule = 'ma200_trend' and x.typ = 'exit' and c.close < b.stop),
                     'Bedrock: an exit is the FIRST later close under its own buy''s safety level');
 select qp_t42.check(exists (select 1 from qp_t42.act where rule = 'ma200_trend' and typ = 'exit' group by sym, day having count(*) > 1),
                     'Bedrock: two trades whose levels break on one close both get their exit (stored a second apart)');

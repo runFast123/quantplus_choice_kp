@@ -55,6 +55,8 @@ FETCH_CHUNK = 100                       # tickers per Yahoo download
 ANALYTICS_CHUNK = 20                    # symbols per analytics RPC (8 s statement limit: 50 took ~12 s once the top 500 kept 1,250 days, ADR-041)
 RESEARCH_CHUNK = 100                    # symbols per research RPC (300 took 6.5 s on a cold cache, 4 Nov 2026)
 MONTHLY_CHUNK = 250                     # stocks per svc_sync_monthly_history call (split further on a timeout)
+SPECIAL_DAYS = 10                       # days back the run looks for sessions Yahoo does not have
+RESCALED = 0.01                         # a stored close Yahoo now gives more than this differently: its history was rescaled
 GATE_DAYS = 10                          # sessions back the signal gate looks for signals that have no verdict yet
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -348,6 +350,14 @@ def has_break(candles: list[Candle], last_close: float | None, last_day: date | 
     prevs: list[Candle | float] = [last_close, *seq[:-1]] if last_close else seq[:-1]
     cur = seq if last_close else seq[1:]
     return any(is_break(p, c) for p, c in zip(prevs, cur))
+
+
+def rescaled(candles: list[Candle], last_close: float | None, last_day: date | None) -> bool:
+    """Daily run: Yahoo now gives the last stored day another price, so it has rescaled the stock's whole history (a rights
+    issue or a demerger; it sends no split for either). Only the last ten days would be rewritten, on another scale than
+    the rest: that left a ten-day step in 11 stocks (NACLIND, SICALLOG …, ADR-098). The full history is fetched again."""
+    now = next((c.close for c in candles if c.day == last_day), None) if last_close else None
+    return now is not None and abs(now / last_close - 1) > RESCALED
 
 
 def chunks(xs: list, n: int):
@@ -681,7 +691,14 @@ def main(argv: list[str] | None = None) -> int:
     # whole series re-fetched and repaired; --repair forces that for the listed symbols.
     breaks = {s for s in old if meta[s]["segment"] != "index"
               and has_break(to_candles(s, frames.get(s), settled)[0], *have[s])}
-    repair = (set(meta) if args.repair else set()) | breaks
+    moved = {s for s in old if meta[s]["segment"] != "index" and s not in resync and s not in breaks
+             and rescaled(to_candles(s, frames.get(s), settled)[0], *have[s])}
+    if len(moved) > max(50, len(old) // 20):
+        print(f"eod: {len(moved)} stocks' last close differs from Yahoo's; too many to be rescaled histories, left as they are")
+        moved = set()
+    elif moved:
+        print(f"eod: Yahoo rescaled {', '.join(sorted(moved))} — re-fetching their full history")
+    repair = (set(meta) if args.repair else set()) | breaks | moved
     if breaks:
         print(f"eod: price break for {', '.join(sorted(breaks))} — re-fetching and repairing their history")
     full = sorted(set(new) | resync | repair)
@@ -741,11 +758,26 @@ def main(argv: list[str] | None = None) -> int:
         db.replace_history(s)
     if replaced:
         print(f"eod: replaced the history of {len(replaced)} repaired symbol(s)")
+    for s in sorted(moved):               # days repaired on the old scale go first: the database stores them over Yahoo's
+        from nse_days import scale_overrides
+        now = next((c.close for c in per[s] if c.day == have[s][1]), None)
+        if now and scale_overrides(db, s, now / have[s][0], have[s][1], settled):
+            print(f"eod: {s}: its repaired days moved to Yahoo's new scale; check them with nse_days.py --rebuild {s}")
     db.upsert("market_candles", rows, "symbol,exchange,interval,ts")
     # Repaired bars (migration 65, ADR-066): the database stores them in place of whatever was sent for those days; a
     # replaced history has none for the days whose Yahoo copy was a placeholder (dropped above), so put them back.
     if replaced:
         print(f"eod: {db.rpc('svc_restore_candle_overrides', {'p_symbols': sorted(replaced)})} repaired bar(s) restored")
+    # A session Yahoo never has (Muhurat, a Budget weekend) comes from NSE's own file, before anything reads the prices
+    # (ADR-098). Not fatal: a day NSE can't be asked about is asked again tomorrow.
+    if not args.symbols:
+        try:
+            from nse_days import candidates, confirm, fill, traded_days
+            days = candidates(settled, SPECIAL_DAYS, traded_days(db, settled - timedelta(days=SPECIAL_DAYS + 5)))
+            fill(db, [d for d in days if d < settled], write=True)
+            confirm(db, settled - timedelta(days=SPECIAL_DAYS), write=True)
+        except Exception as e:            # noqa: BLE001
+            print("eod: NSE's special sessions not checked:", str(e)[:160])
     # The price guard (migration 57, ADR-053) flags days that look wrong as the candles are written; list the recent
     # ones still waiting for a review, so the run log shows them.
     try:

@@ -1,7 +1,7 @@
 // Unit tests for chart signal actions, trade pairing and explanations: npm run test:unit
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { explainMarker, isWinningExit, plainLabel, signalAction, tradeFor } from "./signal-trade";
+import { explainMarker, isWinningExit, signalAction, tradeFor } from "./signal-trade";
 import type { RawChartMarker } from "./trade-plan";
 
 const m = (o: Partial<RawChartMarker> & Pick<RawChartMarker, "ts" | "kind">): RawChartMarker => ({ label: "", ...o });
@@ -112,22 +112,12 @@ describe("tradeFor", () => {
   });
 });
 
-describe("plainLabel", () => {
-  test("stored labels lose the R maths", () => {
-    assert.equal(plainLabel("KK T1 (+0.75R) + Time Exit"), "Classic Pulse 1 + Time Exit");
-    assert.equal(plainLabel("KK Stop Loss (-1.0R)"), "Classic Stop Loss");
-    assert.equal(plainLabel("KK T1 (+0.75R) + SL Hit"), "Classic Pulse 1 + Stop");
-    assert.equal(plainLabel("KK Target 2 (+2.0R)"), "Classic Pulse 2");
-    assert.equal(plainLabel("RSI Oversold Bounce"), "RSI Oversold Bounce");
-  });
-});
-
 describe("explainMarker", () => {
   test("says what the rule saw and how a closed trade ended", () => {
     assert.match(explainMarker(m({ ts: "x", kind: "buy", strategy: "rsi_reversal", label: "RSI" })), /earlier rule/);
     assert.equal(
       explainMarker(m({ ts: "x", kind: "exit", action: "cover", strategy: "kk_breakout", label: "KK Cover", resultType: "SL_HIT", realizedR: -1, pnlPct: -4 })),
-      "The earlier rule's short trade closed. The stop was hit. Result −4.00%.",
+      "The earlier rule's short trade closed. Result −4.00%.",
     );
   });
 });

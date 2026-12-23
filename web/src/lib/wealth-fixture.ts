@@ -5,7 +5,7 @@ import type { WealthIndex, WealthPack } from "./wealth-report";
 import { signalCycles } from "./wealth-sim";
 
 /**
- * Two made-up companies in the format Wealth Creation's server reads, so its tests need no private data. Prices are flat
+ * Two made-up companies in the format QuantGrowth's server reads, so its tests need no private data. Prices are flat
  * lines with round numbers: every figure on the page can be worked out by hand (e2e/wealth.spec.ts does).
  */
 export function wealthData(): { index: WealthIndex; packs: WealthPack[] } {

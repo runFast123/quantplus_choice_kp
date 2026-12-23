@@ -5,11 +5,30 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Changed — QuantGrowth, private rules, and prices that match NSE (ADR-097, 098, 099, 23 Dec 2026; not live yet)
+- **Wealth Creation is now QuantGrowth** everywhere it shows: `/app/quantgrowth` (the old address redirects), menu, title, downloads.
+- **The rules are private (ADR-097).** No page members or the public see says how a rule works; the five blog posts and the landing page's tour
+  video (it drew the averages behind the signals) are gone, `/blog/*` redirects to `/method`. Migration 86 also takes the details out of the
+  database: a live rule's signal keeps its prices, dates and result only, and `signal_conditions` / `signal_check_models` are for platform
+  admins. `strategy-privacy` unit and browser tests keep it so. An exit message says "It closed its trade", not why.
+- **Signals checked against an independent rebuild from the rule document on NSE's own daily files.** Differences came from prices, not the rules:
+  seven weekend sessions Yahoo never has, rights issues and demergers it did not adjust, and real spikes the price guard set aside.
+- **`pipelines/eod/nse_days.py` (ADR-098):** the evening run now adds a session Yahoo lacks from NSE's file, marks set-aside prices NSE shows as
+  real, and re-fetches a stock whose history Yahoo rescaled without a split. `--rebuild` / `--apply` repair a stock's history. The signal gate
+  accepts a 25 %+ day NSE shows as traded (RECLTD, INDUSINDBK, POLICYBZR, OFSS were withheld).
+- **`pipelines/wealth/feed.py` (ADR-099):** QuantGrowth's prices, dividends, splits and bonuses after the kit's last day, from Yahoo, checked
+  against NSE's list. It can't make signals: they end 24 Aug 2026 until the owner sends more (`--signals`), and the page says so.
+- **Fixed:** correcting a trade closed the form over the old figures until the page caught up, up to 13 seconds on a slow database moment.
+  It now says "Saving…" and closes together with the new figures (`EditTrade`).
+- **Fixed:** PTC Industries was listed as PTC (PTC India) in QuantGrowth's stock list; it is PTCIL.
+- **To go live (each needs the owner's yes):** push; `npm run migrate` (86); the price repair (PLAYBOOK §V); load the kit again and start the
+  feed workflow; the page switch.
+
 ### Fixed — a deploy from this computer no longer uploads private local files (22 Dec 2026)
 - `.vercelignore` now also leaves out root-level archives, documents, data files and the folders the build does not use. `vercel deploy` had
   sent them with the source (never served by the site; the source view needs a login to the Vercel project). PLAYBOOK §Q.
 
-### Added — the Wealth Creation page (ADR-096, 22 Dec 2026; not live yet)
+### Added — the Wealth Creation page (ADR-096, 22 Dec 2026; live for platform admins since 22 Dec)
 - `/app/wealth`: pick stocks and a monthly amount; the page shows how investing on their bullish signals and holding would have gone,
   with the stock ledger, what followed every signal, instalments, reserve and dividends, a comparison with a fund's file, data notes
   and seven downloads. Hidden from members until a platform admin turns it on (Platform admin → Strategies → Pages).

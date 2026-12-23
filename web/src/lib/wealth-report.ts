@@ -4,7 +4,7 @@ import {
 } from "./wealth-sim";
 
 /**
- * Wealth Creation's reports (ADR-096): the owner's private data files turned into one run's results. Pure and
+ * QuantGrowth's reports (ADR-096): the owner's private data files turned into one run's results. Pure and
  * server-side: the files themselves (prices, signals) never reach the browser, only what this builds from them.
  */
 
@@ -20,6 +20,8 @@ export interface WealthIndex {
   stocks: WealthStock[];
   coverage: { year: number; rows: number; companies: number }[];
   audit: { sourceRows: number; usableRows: number; addedActions: number; unresolvedChanges: number; actionsToReview: number };
+  /** Set once the nightly feed has added days after the owner's kit (ADR-099). `signalsTo`: the last day signals cover. */
+  feed?: { kitAsOf: string; signalsTo: string; toCheck: number };
 }
 
 export interface WealthStock {
@@ -49,7 +51,7 @@ export interface WealthPack {
   cycles: SignalCycle[];
   /** Size rank among the companies in the data, at each year's first session. */
   ranks: Record<string, number>;
-  issues: { date: string; what: "unresolved" | "review" | "added" }[];
+  issues: { date: string; what: "unresolved" | "review" | "added" | "demerger" | "rights" }[];
 }
 
 export interface WealthInputs extends SimConfig {

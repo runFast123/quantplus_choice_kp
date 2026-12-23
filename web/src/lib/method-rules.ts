@@ -1,7 +1,7 @@
 /**
  * What the public method page and /llms.txt say about the four live rules (ADR-085, ADR-086, ADR-088): the display
- * name and plain reason from lib/rules.ts, and the tested record read from lib/strong-trend.ts (never typed here).
- * Never a rule's technique or settings. The other three rules are hidden and are not described.
+ * name from lib/rules.ts, and its kind and tested record from lib/strong-trend.ts (never typed here).
+ * Never how a rule works. The other three rules are hidden and are not described.
  *
  * Honesty rules for every record: a forward-return average always comes with its median and, where the rule closes
  * trades, the closed-trade record (made-money share and average) beside it; entry-only rules say they have none; the
@@ -9,6 +9,7 @@
  */
 import { PUBLIC_RULE_KEYS, ruleOf, type RuleKey } from "./rules";
 import {
+  ruleLine,
   MOMENTUM_REVIVAL_TESTED,
   STRUCTURAL_MOMENTUM_TESTED,
   TREND_ACCELERATION_TESTED,
@@ -30,8 +31,8 @@ export interface MethodRule {
   key: RuleKey;
   name: string;
   kind: "Trend" | "Dip";
-  /** One plain line: what it looks for (lib/rules.ts `why`). */
-  looks: string;
+  /** One plain line: its kind and typical holding time. */
+  about: string;
   /** The tested record, with the closed-trade record, the median and the period. */
   record: string;
 }
@@ -70,7 +71,7 @@ export const METHOD_RULES: readonly MethodRule[] = PUBLIC_RULE_KEYS.map((key) =>
     key,
     name: r.name,
     kind: r.kind === "trend" ? "Trend" : "Dip",
-    looks: `Looks for ${r.why}.`,
+    about: ruleLine(key),
     record: recordOf(key),
   };
 });

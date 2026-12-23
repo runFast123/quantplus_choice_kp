@@ -1,4 +1,4 @@
-// Unit tests for Wealth Creation's reports: npm run test:unit
+// Unit tests for QuantGrowth's reports: npm run test:unit
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { wealthData } from "./wealth-fixture";

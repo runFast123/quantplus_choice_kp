@@ -56,7 +56,7 @@ select qp_t31.check((select (generated_at at time zone 'Asia/Kolkata')::date = q
                     'buy: Supertrend turned up on day 274 with the 200-day average ok: the signal is that close; no stop');
 select qp_t31.check((select count(*) = 1
                             and bool_and((generated_at at time zone 'Asia/Kolkata')::date = qp_t31.ist(302))
-                            and bool_and(payload->>'result' = 'ST_RED')
+                            and bool_and(payload->>'result' = 'CLOSED')
                             and bool_and((payload->>'entry_fill')::numeric = 184.67 and (payload->>'exit_price')::numeric = 229.72)
                             and bool_and((payload->>'pnl_pct')::numeric = 24.39 and (payload->>'bars_held')::int = 28)
                      from public.trading_signals where symbol = 'QPST1' and strategy = 'supertrend_breakout' and signal_type = 'exit'),
@@ -79,7 +79,7 @@ select qp_t31.check((select (payload->>'exit_price')::numeric = 229.72 and (payl
 
 -- It joins the other rules everywhere they are listed.
 select private.grade_signals(array['QPST1'], null);
-select qp_t31.check((select entry_day = qp_t31.ist(274) and exit_day = qp_t31.ist(302) and result = 'ST_RED'
+select qp_t31.check((select entry_day = qp_t31.ist(274) and exit_day = qp_t31.ist(302) and result = 'CLOSED'
                      from public.rule_trades where symbol = 'QPST1' and strategy = 'supertrend_breakout'
                      order by signal_day limit 1),
                     'rule_trades: its trade, entry to exit (your trades next to the rules)');

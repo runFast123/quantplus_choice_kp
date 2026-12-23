@@ -14,12 +14,12 @@ export const CHECK_TAG: Record<CheckRule, { label: string; title: string }> = {
   strong_trend: {
     label: "Weak lately",
     title:
-      "Recent finished Apex trades in this kind of market lost money. " +
+      "Recent results suggest caution. " +
       "In testing, signals tagged like this made money less often (40 in 100 vs 57), but that held in only half the " +
       "months. A research check, not advice.",
   },
   rsi_dip: {
-    label: "Stronger dip",
+    label: "Stronger signal",
     title:
       "Past Recoil signals that looked like this one made money more often than usual (in testing 80 in 100 vs 61 for " +
       "all Recoil signals, 2023–26), though not in 2025. A research ranking from past patterns, not advice.",
@@ -40,10 +40,8 @@ export function quarterStartIST(now = Date.now()): string {
 /** The India-time date n days ago. */
 export const daysAgoIST = (n: number, now = Date.now()) => istDay(now - n * 86_400_000);
 
-/** The close a signal fired on: a dip buy's setup close (payload.signal_day), otherwise the signal's own day (IST). */
-export function signalDayOf(sg: { generated_at: string; payload: Record<string, unknown> }): string {
-  const setup = sg.payload?.signal_day;
-  if (typeof setup === "string" && /^\d{4}-\d{2}-\d{2}$/.test(setup)) return setup;
+/** The day a signal fired on (IST). */
+export function signalDayOf(sg: { generated_at: string }): string {
   return istDay(new Date(sg.generated_at).getTime());
 }
 
@@ -142,6 +140,6 @@ export function standingLine(rule: CheckRule, years: CheckYear[]): string {
 export function periodsSentence(rule: CheckRule): string {
   const p = CHECK_TESTED[rule].periods;
   return rule === "rsi_dip"
-    ? `Stronger dips beat the weakest third in ${p.compared - p.worse} of ${p.compared} ${p.unit} with enough of both.`
+    ? `Stronger signals beat the weakest third in ${p.compared - p.worse} of ${p.compared} ${p.unit} with enough of both.`
     : `Weak signals did worse than the rest in ${p.worse} of ${p.compared} ${p.unit} with both, so the evidence is thin: one market fall (Nov 2024 – Jan 2025) carries most of it.`;
 }

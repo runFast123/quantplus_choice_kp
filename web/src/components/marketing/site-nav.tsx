@@ -9,7 +9,6 @@ export const SITE_PAGES = [
   ["Chrome extension", "/chrome-extension"],
   ["Pricing", "/pricing"],
   ["Questions", "/faq"],
-  ["Research notes", "/blog"],
 ] as const;
 
 /** The header. The account buttons are a client island (ADR-058): the HTML shows the signed-out pair. */
@@ -33,7 +32,7 @@ export function SiteFooter() {
         <div className="max-w-xl">
           <Logo />
           <p className="mt-4 text-[12px] leading-5 text-muted-foreground">
-            QuantsPulse publishes the mechanical output of documented rules and tools to track your own decisions. Signals are not personalised recommendations
+            QuantsPulse publishes the mechanical output of fixed rules and tools to track your own decisions. Signals are not personalised recommendations
             and nothing here is investment advice. Investments in securities are subject to market risks; read all related documents carefully before investing.
             Past performance of a rule does not indicate future returns.
           </p>

@@ -15,8 +15,8 @@ export async function RulesTab({ userId }: { userId: string }) {
   const byKey = new Map(overview.map((r) => [r.key, r]));
   // The catalog's order first (lib/rules.ts), then any key that has a row but no catalog entry yet.
   const rows: RuleRow[] = [
-    ...RULES.map((r) => ({ key: r.key as string, name: r.name, kind: r.kind as string, why: r.why as string })),
-    ...overview.filter((o) => !RULES.some((r) => r.key === o.key)).map((o) => ({ key: o.key, name: o.key, kind: "", why: "" })),
+    ...RULES.map((r) => ({ key: r.key as string, name: r.name, kind: r.kind as string })),
+    ...overview.filter((o) => !RULES.some((r) => r.key === o.key)).map((o) => ({ key: o.key, name: o.key, kind: "" })),
   ].map((r) => {
     const o = byKey.get(r.key);
     return { ...r, status: o?.status ?? null, lastSignalAt: o?.lastSignalAt ?? null, signals90: o?.signals90 ?? 0, updatedAt: o?.updatedAt ?? null };

@@ -8,7 +8,6 @@ import { ChartBand } from "@/components/landing/chart-band";
 import { CountUp } from "@/components/landing/count-up";
 import { FeatureGrid } from "@/components/landing/feature-grid";
 import { CloseScene } from "@/components/landing/close-scene";
-import { ProductVideo } from "@/components/landing/product-video";
 import { TrustPoints, WorksWith } from "@/components/landing/proof";
 import { StepsStory } from "@/components/landing/steps-story";
 import { TradeField } from "@/components/landing/trade-field";
@@ -26,7 +25,7 @@ import { ButtonLink } from "@/components/ui/button";
  */
 const TITLE = "QuantsPulse: rule-based signals for NSE stocks";
 const DESCRIPTION =
-  "Four published rules check the NSE stocks you follow after every close. Short-term bullish signals come with a plan for when they turn bearish, and every rule carries its tested record. Research, not advice; signals on your broker's chart with the Chrome extension.";
+  "Four fixed rules check the NSE stocks you follow after every close. Each signal shows its rule's tested record. Research, not advice; signals on your broker's chart with the Chrome extension.";
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
@@ -65,7 +64,7 @@ export default async function Home() {
             </span>
           </h1>
           <p className="hero-in mx-auto mt-5 max-w-[34rem] text-[17px] leading-7 text-muted-foreground" style={{ "--d": "320ms" } as React.CSSProperties}>
-            Four rules read every NSE stock each evening. When one fires, you see why, and a short-term signal comes with its way out set before you act.
+            Four rules read every NSE stock each evening. When one fires, you see the signal and the rule&apos;s tested record.
           </p>
           <div className="hero-in mt-8 flex flex-wrap items-center justify-center gap-3" style={{ "--d": "420ms" } as React.CSSProperties}>
             <SessionButtonLink href="/signup" signedInHref="/app" signedInLabel="Open the desk" size="lg">
@@ -82,19 +81,6 @@ export default async function Home() {
         </section>
 
         <WorksWith />
-
-        {/* ---------------- The 21-second tour (ADR-074) ---------------- */}
-        <section aria-labelledby="tour" className="mx-auto max-w-[1000px] px-5 pt-24 md:px-8">
-          <h2 id="tour" className="reveal display text-center text-[34px] leading-[1.1] md:text-[46px]">
-            See it in 21 seconds.
-          </h2>
-          <p className="reveal mx-auto mt-3 max-w-[36rem] text-center text-[15.5px] text-muted-foreground">
-            A bullish signal, its way out, and a plain answer for the stock, on real screens.
-          </p>
-          <div className="mt-10">
-            <ProductVideo />
-          </div>
-        </section>
 
         {/* ---------------- ₹1 lakh, followed two ways (the USP, in numbers) ---------------- */}
         {/* ---------------- Numbers ---------------- */}

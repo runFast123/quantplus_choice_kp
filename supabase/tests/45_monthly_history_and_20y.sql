@@ -82,7 +82,7 @@ select qp_t45.check((select count(*) = 30 and max(ym) = date '2026-06-01'
 -- Run Structural Momentum with warm-up history: QPMH1 emits 2026-10; QPMH2 (whose cross occurred in warm-up) emits 0.
 select qp_t45.check(private.refresh_sma_trend(array['QPMH1', 'QPMH2']) = 1,
                     'warm-up triggers Oct candle cross on QPMH1 and never emits pre-candle QPMH2 signals');
-select qp_t45.check((select payload ->> 'month' = '2026-10' and (payload ->> 'close')::numeric = 150
+select qp_t45.check((select to_char(generated_at at time zone 'Asia/Kolkata', 'YYYY-MM') = '2026-10' and not payload ? 'month' and (payload ->> 'close')::numeric = 150
                      from public.trading_signals where symbol = 'QPMH1' and strategy = 'sma_trend'),
                     'QPMH1 signal records 2026-10 month and close 150');
 

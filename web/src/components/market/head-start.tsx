@@ -51,7 +51,7 @@ export function HeadStart({
             <InfoTip label="About the stage comparison" className="-my-1">
               Closed trades after 0.5% round-trip cost, from each year&apos;s top 300 traded NSE stocks (surviving 500 equities,
               Jan 2007 – Aug 2026; periods split 2019–23 and 2024–Aug 2026). Entry-only rules have no closing trade and are
-              omitted; Trend Strength keeps rising winners open until its un-trailed safety level breaks. Past results, not a
+              omitted. Past results, not a
               forecast or advice.
             </InfoTip>
           </p>

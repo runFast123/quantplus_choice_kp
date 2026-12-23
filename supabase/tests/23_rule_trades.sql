@@ -48,10 +48,10 @@ select qp_t23.graded(qp_t23.sig('rsi_dip', 'buy', '2026-07-01', '{"action": "sel
 
 select qp_t23.check((select count(*) = 5 from public.rule_trades where symbol = 'QPTEST'),
                     'five trades: the retired rule and the short side are left out');
-select qp_t23.check((select exit_day = '2026-03-30' and exit_price = 110 and exit_entry_fill = 100 and result = 'REVIEW_60'
+select qp_t23.check((select exit_day = '2026-03-30' and exit_price = 110 and exit_entry_fill = 100 and result = 'CLOSED'
                             and entry_day = '2026-01-02' and entry_price = 100 and signal_day = '2026-01-01'
                      from public.rule_trades where symbol = 'QPTEST' and strategy = 'sma_trend' and entry_day = '2026-01-02'),
-                    'a closed trade: graded entry, its exit day, price and reason');
+                    'a closed trade: graded entry, its exit day, price, and no reason (migration 86)');
 select qp_t23.check((select exit_day is null and exit_price is null
                      from public.rule_trades where symbol = 'QPTEST' and strategy = 'sma_trend' and entry_day = '2026-05-05'),
                     'a trade without an exit is open');

@@ -13,7 +13,6 @@ import type { TradeLogRow, TradeLogSummary } from "@/lib/trade-log";
 export interface RuleLog {
   rule: string;
   name: string;
-  why: string;
   rows: TradeLogRow[];
   summary: TradeLogSummary;
 }
@@ -46,7 +45,7 @@ export function TradeLogs({ symbol, logs, initialRule }: { symbol: string; logs:
     selectRule(symbol, rule);
   };
   const seeOnChart = (r: TradeLogRow) =>
-    focusTrade(symbol, r.strategy, r.signalTs, r.journey ? { journey: r.journey, ruleName: active.name, why: active.why, open: r.open, signalDay: r.signalDay } : null);
+    focusTrade(symbol, r.strategy, r.signalTs, r.journey ? { journey: r.journey, ruleName: active.name, open: r.open, signalDay: r.signalDay } : null);
 
   return (
     <div className="flex flex-col gap-4" data-testid="trade-logs">
@@ -69,10 +68,6 @@ export function TradeLogs({ symbol, logs, initialRule }: { symbol: string; logs:
           </button>
         ))}
       </div>
-
-      <p className="-mt-1 text-[12.5px] text-muted-foreground">
-        <span className="font-medium text-foreground">{active.name}</span> looks for {active.why}.
-      </p>
 
       {active.rows.length === 0 ? (
         <Empty title={`No ${active.name} trades on ${symbol} yet.`}>Its trades show here once it gives a bullish signal on this stock.</Empty>
@@ -136,7 +131,6 @@ export function TradeLogs({ symbol, logs, initialRule }: { symbol: string; logs:
                               <Detail label="Trading days">{r.sessions != null ? <span className="num">{r.sessions}</span> : "—"}</Detail>
                               <Detail label="Highest it went">{r.peakPct != null ? <Delta value={r.peakPct} /> : "—"}</Detail>
                               <Detail label="Lowest it went">{r.lowPct != null ? <Delta value={r.lowPct} /> : "—"}</Detail>
-                              {r.reason ? <Detail label="Why it closed">{r.reason}</Detail> : null}
                               {r.milestone ? (
                                 <Detail label="Milestone reached">
                                   {r.milestone}

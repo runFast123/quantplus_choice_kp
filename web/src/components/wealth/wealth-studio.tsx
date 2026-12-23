@@ -67,7 +67,7 @@ export function WealthStudio({ meta }: { meta: WealthMeta }) {
       setDownloading(file);
       setDownloadError(null);
       try {
-        saveFile(await (await post({ ...view.inputs, file })).blob(), `wealth-${file}.csv`);
+        saveFile(await (await post({ ...view.inputs, file })).blob(), `quantgrowth-${file}.csv`);
       } catch (e) {
         setDownloadError(message(e));
       }

@@ -51,7 +51,7 @@ export function ChartBand() {
             <span className="font-semibold">QuantsPulse</span>
             <span className="rounded bg-gain-soft px-1.5 py-0.5 text-[10.5px] font-semibold text-gain">▲ Trend Strength · Bullish</span>
             <span className="num">Stop ₹94.80</span>
-            <span className="num text-muted-foreground">Review in 60 days</span>
+            <span className="text-muted-foreground">Open</span>
           </div>
           <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full">
             {CANDLES.map((k, i) => {

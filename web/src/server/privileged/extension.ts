@@ -143,7 +143,7 @@ export async function getExtensionQuote(rawSymbol: string, exchange = "NSE"): Pr
   const sma200 = calcSma(200);
 
   // Latest signals
-  // Only stored signals from the published strategies — never a stand-in when a stock has none.
+  // Only stored signals from the rules — never a stand-in when a stock has none.
   const recentSignals = signals.slice(0, 6).map(toExtensionSignal);
   const latestRow = signals[0];
   const latestSignal = recentSignals[0]

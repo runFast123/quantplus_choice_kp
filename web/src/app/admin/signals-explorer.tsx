@@ -23,7 +23,7 @@ import {
   type StockInfo,
 } from "@/lib/admin-signals";
 import { date, longDate, price } from "@/lib/format";
-import { RULES, hasSuperTrendExit, ruleOf, type RuleKey } from "@/lib/rules";
+import { RULES, hasNoStop, ruleOf, type RuleKey } from "@/lib/rules";
 import { checkKey, isCheckRule, type CheckRule } from "@/lib/signal-checks";
 
 /** Table rows before "narrow the filters". */
@@ -199,9 +199,6 @@ export function SignalsExplorer({
                   <span className="text-[12px] text-muted-foreground">exits</span>
                 </span>
               </div>
-              <p className="text-[12px] leading-5 text-muted-foreground">
-                <span className="font-medium text-foreground/80">Signal:</span> {rule.why}.
-              </p>
               {total ? (
                 <ul className="flex flex-wrap gap-1" aria-label={`${rule.name}: stocks`}>
                   {picked.slice(0, 10).map((sym) => (
@@ -448,8 +445,8 @@ export function SignalsExplorer({
                           <td className={tdNum + " py-2.5"}>
                             {s.kind === "exit" ? (
                               "—"
-                            ) : hasSuperTrendExit(s.strategy) ? (
-                              <span className="text-muted-foreground" title="SuperTrend breakout has no safety stop: it sells at the next open after SuperTrend turns down">
+                            ) : hasNoStop(s.strategy) ? (
+                              <span className="text-muted-foreground" title="This rule has no safety stop">
                                 None
                               </span>
                             ) : s.stop == null ? (

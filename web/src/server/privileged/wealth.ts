@@ -12,7 +12,7 @@ import { PrivilegedError } from "./guards";
 import { serviceRole } from "./service-role";
 
 /**
- * Wealth Creation's private data (ADR-096). The owner's prices and signals sit in a Storage bucket no member can read;
+ * QuantGrowth's private data (ADR-096). The owner's prices and signals sit in a Storage bucket no member can read;
  * the simulation runs here on the server and only its results leave. Every caller checks `wealthAccess` first.
  */
 const BUCKET = "wealth-data";

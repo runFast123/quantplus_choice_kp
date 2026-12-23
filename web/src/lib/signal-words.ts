@@ -52,23 +52,3 @@ export function milestoneReached(
   return at < 0 ? null : { name: names[at], step: MILESTONE_STEPS[at] };
 }
 
-/** Why a rule's trade closed, from the bearish signal's stored result, in a few words. */
-const CLOSE_REASONS: Record<string, string> = {
-  STOP_HIT: "Safety stop",
-  SL_HIT: "Safety stop",
-  REVIEW_60: "Planned review",
-  BOUNCE: "Bounced",
-  TIME_10: "Time limit",
-  ST_RED: "Trend turned down",
-  SWING_LOW: "Safety level broken",
-  TIME_EXIT: "Time limit",
-  TARGET_1_HIT_TIME_EXIT: `${PULSE_LEVELS[0]}, then time limit`,
-  T1_HIT_THEN_TIME_EXIT: `${PULSE_LEVELS[0]}, then time limit`,
-  TARGET_2_HIT: `Reached ${PULSE_LEVELS[1]}`,
-  SL_HIT_AFTER_TARGET_1: `${PULSE_LEVELS[0]}, then safety stop`,
-};
-
-export function closeReason(result: string | null | undefined): string | null {
-  if (!result) return null;
-  return CLOSE_REASONS[result] ?? null;
-}

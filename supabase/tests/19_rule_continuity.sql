@@ -41,7 +41,7 @@ create temporary table qp_t19_buy as select id from public.trading_signals where
 select qp_t19.load('QPC1', 341, 400);
 select private.refresh_ma200_trend(array['QPC1']);
 select qp_t19.check(qp_t19.rows('QPC1') = 2
-                    and (select payload->>'result' = 'SWING_LOW' and (payload->>'bars_held')::int = 39 and (generated_at at time zone 'Asia/Kolkata')::date = (qp_t19.day(350) at time zone 'Asia/Kolkata')::date
+                    and (select payload->>'result' = 'CLOSED' and (payload->>'bars_held')::int = 39 and (generated_at at time zone 'Asia/Kolkata')::date = (qp_t19.day(350) at time zone 'Asia/Kolkata')::date
                            from public.trading_signals where symbol = 'QPC1' and strategy = 'ma200_trend' and signal_type = 'exit')
                     and exists (select 1 from public.trading_signals t join qp_t19_buy b on b.id = t.id),
                     'open: the next runs add its exit (the close under the stop on day 350) and keep the buy as it was');

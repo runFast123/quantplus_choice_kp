@@ -12,6 +12,8 @@ export interface WealthMeta {
   stocks: StockOption[];
   first: string;
   asOf: string;
+  /** The last day the signals cover; prices can run later. */
+  signalsTo: string;
   coverage: WealthIndex["coverage"];
   audit: WealthIndex["audit"];
 }

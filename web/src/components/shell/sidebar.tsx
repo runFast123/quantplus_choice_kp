@@ -29,7 +29,7 @@ type Item = NavItem;
 
 /**
  * Every page of the app, shared by the sidebar, the phone menu and the account menu. Alerts is hidden for now and its
- * data kept (ADR-082); Research and the Value check are one page, QuantsPulse Value. Wealth Creation is listed only for
+ * data kept (ADR-082); Research and the Value check are one page, QuantsPulse Value. QuantGrowth is listed only for
  * those who may open it (ADR-096).
  */
 export function researchPages(locked: { portfolio: boolean } = { portfolio: false }, wealth = false): NavItem[] {
@@ -40,7 +40,7 @@ export function researchPages(locked: { portfolio: boolean } = { portfolio: fals
     { href: "/app/portfolio", label: "Portfolio", icon: BriefcaseIcon, locked: locked.portfolio },
     { href: "/app/signals", label: "Signals", icon: LightningIcon },
     { href: "/app/dry-run", label: "Dry Run", icon: FlaskIcon },
-    ...(wealth ? [{ href: "/app/wealth", label: "Wealth Creation", icon: PiggyBankIcon }] : []),
+    ...(wealth ? [{ href: "/app/quantgrowth", label: "QuantGrowth", icon: PiggyBankIcon }] : []),
     { href: "/app/research", label: "QuantsPulse Value", icon: ScalesIcon },
     { href: "/app/news", label: "News", icon: NewspaperIcon },
   ];
@@ -75,7 +75,7 @@ export function Sidebar({
   planLabel,
 }: {
   locked: { portfolio: boolean };
-  /** Wealth Creation is in the menu only for those who may open it. */
+  /** QuantGrowth is in the menu only for those who may open it. */
   wealth: boolean;
   isPlatformAdmin: boolean;
   planLabel: string;

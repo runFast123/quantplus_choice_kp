@@ -1,5 +1,5 @@
 import { signalDisplayName } from "./format";
-import { isRule } from "./rules";
+import { isLongTermRule, ruleOf } from "./rules";
 import { istDay } from "./trade-log";
 import type { RawChartMarker } from "./trade-plan";
 import type { Signal } from "./types";
@@ -35,81 +35,27 @@ export function isWinningExit(m: RawChartMarker): boolean {
   );
 }
 
-// How a KK trade ended, from payload.result.
-export const KK_RESULTS: Record<string, string> = {
-  TARGET_2_HIT: "Pulse 2 was reached.",
-  TARGET_1_HIT_TIME_EXIT: "Pulse 1 was reached, then the time limit closed the rest.",
-  SL_HIT_AFTER_TARGET_1: "Pulse 1 was reached, then the stop closed the rest.",
-  SL_HIT: "The stop was hit.",
-  TIME_EXIT: "Neither a Pulse level nor the stop was hit in time.",
-};
-
-// How a Strong trend trade ended, from payload.result (migration 33).
-export const STRONG_TREND_RESULTS: Record<string, string> = {
-  STOP_HIT: "The price fell to the safety stop.",
-  REVIEW_60: "The planned review date came: time to review.",
-  ST_RED: "The trend turned down: the trade closed.",
-  SWING_LOW: "The price closed under its safety level: the trade closed.",
-};
-
-// How a dip trade ended (RSI dip / KK dip, migration 35).
-export const DIP_RESULTS: Record<string, string> = {
-  BOUNCE: "It bounced: the trade closed.",
-  TIME_10: "No bounce came in time: the trade closed.",
-  STOP_HIT: "The price fell to the safety stop.",
-};
-
-/** One plain sentence on what the rule saw — the Signals page's strategy rules, per action. */
-export function ruleSentence(strategy: string, action: SignalAction, resultType?: string | null): string {
+/** One plain sentence on a signal. It never says how a rule decides: rules are private. */
+export function ruleSentence(strategy: string, action: SignalAction): string {
   switch (strategy) {
     case "sma_20_50_cross":
-      return action === "buy" ? "An earlier rule (retired) turned bullish." : "An earlier rule (retired) turned bearish.";
     case "rsi_reversal":
       return action === "buy" ? "An earlier rule (retired) turned bullish." : "An earlier rule (retired) turned bearish.";
-    case "kk_breakout": {
-      // the retired rule's method stays private: members read only that an earlier rule fired
+    case "kk_breakout":
       if (action === "buy") return "An earlier rule (retired) turned bullish.";
       if (action === "sell") return "An earlier rule (retired) turned bearish (short).";
-      const result = KK_RESULTS[resultType ?? ""];
-      return `The earlier rule's ${action === "cover" ? "short" : "long"} trade closed. ${result ?? ""}`.trim();
-    }
-    case "rsi_dip":
-      return action === "buy"
-        ? "Recoil: a sharp, short pullback in a rising stock."
-        : `The Recoil trade closed. ${DIP_RESULTS[resultType ?? ""] ?? ""}`.trim();
-    case "kk_dip":
-      return action === "buy"
-        ? "Springboard: a deeper pullback in a rising stock."
-        : `The Springboard trade closed. ${DIP_RESULTS[resultType ?? ""] ?? ""}`.trim();
-    case "sma_trend":
-      return action === "buy"
-        ? "Structural Momentum: a long-term turn up in the stock's momentum. It has no closing signal."
-        : `The Structural Momentum trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
-    case "ma200_trend":
-      return action === "buy"
-        ? "Trend Strength: a long, steady uptrend was confirmed."
-        : `The Trend Strength trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
-    case "secular_trend":
-      return action === "buy"
-        ? "Momentum Revival: a deep, long slump started to turn up. It has no closing signal."
-        : `The Momentum Revival trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
-    case "supertrend_breakout":
-      return action === "buy"
-        ? "Trend Acceleration: a fresh trend started in a rising market. It closes when the trend turns down."
-        : `The Trend Acceleration trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
-    case "strong_trend":
-      return action === "buy"
-        ? "Apex: strength broke out to new ground while the market was healthy."
-        : `The Apex trade closed. ${STRONG_TREND_RESULTS[resultType ?? ""] ?? ""}`.trim();
-    default:
-      return "";
+      return `The earlier rule's ${action === "cover" ? "short" : "long"} trade closed.`;
   }
+  const name = ruleOf(strategy)?.name;
+  if (!name) return "";
+  if (action !== "buy") return `The ${name} trade was closed by its rule.`;
+  return `${name}: a bullish signal. ${isLongTermRule(strategy) ? "It has no closing signal." : "It stays open until its closing signal."}`;
 }
 
 /** Rule sentence plus the realised result, for a chart marker. */
 export function explainMarker(m: RawChartMarker): string {
   const action = signalAction(m);
-  const parts = [ruleSentence(m.strategy ?? "", action, m.resultType)];
+  const parts = [ruleSentence(m.strategy ?? "", action)];
   if (m.pnlPct != null && (action === "exit" || action === "cover")) {
     parts.push(`Result ${m.pnlPct >= 0 ? "+" : "−"}${Math.abs(m.pnlPct).toFixed(2)}%.`);
   }
@@ -195,33 +141,20 @@ export function tradeFor(selected: RawChartMarker, markers: RawChartMarker[]): T
 }
 
 /**
- * A stored label without the plan's R maths: older KK rows say "KK T1 (+0.75R) + Time Exit" or "KK Stop Loss (-1.0R)";
- * members see "Classic Pulse 1 + Time Exit" and "Classic Stop Loss" (ADR-082: Pulse levels, never "targets").
+ * A stored signal (trading_signals row) as a chart marker. Only the fields a member relies on are read from its
+ * payload: prices, the safety level, the result and how the trade is linked. Its name comes from the rule, never the row.
  */
-export function plainLabel(label: string): string {
-  return label
-    .replace(/^KK (20d )?/, "Classic ")
-    .replace(/\s*\([+\-−]?\d+(?:\.\d+)?R\)/g, "")
-    .replace(/(^|\s)(?:T|Target )([123])(?=\s|$)/g, "$1Pulse $2")
-    .replace(/(^|\s)SL Hit(?=\s|$)/g, "$1Stop")
-    .replace(/\s{2,}/g, " ")
-    .trim();
-}
-
-/** A stored signal (trading_signals row) as a chart marker: price, stop, targets and result from its payload. */
 export function markerFromSignal(sg: Signal): RawChartMarker {
   return {
     ts: sg.generated_at,
     kind: sg.signal_type,
-    label: isRule(sg.strategy)
-      ? signalDisplayName(sg.strategy, sg.signal_type)
-      : plainLabel((sg.payload?.label as string) || signalDisplayName(sg.strategy, sg.signal_type)),
+    label: signalDisplayName(sg.strategy, sg.signal_type),
     strategy: sg.strategy,
-    price: Number(sg.payload.close ?? sg.payload.trigger_price ?? sg.payload.entry ?? 0) || null,
+    price: Number(sg.payload.close ?? sg.payload.fill ?? 0) || null,
     stop: Number(sg.payload.stop ?? 0) || null,
-    target1: Number(sg.payload.target1 ?? sg.payload.target ?? 0) || null,
-    target2: Number(sg.payload.target2 ?? 0) || null,
-    realizedR: sg.payload.realized_r != null ? Number(sg.payload.realized_r) : null,
+    target1: null,
+    target2: null,
+    realizedR: null,
     pnlPct: sg.payload.pnl_pct != null ? Number(sg.payload.pnl_pct) : null,
     resultType: (sg.payload.result as string) || null,
     action:

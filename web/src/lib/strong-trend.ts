@@ -3,7 +3,7 @@
  * The rule itself runs in SQL (private.refresh_strong_trend); this file only explains it.
  */
 
-import { ruleOf } from "./rules";
+import { isLongTermRule, ruleOf } from "./rules";
 
 export type Weather = "sunny" | "mixed" | "stormy";
 
@@ -19,44 +19,32 @@ export interface WeatherInput {
   sma50?: number | null;
   sma200?: number | null;
   vix?: number | null;
-  apexLive?: boolean;
 }
 
 /** Today's market weather (public.market_weather) as a label and one sentence that names the actual reason. */
-export function weatherView({ state, apexLive = false }: WeatherInput): WeatherView {
+export function weatherView({ state }: WeatherInput): WeatherView {
   switch (state) {
     case "sunny":
       return {
         state,
         label: "Sunny",
-        sentence: apexLive ? "The market backdrop is healthy. Apex signals are on." : "The market backdrop is healthy.",
+        sentence: "The market backdrop is healthy.",
       };
     case "mixed":
       return {
         state,
         label: "Mixed",
-        sentence: apexLive ? "The market backdrop is unclear. Apex signals wait for a sunny market." : "The market backdrop is unclear.",
+        sentence: "The market backdrop is unclear.",
       };
     case "stormy":
       return {
         state,
         label: "Stormy",
-        sentence: apexLive ? "The market is falling or nervous. Apex signals pause until it clears." : "The market is falling or nervous.",
+        sentence: "The market is falling or nervous.",
       };
     default:
       return { state: null, label: "Unknown", sentence: "Not enough market history yet to read the backdrop." };
   }
-}
-
-/** 60 trading sessions is about 87 calendar days (weekends and a few holidays). */
-export const REVIEW_SESSIONS = 60;
-const REVIEW_CALENDAR_DAYS = 87;
-
-/** Rough review day for an open Strong trend buy; the exact day depends on holidays. */
-export function reviewDate(signalAt: string): Date {
-  const d = new Date(signalAt);
-  d.setUTCDate(d.getUTCDate() + REVIEW_CALENDAR_DAYS);
-  return d;
 }
 
 /** Status of an open Strong trend buy against its safety stop. */
@@ -65,7 +53,7 @@ export function strongTrendStatus(stop: number | null, last: number | null): { l
   return { label: "Open", tone: "neutral" };
 }
 
-/** The trend rules (lib/rules.ts) share one plan: a safety stop 4 × ATR14 under the close and a review after 60 sessions. */
+/** Whether a rule is one of the trend rules (lib/rules.ts). */
 export const isTrendRule = (s: string | null | undefined) => ruleOf(s)?.kind === "trend";
 
 /**
@@ -148,6 +136,18 @@ export const MOMENTUM_REVIVAL_TESTED = {
   recent: { period: "2019–26", y1N: 564, y1PosPct: 73.8, y1AvgPct: 42.4, y1MedPct: 28.4, y1BeatNiftyPct: 52.1 },
 } as const;
 
+/**
+ * What members are told a rule is: its kind and, where the test measured it, how long a typical trade lasted. Never how
+ * it decides to open or close a trade.
+ */
+export function ruleLine(key: string): string {
+  if (isLongTermRule(key)) return "A long-term signal. It has no closing signal.";
+  const days =
+    key === "ma200_trend" ? TREND_STRENGTH_TESTED.medianHoldSessions : key === "supertrend_breakout" ? TREND_ACCELERATION_TESTED.medianHoldSessions : null;
+  const kind = ruleOf(key)?.kind === "dip" ? "A short-term signal" : "A trend signal";
+  return `${kind}. It stays open until its closing signal.${days ? ` A typical trade in testing lasted ${days} trading days.` : ""}`;
+}
+
 /** Plain tested-record sentence for each trend rule (honest scope, costs and caveats included). */
 export function trendTestedSentence(
   key: "strong_trend" | "sma_trend" | "ma200_trend" | "secular_trend" | "supertrend_breakout",
@@ -165,7 +165,7 @@ export function trendTestedSentence(
       const m = TREND_STRENGTH_TESTED;
       const n = (x: number) => x.toLocaleString("en-IN");
       const f1 = (x: number) => x.toFixed(1).replace("-", "−");
-      return `Tested on NSE prices (${m.period}, surviving 500 equities, PIT top 300, ${n(m.signals)} signals, each its own trade): ${n(m.closedTrades)} closed trades (${Math.round(m.madeMoneyPct)} in 100 positive, ${f1(m.avgClosedPct)}% average after costs) because each trade's safety level does not trail upward, keeping winners open (${n(m.openTrades)} open at Aug 2026, ${Math.round(m.openPositivePct)}% ahead). Across all ${n(m.signals)} signals, 1-year average return was +${m.forward.y1AvgPct.toFixed(1)}% (+${m.forward.y1MedianPct.toFixed(1)}% median). Signals overlap, so they are not independent samples.`;
+      return `Tested on NSE prices (${m.period}, surviving 500 equities, PIT top 300, ${n(m.signals)} signals, each its own trade): ${n(m.closedTrades)} closed trades (${Math.round(m.madeMoneyPct)} in 100 positive, ${f1(m.avgClosedPct)}% average after costs); ${n(m.openTrades)} open at Aug 2026, ${Math.round(m.openPositivePct)}% of them ahead. Across all ${n(m.signals)} signals, 1-year average return was +${m.forward.y1AvgPct.toFixed(1)}% (+${m.forward.y1MedianPct.toFixed(1)}% median). Signals overlap, so they are not independent samples.`;
     }
     case "secular_trend": {
       const v = MOMENTUM_REVIVAL_TESTED;

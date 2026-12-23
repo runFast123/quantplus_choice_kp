@@ -1,4 +1,4 @@
-// Wealth Creation simulator (owner's specification v1.1, 22 Dec 2026): a monthly SIP waits in a simulated reserve and buys
+// QuantGrowth simulator (owner's specification v1.1, 22 Dec 2026): a monthly SIP waits in a simulated reserve and buys
 // stocks on BUY signals that come from outside. It holds no signal rule. Pure: no reads, no clock. Dates are YYYY-MM-DD.
 
 export interface SimBar {

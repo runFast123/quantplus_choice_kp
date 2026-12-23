@@ -4,9 +4,9 @@ import { METHOD_RULES, SURVIVORSHIP_NOTE } from "@/lib/method-rules";
 import { Tilt } from "@/components/marketing/tilt";
 import { ButtonLink } from "@/components/ui/button";
 
-const TITLE = "Method: how four published rules check NSE stocks";
+const TITLE = "Method: four fixed rules and their tested records";
 const DESCRIPTION =
-  "The QuantsPulse method: after every NSE close, four published rules check the stocks on your radar. Trend Strength and Trend Acceleration close their trades with a plan; Structural Momentum and Momentum Revival are long-term and have no closing signal. Tested on 2007–Aug 2026 NSE prices with losing trades kept and the survivorship caveat stated.";
+  "The QuantsPulse method: after every NSE close, four fixed rules check the stocks on your radar. Trend Strength and Trend Acceleration close their trades; Structural Momentum and Momentum Revival are long-term and have no closing signal. Tested on 2007–Aug 2026 NSE prices with losing trades kept and the survivorship caveat stated.";
 
 export const metadata: Metadata = {
   title: TITLE,
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 
 const AFTER_CLOSE: [string, string][] = [
   ["About 5 pm IST, each weekday", "The day's end-of-day prices for about 3,600 NSE listings are loaded once the session has settled."],
-  ["Right after", "The four rules run on every stock. Each new bullish signal from a rule that closes its trades gets a plan for when it turns bearish."],
+  ["Right after", "The four rules run on every stock. New bullish and bearish signals are listed."],
 ];
 
 export default function HowItWorksPage() {
@@ -27,8 +27,8 @@ export default function HowItWorksPage() {
       <JsonLd name="Method" path="/method" />
       <PageHead
         eyebrow="Method"
-        title="Four published rules, checked after every close."
-        lead="QuantsPulse is research for people who pick NSE stocks themselves. You choose the stocks; four published rules check each one after every market close; a bullish signal from a rule that closes its trades comes with a plan for when it turns bearish; and you decide what to do."
+        title="Four fixed rules, checked after every close."
+        lead="QuantsPulse is research for people who pick NSE stocks themselves. You choose the stocks; four fixed rules check each one after every market close; and you decide what to do."
       />
       <HowSteps />
 
@@ -36,10 +36,10 @@ export default function HowItWorksPage() {
         <p className="eyebrow pt-3">The rules</p>
         <div>
           <h2 id="the-rules" className="reveal display text-[30px] leading-[1.1] md:text-[36px]">
-            The four rules, in plain words
+            The four rules and their records
           </h2>
           <p className="mt-4 max-w-2xl text-[14.5px] leading-7 text-muted-foreground">
-            All four follow a trend. We publish what each looks for and how it did, not how it is built. Each is fixed and applied to every stock the same way, tested on NSE prices from 2007 to August 2026 with losing trades kept in the record.
+            All four give trend signals. We publish how each did, not how it works. Each is fixed and applied to every stock the same way, tested on NSE prices from 2007 to August 2026 with losing trades kept in the record.
           </p>
           <p className="mt-3 max-w-2xl text-[13.5px] leading-6 text-muted-foreground">{SURVIVORSHIP_NOTE}</p>
           <div className="mt-8 grid gap-4 md:grid-cols-2">
@@ -49,7 +49,7 @@ export default function HowItWorksPage() {
                   <article className="panel h-full p-5">
                     <p className="eyebrow">{r.kind}</p>
                     <h3 className="display mt-2 text-[22px]">{r.name}</h3>
-                    <p className="mt-2 text-[13.5px] leading-6 text-muted-foreground">{r.looks}</p>
+                    <p className="mt-2 text-[13.5px] leading-6 text-muted-foreground">{r.about}</p>
                     <p className="num mt-2 text-[12.5px] leading-6 text-muted-foreground">{r.record}</p>
                   </article>
                 </Tilt>
@@ -79,7 +79,7 @@ export default function HowItWorksPage() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <ButtonLink href="/signup">Start free for 3 months</ButtonLink>
-            <ButtonLink href="/blog" variant="secondary">
+            <ButtonLink href="/about" variant="secondary">
               Read how the rules were tested
             </ButtonLink>
           </div>

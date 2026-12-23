@@ -106,7 +106,7 @@ def build(kit):
         actions[r["code"]].append(a)
     for r in rows("select * from signals order by code, signal_date"):
         cycles[r["code"]].append(cycle(r))
-    for r in rows("select u.code, year(u.date) y, u.market_cap_rank r from universe u where u.date in (select min(date) from trading_calendar group by year(date))"):
+    for r in rows("select u.code, year(u.date) y, u.market_cap_rank r from universe u where u.date in (select min(date) from trading_calendar group by year(date)) order by u.code, u.date"):
         if r["r"] is not None:
             ranks[r["code"]][str(r["y"])] = int(r["r"])
 

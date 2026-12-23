@@ -20,7 +20,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             <br />A signal is the moment one of them gets answered.
           </blockquote>
           <figcaption className="mt-6 text-[13px] text-muted-foreground">
-            QuantsPulse watches every NSE stock on four published rules, each following a trend, and shows you when they turn bullish or bearish.
+            QuantsPulse watches every NSE stock on four fixed rules and shows you when they turn bullish or bearish.
           </figcaption>
         </figure>
 

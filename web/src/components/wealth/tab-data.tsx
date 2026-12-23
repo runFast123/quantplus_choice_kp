@@ -13,6 +13,8 @@ const ISSUE = {
   added: "bonus or split added from a public source",
   unresolved: "price change we could not explain",
   review: "recorded bonus, split or dividend still to be checked",
+  demerger: "a part of the company was split off, and the new company's shares are not counted",
+  rights: "rights issue, not taken up here",
 } as const;
 
 function Issues({ issues }: { issues: WealthView["quality"][number]["issues"] }) {
@@ -38,7 +40,10 @@ export function DataTab() {
     <div data-testid="wealth-data" className="flex min-w-0 flex-col gap-4">
       <Panel title="What these figures rest on">
         <ul className="flex max-w-2xl list-disc flex-col gap-1.5 pl-5 text-[13px] leading-5">
-          <li>Price history runs from {date(meta.first)} to {date(meta.asOf)}. There are no newer prices.</li>
+          <li>Price history runs from {date(meta.first)} to {date(meta.asOf)}.</li>
+          <li>
+            Signals run to {date(meta.signalsTo)}. {meta.signalsTo < meta.asOf ? "After that day prices and dividends are counted, but no stock is bought on a new signal." : "There are none after that day."}
+          </li>
           <li>The list is today&apos;s 500 largest companies, so past failures are missing and results look better than they would have been.</li>
           <li>Dividends are counted on the ex-date.</li>
           <li>Taxes are not included.</li>

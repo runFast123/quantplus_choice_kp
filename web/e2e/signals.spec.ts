@@ -14,14 +14,14 @@ test.describe("signals @mobile", () => {
     const tabs = proPage.getByRole("tablist", { name: "Signals" });
     await expect(tabs.getByRole("tab", { name: "Today" })).toHaveAttribute("aria-selected", "true");
     await expect(proPage.getByRole("heading", { name: "Fresh bullish signals" })).toBeVisible();
-    // No dip rule is live (ADR-086), so no dip entry levels
-    await expect(proPage.getByRole("heading", { name: "Dip entry levels" })).toHaveCount(0);
+    // No short-term rule is live (ADR-086), so no entry levels
+    await expect(proPage.getByRole("heading", { name: "Entry levels for the next session" })).toHaveCount(0);
     await proPage.screenshot({ path: info.outputPath("signals.png"), fullPage: true });
 
     await tabs.getByRole("tab", { name: "Rules", exact: true }).click();
     await expect(proPage).toHaveURL(/#rules$/);
     const sma = proPage.getByRole("article", { name: "Structural Momentum" });
-    await expect(sma).toContainText("long-term turn up");
+    await expect(sma).toContainText("A long-term signal. It has no closing signal.");
     await sma.getByText("Tested record", { exact: true }).click();
     await expect(sma).toContainText("Entry-only rule tested on NSE prices (May 2008");
     await expect(sma).toContainText("+24.4% average");

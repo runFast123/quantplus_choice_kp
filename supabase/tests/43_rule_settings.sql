@@ -89,9 +89,11 @@ select qp_t42.check(qp_t42.n('rule_mistakes', 'strong_trend') = 0, 'member: rule
 select qp_t42.check(qp_t42.n('signal_check_record', 'strong_trend') = 0, 'member: signal_check_record view follows');
 select qp_t42.check((select bool_and(n.live_n = 1 and n.hid_n = 0) from (
          select t, qp_t42.n(t, 'ma200_trend') as live_n, qp_t42.n(t, 'strong_trend') as hid_n
-         from unnest(array['signal_watch', 'signal_checks', 'signal_check_models', 'signal_conditions', 'rule_expectations',
+         from unnest(array['signal_watch', 'signal_checks', 'rule_expectations',
                            'rule_health', 'strategy_trade_summary', 'strategy_scorecard_summary']) t) n),
-                    'member: watch levels, checks, models, conditions, expectations, health and both record summaries follow');
+                    'member: watch levels, checks, expectations, health and both record summaries follow');
+select qp_t42.check((select bool_and(qp_t42.n(t, 'ma200_trend') = 0) from unnest(array['signal_check_models', 'signal_conditions']) t),
+                    'member: check models and conditions are private, even a live rule''s (migration 86)');
 select qp_t42.check((select count(*) = 4 and bool_and(status = 'live') from public.rule_settings), 'member: the setting lists only live rules');
 
 -- 2. Nobody but a platform admin switches a rule; a member cannot write the table either.

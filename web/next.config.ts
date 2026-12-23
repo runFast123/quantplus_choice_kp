@@ -16,16 +16,12 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
-  // "How it works" became "Method" (ADR-056) and the research notes were renamed (ADR-085); old addresses keep their links
+  // "How it works" became "Method" (ADR-056). The research notes are unpublished; their addresses go to Method.
   async redirects() {
     return [
       { source: "/how-it-works", destination: "/method", permanent: true },
-      // Research notes renamed so their addresses name no rule (ADR-085); old links keep working.
-      { source: "/blog/sma-20-50-crossover-vs-sma-trend-rule", destination: "/blog/20-50-day-average-crossover-tested-on-nse", permanent: true },
-      { source: "/blog/rsi-oversold-vs-rsi-dip-rule", destination: "/blog/rsi-below-30-tested-on-nse", permanent: true },
-      { source: "/blog/buy-the-dip-20-day-low-kk-dip-rule", destination: "/blog/break-of-the-20-day-low-tested-on-nse", permanent: true },
-      { source: "/blog/52-week-high-breakout-strong-trend-rule", destination: "/blog/52-week-high-breakout-tested-on-nse", permanent: true },
-      { source: "/blog/200-day-moving-average-vs-200-day-trend-rule", destination: "/blog/200-day-average-cross-tested-on-nse", permanent: true },
+      { source: "/blog/:path*", destination: "/method", permanent: true },
+      { source: "/app/wealth", destination: "/app/quantgrowth", permanent: true },
     ];
   },
 };

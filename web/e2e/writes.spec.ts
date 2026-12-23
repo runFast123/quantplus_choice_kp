@@ -134,7 +134,9 @@ test("portfolio: Basic is gated; Pro records buys and a sale, sees the gain, cor
   await trades.getByRole("button", { name: /^Edit buy of/ }).first().click();
   await trades.getByLabel("Price per share").fill("1200");
   await trades.getByRole("button", { name: "Save" }).click();
-  await expect(proPage.getByTestId("history-stats")).toContainText("₹3,000.00");
+  // The form waits for the new figures. The database sometimes needs 10+ seconds for them (docs/ROADMAP.md).
+  await expect(trades.getByLabel("Price per share")).toHaveCount(0, { timeout: 30_000 });
+  await expect(proPage.getByTestId("history-stats")).toContainText("₹3,000.00", { timeout: 1_000 });
   await trades.getByRole("button", { name: /^Delete sell of/ }).click();
   await trades.getByRole("button", { name: /^Delete: Delete sell of/ }).click();
   await expect(trades.locator("tbody tr")).toHaveCount(2);

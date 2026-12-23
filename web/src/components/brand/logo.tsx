@@ -2,7 +2,7 @@ import clsx from "clsx";
 import Link from "next/link";
 
 /**
- * Mark: a Q whose tail ends in the signal — the one moment a published rule fires.
+ * Mark: a Q whose tail ends in the signal — the one moment a rule fires.
  * Same geometry as app/icon.svg and the extension icons (scripts/brand-icons.mts).
  */
 export function LogoMark({ className }: { className?: string }) {

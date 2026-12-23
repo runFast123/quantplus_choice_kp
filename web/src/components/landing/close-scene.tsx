@@ -5,13 +5,12 @@ import clsx from "clsx";
 import { BellRingingIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
 import { LogoMark } from "@/components/brand/logo";
 import { ruleOf } from "@/lib/rules";
-import { ruleSentence, STRONG_TREND_RESULTS } from "@/lib/signal-trade";
 import "./landing.css";
 
 /**
  * The hero scene (ADR-076): one evening after the close. NSE stocks drift past in two rows; a rule stops one, says in
- * its own sentence (ruleSentence) why it fired, the way out is typed under it, and later the closed trade comes back as
- * the notice members get (sent from the rule's words on wide screens). The names are real listings with no prices; the picks are examples and say so. Motion is one
+ * that a signal fired, the way out is typed under it, and later the closed trade comes back as the notice members get.
+ * It never says how a rule decides. The names are real listings with no prices; the picks are examples and say so. Motion is one
  * rAF loop writing transforms (React re-renders only on a change of step); it stops off screen and with the Pause
  * button, and with "reduce motion" or under test the scene is one still, finished frame.
  */
@@ -28,17 +27,14 @@ const B_SPAN = BACK.length * B_PITCH;
 const SPEED = 42; // px/s, front row
 const B_SPEED = 18; // px/s, back row (the other way)
 
-/** Two example evenings, both live rules: a rule, its way out (true to how that rule exits) and how its trade later closed. */
+/** Two example evenings, both live rules that close their trades. */
 const EXAMPLES = [
-  { rule: "ma200_trend", out: "a safety level under the entry: it closes when a session ends below it.", later: "Months later", result: STRONG_TREND_RESULTS.SWING_LOW },
-  { rule: "supertrend_breakout", out: "no fixed stop: it closes on the session its trend turns down.", later: "Weeks later", result: STRONG_TREND_RESULTS.ST_RED },
+  { rule: "ma200_trend", later: "Months later" },
+  { rule: "supertrend_breakout", later: "Weeks later" },
 ] as const;
 
-/** The rule's own bullish sentence without its name in front ("Trend Strength: a long…" → "A long…"). */
-const why = (rule: string) => {
-  const s = ruleSentence(rule, "buy").replace(/^[^:]+:\s*/, "");
-  return s.charAt(0).toUpperCase() + s.slice(1);
-};
+const FIRED = "A trend signal on this stock, at the day's close.";
+const WAY_OUT = "it stays open until its closing signal.";
 const STILL = { phase: 6, ex: 0, picked: 3, typed: Infinity };
 
 // Steps: 0 drift, 1 slowing to a stock, 2 picked, 3 the rule speaks, 4 the way out is typed, 5 sent, 6 the trade comes back, 7 clearing
@@ -105,7 +101,7 @@ export function CloseScene() {
             go(2);
           }
         } else if (s.phase === 4) {
-          const full = EXAMPLES[s.ex].out.length;
+          const full = WAY_OUT.length;
           const typed = Math.min(full, Math.floor(s.t / TYPE_STEP));
           if (typed !== s.typed) {
             s.typed = typed;
@@ -142,7 +138,7 @@ export function CloseScene() {
   const rule = ruleOf(example.rule);
   const lit = phase >= 2 && phase < 7;
   const speaks = phase >= 3 && phase < 7;
-  const typed = example.out.slice(0, Math.max(0, view.typed));
+  const typed = WAY_OUT.slice(0, Math.max(0, view.typed));
   const sent = phase >= 5 && phase < 7;
   const returned = phase === 6;
 
@@ -182,7 +178,7 @@ export function CloseScene() {
               <span className="text-[13.5px] font-semibold text-foreground">{rule?.name}</span>
               <span className="ml-auto rounded border border-border px-1.5 py-0.5 text-[10.5px] text-muted-foreground">Example</span>
             </div>
-            <p className="mt-2 text-[13.5px] leading-5 text-foreground">{why(example.rule)}</p>
+            <p className="mt-2 text-[13.5px] leading-5 text-foreground">{FIRED}</p>
             <p className="mt-2 min-h-[2.75rem] border-t border-border pt-2 text-[12.5px] leading-5 text-muted-foreground">
               <span className="font-medium text-foreground">Way out: </span>
               {typed}
@@ -233,7 +229,7 @@ export function CloseScene() {
             <span className="min-w-0 text-[12px] leading-4">
               <span className="block text-[11px] text-muted-foreground">{example.later}</span>
               <span className="block font-semibold text-foreground">{rule?.name} closed its trade</span>
-              <span className="block text-muted-foreground">{example.result}</span>
+              <span className="block text-muted-foreground">Closed by its rule.</span>
             </span>
           </div>
         </div>

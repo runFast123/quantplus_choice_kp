@@ -1,6 +1,5 @@
 "use client";
 
-import { CaretDownIcon } from "@phosphor-icons/react";
 import clsx from "clsx";
 import { useMemo } from "react";
 import { Delta } from "@/components/ui/data";
@@ -15,8 +14,6 @@ export type { SignalJourney };
 export interface JourneyView {
   journey: SignalJourney;
   ruleName: string;
-  /** The rule's plain description (lib/rules.ts `why`). */
-  why: string;
   open: boolean;
   signalDay: string;
 }
@@ -121,15 +118,6 @@ export function SignalJourneyCard({ symbol, view, candles }: { symbol: string; v
         {j.benchmarkPct != null ? <Cell label="Nifty 500 return" value={<Delta value={j.benchmarkPct} />} /> : null}
         {j.relativePts != null ? <Cell label="vs Nifty 500" value={<Delta value={j.relativePts} kind="abs" />} sub="percentage points" /> : null}
       </dl>
-
-      <details className="group mt-3">
-        <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-[12.5px] text-muted-foreground transition-colors hover:text-foreground [&::-webkit-details-marker]:hidden">
-          Why this signal? <CaretDownIcon size={12} aria-hidden className="transition-transform duration-150 group-open:rotate-180" />
-        </summary>
-        <p className="mt-1.5 text-[12.5px] leading-5 text-muted-foreground">
-          <span className="font-medium text-foreground">{view.ruleName}</span> looks for {view.why}.
-        </p>
-      </details>
 
       <p className="mt-3 text-[11.5px] leading-5 text-muted-foreground">Reference prices at the close, before costs. Peak upside is not realised profit.</p>
     </section>

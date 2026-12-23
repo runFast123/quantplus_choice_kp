@@ -177,11 +177,9 @@ export function windowEnd(sessions: string[], day: string, n = MATCH_SESSIONS): 
   return i < sessions.length ? sessions[i] : null;
 }
 
-/** "safety stop", "planned review", "sold on the bounce": the part after the rule's name (stored session counts are not shown). */
+/** Why a rule's trade closed. How a rule closes is private, so every closed trade reads the same. */
 export function reasonOf(t: Pick<RuleTrade, "exit_label" | "result">): string | null {
-  const label = t.exit_label?.split(": ").slice(1).join(": ");
-  if (label) return label.replace(/\b\d+[- ]session (review|limit)/i, (_m, w: string) => (w.toLowerCase() === "review" ? "planned review" : "time limit"));
-  return t.result ? ({ STOP_HIT: "safety stop", REVIEW_60: "planned review", BOUNCE: "sold on the bounce" } as Record<string, string>)[t.result] ?? null : null;
+  return t.exit_label || t.result ? "closed by its rule" : null;
 }
 
 export function ruleMatchesBuy(t: RuleTrade, day: string, end: string | null): "same day" | "earlier" | "later" | null {

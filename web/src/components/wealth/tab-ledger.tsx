@@ -98,7 +98,7 @@ export function LedgerTab() {
           <Button type="button" variant="secondary" size="sm" disabled={downloading === "trades"} onClick={() => download("trades")}>
             <DownloadSimpleIcon size={14} aria-hidden /> Download all
           </Button>
-          <Button type="button" variant="secondary" size="sm" disabled={!rows.length} onClick={() => saveFile(new Blob([`\uFEFF${tradesCsv([...rows].reverse())}`], { type: "text/csv;charset=utf-8" }), "wealth-trades-filtered.csv")}>
+          <Button type="button" variant="secondary" size="sm" disabled={!rows.length} onClick={() => saveFile(new Blob([`\uFEFF${tradesCsv([...rows].reverse())}`], { type: "text/csv;charset=utf-8" }), "quantgrowth-trades-filtered.csv")}>
             <DownloadSimpleIcon size={14} aria-hidden /> Download filtered rows
           </Button>
         </div>

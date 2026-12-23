@@ -739,6 +739,24 @@ def _stored_price(r: dict) -> float | None:
     return None
 
 
+REAL_OPEN = 0.15             # a session that opened this near the last close traded its way to the rest of the move
+
+
+def real_moves(sym: str, days, c, split_days, fetch, changes) -> set:
+    """The 25 %+ days NSE's own file shows as traded: same move, opened near the last close (RECLTD on 4 Jun 2024). A split
+    we missed shows the same move too, but it opens at the new price, so it stays a problem (ADR-098)."""
+    from nse_days import name_on
+    out = set()
+    for i in range(1, len(c)):
+        if not (c[i - 1] > 0 and abs(c[i] / c[i - 1] - 1) > JUMP) or any(abs((days[i] - s).days) <= 3 for s in split_days):
+            continue
+        raw = (fetch(days[i]) or {}).get(name_on(sym, days[i], changes))
+        if raw and raw.prev > 0 and abs(raw.open / raw.prev - 1) <= REAL_OPEN \
+                and abs((raw.close / raw.prev) / (c[i] / c[i - 1]) - 1) <= 0.01:
+            out.add(days[i])
+    return out
+
+
 def judge_symbol(rows: list[dict], data: dict, calendar: list, split_days: set, nse: str | None = None,
                  p: dict = APP) -> dict[int, tuple[str, str | None]]:
     """The verdict for each stored signal of one stock. `rows`: id, rule (stored key), type ('buy'/'exit'), day, payload —
@@ -831,6 +849,27 @@ def live_gated_rules(db) -> tuple[list[str], list[str]]:
     return [k for k in live if k in GATED], [k for k in live if k not in GATED]
 
 
+def confirmed_moves(loaded: dict, fetch=None, changes=None, log=print) -> dict[str, set]:
+    """`real_moves` for every loaded stock, one file per day. NSE out of reach: none is confirmed, those signals stay withheld."""
+    from functools import lru_cache
+    from nse_days import fetch_day, get, symbol_changes
+    out: dict[str, set] = {}
+    try:
+        file = lru_cache(maxsize=None)(fetch or fetch_day)
+        jumps = {s for s, (d, _sp, _r) in loaded.items() if any(a > 0 and abs(b / a - 1) > JUMP for a, b in zip(d["c"], d["c"][1:]))}
+        if jumps and changes is None:
+            changes = symbol_changes(get("/content/equities/symbolchange.csv"))
+        for s in sorted(jumps):
+            d, sp, _rows = loaded[s]
+            if got := real_moves(s, d["days"], d["c"], sp, file, changes):
+                out[s] = got
+        if out:
+            log("gate: big moves NSE confirms: " + ", ".join(f"{s} {min(x)}" for s, x in out.items()))
+    except Exception as e:                                   # noqa: BLE001 — a second opinion, never a reason to stop
+        log(f"gate: NSE's files not reachable for the big moves ({str(e)[:120]})")
+    return out
+
+
 def nse_latest(db, symbols: list[str], nse=None, log=print) -> dict[str, str]:
     """{symbol: 'review'} for stocks whose newest stored bar differs from NSE's published price (nse_check.py's comparison).
     NSE's figures are never stored. Not reachable / out of budget: {} and a log line — never an error."""
@@ -920,8 +959,10 @@ def verify_recent(db, days: int = 10, recheck: bool = False, write: bool = True,
         newest = {s: loaded[s][0]["days"][-1] for s in loaded if loaded[s][0]["days"]}
         on_newest = [s for s in loaded if s in newest and any(r["day"] == newest[s] and r["id"] in targets[s] for r in loaded[s][2])]
         flagged = nse_latest(db, on_newest, nse=nse, log=log) if (use_nse and on_newest) else {}
+        moves = confirmed_moves(loaded, log=log) if use_nse else {}
         out_rows: list[dict] = []
         for sym, (data, splits, stored) in loaded.items():
+            splits = splits | moves.get(sym, set())
             verdicts = judge_symbol(stored, data, cal, splits, flagged.get(sym))
             for rid in sorted(targets[sym]):
                 status, note = verdicts[rid]

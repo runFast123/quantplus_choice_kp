@@ -114,7 +114,7 @@ export function DryRunDisclosure({ compact = false }: { compact?: boolean }) {
         <WarningCircleIcon size={14} className="shrink-0 text-foreground" aria-hidden />
         <span className="font-medium text-foreground">A practice tool, not advice.</span>
         <InfoTip label="About Dry Run" className="-my-1">
-          QuantsPulse is not a SEBI-registered investment adviser or research analyst. The stocks shown matched published, mechanical
+          QuantsPulse is not a SEBI-registered investment adviser or research analyst. The stocks shown matched fixed, mechanical
           rules; they are not recommendations. Every number here is past prices or a simulation, and past results don&apos;t promise
           future ones. Any investment you make is your own decision, at your own risk.
         </InfoTip>
@@ -125,7 +125,7 @@ export function DryRunDisclosure({ compact = false }: { compact?: boolean }) {
       <WarningCircleIcon size={compact ? 14 : 17} className="mt-0.5 shrink-0 text-foreground" aria-hidden />
       <p className="leading-relaxed">
         <span className="font-medium text-foreground">A practice tool, not advice.</span> QuantsPulse is not a SEBI-registered investment adviser or
-        research analyst. The stocks shown matched published, mechanical rules; they are not recommendations. Every number here is past prices or a
+        research analyst. The stocks shown matched fixed, mechanical rules; they are not recommendations. Every number here is past prices or a
         simulation, and past results don&apos;t promise future ones. Any investment you make is your own decision, at your own risk. Consider a
         SEBI-registered adviser for advice about your situation.
       </p>
@@ -316,7 +316,7 @@ export function DryRunStudio({ candidates, benchmark, health }: { candidates: Ca
         <h2 className="display text-[22px]">Before you start</h2>
         <ul className="flex list-disc flex-col gap-1.5 pl-5 text-[13px] text-muted-foreground">
           <li>Dry Run lets you try a plan on past prices. No money moves and nothing is bought.</li>
-          <li>You choose the amount and the stocks. The list shows stocks that matched our published rules; a match is research, not a tip.</li>
+          <li>You choose the amount and the stocks. The list shows stocks that matched our rules; a match is research, not a tip.</li>
           <li>Past prices and simulations can&apos;t tell you what happens next.</li>
         </ul>
         <DryRunDisclosure />
@@ -591,7 +591,7 @@ export function DryRunStudio({ candidates, benchmark, health }: { candidates: Ca
               </div>
               <div>
                 <dt className="inline font-medium text-foreground">Rule match: </dt>
-                <dd className="inline">the stock met one of four published rules on its last close. It explains why it is listed; it is not a tip.</dd>
+                <dd className="inline">the stock met one of four rules on its last close. It explains why it is listed; it is not a tip.</dd>
               </div>
               <div>
                 <dt className="inline font-medium text-foreground">Rule lately: </dt>
@@ -801,7 +801,7 @@ function CandidateCard({ c, on, full, health, onToggle }: { c: Candidate; on: bo
             <HealthChip row={health} prefix="Rule:" />
           </div>
           {room != null ? (
-            <p className="num text-[11.5px] text-muted-foreground" title="The price where the rule says the idea is wrong.">
+            <p className="num text-[11.5px] text-muted-foreground" title="The rule's safety level for this signal.">
               Safety stop <span className="text-loss">₹{price(c.stop)}</span> · {room.toFixed(1)}% below
             </p>
           ) : null}

@@ -5,10 +5,10 @@ import { Empty, PageHeader, Panel } from "@/components/ui/layout";
 import { getWealthIndex, wealthAccess } from "@/server/privileged/wealth";
 import { requireSession } from "@/server/session";
 
-export const metadata: Metadata = { title: "Wealth Creation" };
+export const metadata: Metadata = { title: "QuantGrowth" };
 
-/** Wealth Creation (ADR-096): a monthly amount that waits for bullish signals, replayed on past prices. */
-export default async function WealthPage() {
+/** QuantGrowth (ADR-096): a monthly amount that waits for bullish signals, replayed on past prices. */
+export default async function QuantGrowthPage() {
   const s = await requireSession();
   const access = await wealthAccess(s.userId);
   if (!access) notFound();
@@ -17,7 +17,7 @@ export default async function WealthPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Wealth Creation"
+        title="QuantGrowth"
         description="Pick some stocks and a monthly amount. The money waits in a pretend cash reserve until a chosen stock has a bullish signal, then buys it. See how that would have gone on past prices."
       />
       {access === "preview" ? (
@@ -30,6 +30,7 @@ export default async function WealthPage() {
             stocks: index.stocks.map(({ symbol, name, first, signals }) => ({ symbol, name, first, signals })),
             first: index.first,
             asOf: index.asOf,
+            signalsTo: index.feed?.signalsTo ?? index.asOf,
             coverage: index.coverage,
             audit: index.audit,
           }}

@@ -2,7 +2,7 @@
 
 import { PencilSimpleIcon, TrashIcon } from "@phosphor-icons/react";
 import clsx from "clsx";
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useEchoAction } from "@/components/ui/use-echo-action";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { FormMessage, Input, Select } from "@/components/ui/field";
@@ -176,9 +176,10 @@ export function EditTrade({
   charges: number;
 }) {
   const [open, setOpen] = useState(false);
-  const [state, action] = useActionState(async (prev: ActionState, fd: FormData) => {
+  // In a transition, so the form closes together with the new figures, never over the old ones.
+  const [state, action, pending] = useActionState(async (prev: ActionState, fd: FormData) => {
     const r = await updateTrade(prev, fd);
-    if (r?.ok) setOpen(false);
+    if (r?.ok) startTransition(() => setOpen(false));
     return r;
   }, undefined);
 
@@ -202,10 +203,10 @@ export function EditTrade({
       <Input name="quantity" aria-label="Quantity" type="number" step="any" min="0" required defaultValue={quantity} className="num h-7 w-20 px-2 text-[12px]" />
       <Input name="price" aria-label="Price per share" type="number" step="0.01" min="0" required defaultValue={price} className="num h-7 w-24 px-2 text-[12px]" />
       <Input name="charges" aria-label="Charges" type="number" step="0.01" min="0" defaultValue={charges} className="num h-7 w-20 px-2 text-[12px]" />
-      <button type="submit" className="h-7 rounded-md bg-primary px-2 text-[12px] text-primary-foreground">
-        Save
+      <button type="submit" disabled={pending} aria-busy={pending} className="h-7 rounded-md bg-primary px-2 text-[12px] text-primary-foreground disabled:opacity-60">
+        {pending ? "Saving…" : "Save"}
       </button>
-      <button type="button" onClick={() => setOpen(false)} className="h-7 px-1 text-[12px] text-muted-foreground">
+      <button type="button" disabled={pending} onClick={() => setOpen(false)} className="h-7 px-1 text-[12px] text-muted-foreground">
         Cancel
       </button>
       {state?.error ? (

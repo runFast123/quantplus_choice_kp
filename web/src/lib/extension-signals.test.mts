@@ -10,10 +10,10 @@ describe("toExtensionSignal", () => {
   test("a KK breakdown stored as signal_type exit is a short entry, with its stop", () => {
     const s = toExtensionSignal({
       strategy: "kk_breakout", signal_type: "exit", generated_at: at,
-      payload: { action: "sell", label: "Classic breakdown sell", entry: 512.3, close: 512.3, stop: 530.1 },
+      payload: { action: "sell", label: "Earlier rule 3 bearish", entry: 512.3, close: 512.3, stop: 530.1 },
     });
     assert.equal(s.kind, "sell");
-    assert.equal(s.label, "Classic breakdown sell");
+    assert.equal(s.label, "Earlier rule 3 bearish");
     assert.equal(s.price, 512.3);
     assert.equal(s.stop, 530.1);
   });
@@ -67,7 +67,7 @@ describe("describeSignal", () => {
       strategy: "kk_breakout", signal_type: "exit", generated_at: at,
       payload: { action: "cover", result: "TARGET_1_HIT_TIME_EXIT" },
     });
-    assert.equal(text, "The earlier rule's short trade closed. Pulse 1 was reached, then the time limit closed the rest.");
+    assert.equal(text, "The earlier rule's short trade closed.");
   });
 });
 

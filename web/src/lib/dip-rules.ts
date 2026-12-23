@@ -1,14 +1,14 @@
 /**
- * RSI dip and KK dip (migration 35, ADR-036): a short, sharp dip in a rising stock, bought only at a lower price the
- * next day and sold into the first bounce. The rules run in SQL (private.refresh_dip_rules); this file explains them.
+ * Recoil and Springboard (migration 35, ADR-036): their status and tested record. The rules run in SQL; how they work is
+ * private and is never written here.
  */
 
 export type DipRule = "rsi_dip" | "kk_dip";
 
 export const isDipRule = (s: string | null | undefined): s is DipRule => s === "rsi_dip" || s === "kk_dip";
 
-/** The exit, in plain words (shown where other rules show a target). */
-export const DIP_EXIT = "Closes on the bounce, with a time limit";
+/** Shown where other rules show a target. */
+export const DIP_EXIT = "Closed by its rule";
 
 /** Status of an open dip trade against its safety stop. */
 export function dipStatus(stop: number | null, last: number | null): { label: string; tone: "neutral" | "loss" } {

@@ -26,7 +26,6 @@ function row(p: Partial<TradeLogRow> & { id: number }): TradeLogRow {
     lowPct: null,
     lowDay: null,
     sessions: null,
-    reason: null,
     milestone: null,
     journey: null,
     ...p,

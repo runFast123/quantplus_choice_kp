@@ -20,12 +20,12 @@ import {
 } from "@/components/ui/layout";
 import { date, isoDaysAgo, price, strategyLabel } from "@/lib/format";
 import { markerFromSignal, signalAction, tradeFor, type SignalAction } from "@/lib/signal-trade";
-import { DIP_EXIT, dipStatus, dipTestedSentence, isDipRule } from "@/lib/dip-rules";
-import { hasSuperTrendExit, isLongTermRule, keyOfSlug, slugOf } from "@/lib/rules";
+import { DIP_EXIT, dipStatus, dipTestedSentence, isDipRule, type DipRule } from "@/lib/dip-rules";
+import { hasNoStop, isLongTermRule, keyOfSlug, slugOf } from "@/lib/rules";
 import { getLiveRules } from "@/server/live-rules";
 import {
   isTrendRule,
-  reviewDate,
+  ruleLine,
   strongTrendStatus,
   trendTestedSentence,
   weatherView,
@@ -49,66 +49,6 @@ import { requireSession } from "@/server/session";
 
 export const metadata: Metadata = { title: "Signals" };
 
-// short: the one line a card shows; rule and reads sit behind its "i".
-// Every rule's card text; the page shows the live ones only (ADR-086), see STRATEGIES inside SignalsPage.
-const ALL_STRATEGIES: { key: string; title: string; short: string; rule: string; reads: string; tested?: string }[] = [
-  {
-    key: "strong_trend",
-    title: "Apex",
-    short: "Strength breaking out to new ground, in a healthy market.",
-    rule: "Follows strong stocks as they break out, only while the market is healthy.",
-    reads: "Comes with a safety stop below the price and a planned review date. No fixed price level.",
-    tested: trendTestedSentence("strong_trend"),
-  },
-  {
-    key: "sma_trend",
-    title: "Structural Momentum",
-    short: "A long-term turn up in a stock's momentum.",
-    rule: "Follows a long-term turn up in a stock's momentum.",
-    reads: "A long-term signal: it has no closing signal, no safety stop and no planned review date. Few signals.",
-    tested: trendTestedSentence("sma_trend"),
-  },
-  {
-    key: "ma200_trend",
-    title: "Trend Strength",
-    short: "A long, steady uptrend that has just been confirmed.",
-    rule: "Follows a stock whose long-term trend has turned up and is climbing steadily.",
-    reads: "Every signal is followed on its own and closes when the price ends a session under its safety level. No planned review date.",
-    tested: trendTestedSentence("ma200_trend"),
-  },
-  {
-    key: "secular_trend",
-    title: "Momentum Revival",
-    short: "A deep, long slump starting to turn up.",
-    rule: "Waits for a stock that has fallen for a long time to start turning up. Few signals.",
-    reads: "A long-term signal: it has no closing signal, no safety stop and no planned review date.",
-    tested: trendTestedSentence("secular_trend"),
-  },
-  {
-    key: "supertrend_breakout",
-    title: "Trend Acceleration",
-    short: "A fresh trend in a rising market, ridden until it turns.",
-    rule: "Enters a fresh trend in a rising market.",
-    reads: "Rides the trend until it turns. No safety stop and no time limit, so a trade can fall a long way before it closes.",
-    tested: trendTestedSentence("supertrend_breakout"),
-  },
-  {
-    key: "rsi_dip",
-    title: "Recoil",
-    short: "A sharp, short pullback in a rising stock.",
-    rule: "Enters a sharp, short pullback in a rising stock.",
-    reads: `${DIP_EXIT}. Safety stop under the entry price.`,
-    tested: dipTestedSentence("rsi_dip"),
-  },
-  {
-    key: "kk_dip",
-    title: "Springboard",
-    short: "A deeper pullback in a rising stock.",
-    rule: "Enters a deeper pullback in a rising stock.",
-    reads: `${DIP_EXIT}.`,
-    tested: dipTestedSentence("kk_dip"),
-  },
-];
 // The rule cards fill whole rows on wide screens: rows of three, and a short last row shares its row.
 const ruleSpan = (i: number, n: number) => {
   if (n === 4) return "xl:col-span-3"; // two by two, not three and a stretched one
@@ -133,11 +73,11 @@ const CHECKS: { rule: CheckRule; title: string; what: string }[] = [
   {
     rule: "strong_trend",
     title: "Apex check",
-    what: "Tags an Apex bullish signal when its recent finished trades in similar market weather lost money.",
+    what: "Tags an Apex bullish signal when recent results suggest caution.",
   },
 ];
 
-/** An open buy of a rule with its own tested plan (a safety stop and a review or bounce exit), not price targets. */
+/** An open buy of a rule with its own tested plan (a safety stop), not price targets. */
 type OwnPlan = {
   stop: number | null;
   stopTitle: string;
@@ -158,7 +98,13 @@ export default async function SignalsPage({
   const sp = await searchParams;
   // The rules a member may see (ADR-086): every list, card and filter on this page is these.
   const liveRules = await getLiveRules(s.supabase);
-  const STRATEGIES = ALL_STRATEGIES.filter((x) => liveRules.some((r) => r.key === x.key));
+  // A card shows the rule's name, its kind and its tested record. How a rule works is private.
+  const STRATEGIES = liveRules.map((r) => ({
+    key: r.key as string,
+    title: r.name as string,
+    short: ruleLine(r.key),
+    tested: isDipRule(r.key) ? dipTestedSentence(r.key) : trendTestedSentence(r.key as Exclude<typeof r.key, DipRule>),
+  }));
   const ORDER = STRATEGIES.map((x) => x.key);
   // How many rules are in use, in words for headings ("four").
   const COUNT = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"][STRATEGIES.length] ?? String(STRATEGIES.length);
@@ -186,7 +132,6 @@ export default async function SignalsPage({
     sma50: num(wx?.nifty_sma50),
     sma200: num(wx?.nifty_sma200),
     vix: num(wx?.vix),
-    apexLive: ORDER.includes("strong_trend"),
   });
   const WeatherIcon = weather.state === "sunny" ? SunIcon : weather.state === "stormy" ? CloudLightningIcon : CloudSunIcon;
   // The track record lists the rules in use; replaced rules' signals stay in the list below as history.
@@ -217,23 +162,22 @@ export default async function SignalsPage({
     const since = !closed && action === "buy" && last && at ? ((last - at) / at) * 100 : null;
     const base = { sg, at, last, since, quote, action, closed, result, own: null as OwnPlan | null };
 
-    // Voyager has its own exit: no stop; the rule closes the trade itself (ADR-061).
-    if (hasSuperTrendExit(sg.strategy) && action === "buy" && !closed) {
+    // A rule with no safety stop: the row says so.
+    if (hasNoStop(sg.strategy) && action === "buy" && !closed) {
       return {
         ...base,
         evaluation: null,
         own: {
           stop: null,
-          stopTitle: "No safety stop: the rule closes the trade itself",
+          stopTitle: "No safety stop",
           status: { label: "Open", tone: "neutral" as const },
-          next: "Rule closes it",
+          next: "Closed by its rule",
           nextSub: "",
-          nextTitle: "No fixed level and no time limit: the rule closes the trade itself",
+          nextTitle: "Closed by its rule",
         },
       };
     }
-    // Strong trend and the dip rules were tested with their own plan: a safety stop and a review date or a
-    // bounce exit, not price targets.
+    // The trend and short-term rules have their own tested plan with a safety stop, not price targets.
     if (isTrendRule(sg.strategy) && action === "buy" && !closed) {
       const stop = Number(sg.payload.stop) || null;
       return {
@@ -241,16 +185,11 @@ export default async function SignalsPage({
         evaluation: null,
         own: {
           stop,
-          stopTitle: "Safety stop below the signal price",
+          stopTitle: "Safety stop",
           status: strongTrendStatus(stop, last),
-          // Trend Strength closes under its safety level only (ADR-086); the other stop-and-review rules keep their date.
-          ...(sg.strategy === "ma200_trend"
-            ? { next: "Closes below it", nextSub: "", nextTitle: "The trade closes when the price ends a day under its safety level" }
-            : {
-                next: `Review ~${date(reviewDate(sg.generated_at).toISOString())}`,
-                nextSub: "planned review",
-                nextTitle: "No fixed level: a planned review (the exact day depends on holidays)",
-              }),
+          next: "Closed by its rule",
+          nextSub: "",
+          nextTitle: "Closed by its rule",
         },
       };
     }
@@ -261,10 +200,10 @@ export default async function SignalsPage({
         evaluation: null,
         own: {
           stop,
-          stopTitle: "Safety stop under the entry price",
+          stopTitle: "Safety stop",
           status: dipStatus(stop, last),
-          next: "Closes on the bounce",
-          nextSub: "time limit",
+          next: DIP_EXIT,
+          nextSub: "",
           nextTitle: DIP_EXIT,
         },
       };
@@ -272,13 +211,7 @@ export default async function SignalsPage({
 
     if (action === "buy" && !closed) {
       const payloadStop = sg.payload.stop ? Number(sg.payload.stop) : null;
-      const payloadSma20 = sg.payload.sma20 ? Number(sg.payload.sma20) : null;
-      const defaultStop =
-        payloadStop && payloadStop < at
-          ? payloadStop
-          : payloadSma20 && payloadSma20 < at
-            ? payloadSma20
-            : Number((at * 0.95).toFixed(2));
+      const defaultStop = payloadStop && payloadStop < at ? payloadStop : Number((at * 0.95).toFixed(2));
 
       const evaluation = evaluateSignalProgress(at, defaultStop, last, quote?.rsi);
       return { ...base, evaluation };
@@ -379,15 +312,15 @@ export default async function SignalsPage({
         )}
       </Panel>
 
-      {/* Tomorrow's dip entry levels: a dip rule's signal is a price to enter at, valid for one session; none while no dip rule is live */}
+      {/* Entry levels for the next session, from the short-term rules; none while none is live */}
       {hasDip ? (
       <Panel
-        title="Dip entry levels"
+        title="Entry levels for the next session"
         meta={watches.length ? `Next session · from ${date(watches[0].signal_day)}` : "Next session"}
-        info={`When a dip rule fires, the app shows an entry level for the next session; if the price does not reach it, the level expires. ${DIP_EXIT}.`}
+        info="Each level is for one session only."
       >
         {watches.length === 0 ? (
-          <Empty title={scope === "mine" ? "No dip-buy levels on your stocks." : "No dip-buy levels for the next session."} />
+          <Empty title={scope === "mine" ? "No entry levels on your stocks." : "No entry levels for the next session."} />
         ) : (
           <>
             <TableWrap>
@@ -396,7 +329,7 @@ export default async function SignalsPage({
                   <tr>
                     <th className={th}>Stock</th>
                     <th className={th}>Rule</th>
-                    <th className={thNum}>Enters only at or under</th>
+                    <th className={thNum}>Entry level</th>
                     <th className={thNum}>Safety stop</th>
                     <th className={th}>Check</th>
                   </tr>
@@ -643,10 +576,7 @@ export default async function SignalsPage({
               <div>
                 <h3 className="display flex items-center gap-1.5 text-[20px]">
                   {st.title}
-                  <InfoTip label={`How ${st.title} works`}>
-                    {st.rule} {st.reads}
-                  </InfoTip>
-                </h3>
+                                  </h3>
                 <p className="mt-1 text-[13px] leading-5 text-muted-foreground">{st.short}</p>
               </div>
               <RuleHealthCard title={st.title} strategy={st.key} label="Lately" row={health.latest.get(st.key)} history={health.history.get(st.key) ?? []} />
@@ -686,7 +616,7 @@ export default async function SignalsPage({
       <Panel
         title="Track record"
         meta="Every signal counted"
-        info="“Made money” counts every closed trade the way the rule closed it (its safety stop, its review or the bounce). “Higher after 20 sessions” grades every bullish signal the same way, and the next column compares it with the Nifty 500. Before costs (about 0.5% a round trip)."
+        info="“Made money” counts every closed trade the way the rule closed it. “Higher after 20 sessions” grades every bullish signal the same way, and the next column compares it with the Nifty 500. Before costs (about 0.5% a round trip)."
       >
         {scores.length === 0 ? (
           <Empty title="No graded signals yet." />
@@ -838,7 +768,6 @@ export default async function SignalsPage({
               Market weather: {weather.label}
               <InfoTip label="About the market weather" className="-my-1">
                 {weather.sentence}
-                {weather.state === "stormy" && hasDip ? " The dip rules still fire on rising stocks." : ""}
               </InfoTip>
             </p>
           </div>
@@ -852,7 +781,7 @@ export default async function SignalsPage({
           <a href="#today" className="flex flex-col gap-1 p-4 hover:bg-foreground/[0.02] lg:border-r lg:border-border">
             <span className="eyebrow">To watch next session</span>
             <span className="num text-[22px] leading-7">{watches.length}</span>
-            <span className="text-[11.5px] text-muted-foreground">dip entry levels</span>
+            <span className="text-[11.5px] text-muted-foreground">entry levels</span>
           </a>
         ) : null}
         <a href="#rules" className="col-span-2 flex flex-col gap-1 border-t border-border p-4 hover:bg-foreground/[0.02] lg:col-span-1 lg:border-t-0">

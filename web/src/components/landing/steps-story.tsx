@@ -12,7 +12,7 @@ import "./landing.css";
 const STEPS = [
   { time: "3:30 pm", title: "The market closes.", line: "Each weekday we load the official NSE close for about 3,600 listings." },
   { time: "5 pm", title: "Four rules check every stock.", line: "The same rules, the same way, for every stock. Nothing is picked by hand." },
-  { time: "Evening", title: "You get the signal and its plan.", line: "A short-term bullish signal comes with its way out, set before you start." },
+  { time: "Evening", title: "You get the signal.", line: "A trend signal stays open until its closing signal. Long-term signals have none." },
 ] as const;
 
 export function StepsStory() {
@@ -112,12 +112,12 @@ function Picture({ i, on }: { i: number; on: boolean }) {
       <div className="flex items-center justify-between border-b border-border px-5 py-4">
         <div>
           <p className="text-[14px] font-semibold">Example stock</p>
-          <p className="text-[12px] text-muted-foreground">Structural Momentum · this evening</p>
+          <p className="text-[12px] text-muted-foreground">Trend Strength · this evening</p>
         </div>
         <span className="rounded bg-gain-soft px-2 py-0.5 text-[12px] font-semibold text-gain">▲ Bullish</span>
       </div>
       <dl className="grid flex-1 grid-cols-3 content-center text-[12px]">
-        {[["Signal", "₹842.10", ""], ["Safety stop", "₹781.40", "text-loss"], ["Review", "Planned", ""]].map(([k, v, c], n) => (
+        {[["Signal", "₹842.10", ""], ["Safety level", "₹781.40", "text-loss"], ["Status", "Open", ""]].map(([k, v, c], n) => (
           <div key={k} className={clsx("ss-rise border-l border-border px-5 py-6 first:border-l-0", on && "ss-on")} style={{ transitionDelay: `${n * 90}ms` }}>
             <dt className="text-muted-foreground">{k}</dt>
             <dd className={`num mt-1 text-[20px] ${c}`}>{v}</dd>

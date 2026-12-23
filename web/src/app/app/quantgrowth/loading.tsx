@@ -1,9 +1,9 @@
 import { Bone, SkeletonHeader, SkeletonPage, SkeletonPanel } from "@/components/ui/skeleton";
 
-/** Wealth Creation: the plan, then the answer and its chart. */
+/** QuantGrowth: the plan, then the answer and its chart. */
 export default function Loading() {
   return (
-    <SkeletonPage label="Loading Wealth Creation">
+    <SkeletonPage label="Loading QuantGrowth">
       <SkeletonHeader lines={2} />
       <SkeletonPanel>
         <div className="flex flex-col gap-3">

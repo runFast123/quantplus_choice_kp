@@ -187,7 +187,7 @@ select qp_t26.check(pg_get_functiondef('public.svc_refresh_signal_checks(boolean
 
 -- 7. Access.
 set local role authenticated;
-select qp_t26.check((select count(*) >= 1 from public.signal_conditions where symbol = 'QPPG1'), 'signed in: reads conditions');
+select qp_t26.check((select count(*) = 0 from public.signal_conditions), 'signed in: conditions are private (migration 86)');
 select qp_t26.check((select count(*) >= 0 from public.candle_checks), 'signed in: reads the price flags');
 do $$ begin
   insert into public.candle_checks (symbol, exchange, ts, day, prev_close, open, high, low, close, bad_open, bad_high, bad_low)

@@ -2,7 +2,7 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { ListNumbersIcon, NotebookIcon, PuzzlePieceIcon, QuestionIcon, TagIcon } from "@phosphor-icons/react";
+import { ListNumbersIcon, PuzzlePieceIcon, QuestionIcon, TagIcon } from "@phosphor-icons/react";
 import { LiquidNavbar, type LiquidNavItem } from "@/components/ui/liquid-glass-navbar";
 
 /**
@@ -16,7 +16,6 @@ const ITEMS: LiquidNavItem[] = [
   { label: "Chrome extension", href: "/chrome-extension", icon: <PuzzlePieceIcon size={18} />, fx: "spin" },
   { label: "Pricing", href: "/pricing", icon: <TagIcon size={18} />, fx: "pop" },
   { label: "Questions", href: "/faq", icon: <QuestionIcon size={18} />, fx: "wave" },
-  { label: "Research", href: "/blog", icon: <NotebookIcon size={18} />, fx: "plane" },
 ];
 
 // The theme is the <html> class (set from the qp_theme cookie); full labels from 1280 px.

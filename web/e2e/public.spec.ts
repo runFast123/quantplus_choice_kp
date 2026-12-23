@@ -23,7 +23,7 @@ test.describe("public site @mobile", () => {
     await expect(page.getByTestId("feature-grid").locator(":scope > li")).toHaveCount(6);
     await expect(page.locator("#privacy table")).toContainText("Holdings & portfolios");
     const cards = page.getByTestId("site-pages").getByRole("link");
-    await expect(cards).toHaveCount(5);
+    await expect(cards).toHaveCount(4);
     await expectNoHorizontalOverflow(page);
   });
 
@@ -36,47 +36,15 @@ test.describe("public site @mobile", () => {
     await expect(page.getByRole("link", { name: "Open the desk" })).toHaveCount(0);
   });
 
-  test("landing: the 21-second tour plays while on screen, stays still with reduce motion, and says what it shows", async ({ page, request }) => {
-    const file = await request.get("/video/quantspulse-tour.mp4", { headers: { range: "bytes=0-99" } });
-    expect([200, 206]).toContain(file.status());
-    expect(file.headers()["content-type"]).toContain("video/mp4");
-
-    await page.goto("/");
-    const video = page.getByTestId("product-video");
-    await expect(video).toHaveJSProperty("muted", true);
-    await expect(video).toHaveJSProperty("paused", true); // off screen: nothing loads or plays
-    await video.scrollIntoViewIfNeeded();
-    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => !v.paused && v.currentTime > 0), { timeout: 15_000 }).toBe(true);
-    await page.getByText("What the video shows").click();
-    await expect(page.locator("#product-video-parts > li")).toHaveCount(4);
-    await expectNoHorizontalOverflow(page);
-    for (const dark of [false, true]) {
-      await page.evaluate((d) => document.documentElement.classList.toggle("dark", d), dark);
-      const { violations } = await new AxeBuilder({ page }).include('section[aria-labelledby="tour"]').withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
-      expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
-    }
-
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.reload();
-    await video.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(800);
-    await expect(video).toHaveJSProperty("paused", true);
-    // the visitor starts it, and a pause by hand stays
-    await page.getByRole("button", { name: "Play the tour" }).click();
-    await expect(video).toHaveJSProperty("paused", false);
-    await page.getByRole("button", { name: "Pause the tour" }).click();
-    await page.waitForTimeout(500);
-    await expect(video).toHaveJSProperty("paused", true);
-  });
-
-  test("landing: the after-the-close scene says why a rule fired and its way out, moves, and pauses", async ({ page, browser }, info) => {
-    // under test the scene is its finished still frame: a rule's own sentence, its way out, the trade coming back
+  test("landing: the after-the-close scene shows a signal and its close, moves, and pauses", async ({ page, browser }, info) => {
+    // under test the scene is its finished still frame: a signal, how long it stays open, the trade coming back
     await page.goto("/");
     const scene = page.getByTestId("close-scene");
     await expect(scene).toHaveAttribute("data-phase", "6");
     await expect(scene).toContainText("Trend Strength");
-    await expect(scene).toContainText("A long, steady uptrend was confirmed.");
-    await expect(scene).toContainText("Way out: a safety level under the entry: it closes when a session ends below it.");
+    await expect(scene).toContainText("A trend signal on this stock, at the day's close.");
+    await expect(scene).toContainText("it stays open until its closing signal.");
+    await expect(scene).toContainText("Closed by its rule.");
     await expect(scene).toContainText("Trend Strength closed its trade");
     await expect(scene).toContainText("Example");
     await expect(page.getByRole("figure", { name: /An illustration/ })).toContainText("example signals");
@@ -182,12 +150,12 @@ test.describe("public site @mobile", () => {
   test("the old How it works address forwards to Method", async ({ page }) => {
     const res = await page.goto("/how-it-works");
     expect(res?.url()).toMatch(/\/method$/);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Four published rules");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Four fixed rules");
   });
 
   test("each topic has its own page: one H1, its own title and canonical, and the navbar marks it", async ({ page }) => {
     const pages = [
-      ["/method", "Four published rules"],
+      ["/method", "Four fixed rules"],
       ["/chrome-extension", "overlaid on your broker"],
       ["/pricing", "Priced by the year"],
       ["/faq", "Questions people ask"],
@@ -218,8 +186,7 @@ test.describe("public site @mobile", () => {
     });
     for (const [label, path, h1] of [
       ["Pricing", "/pricing", "Priced by the year"],
-      ["Research", "/blog", "The usual way to use an indicator"],
-      ["Method", "/method", "Four published rules"],
+      ["Method", "/method", "Four fixed rules"],
     ] as const) {
       await nav.getByRole("link", { name: label }).click();
       await expect(nav.locator('[aria-current="page"]')).toHaveAttribute("href", path);
@@ -245,7 +212,7 @@ test.describe("public site @mobile", () => {
   test("faq: answers expand, and the page carries FAQ structured data", async ({ page }) => {
     await page.goto("/faq");
     await page.getByText("Is this investment advice?").click();
-    await expect(page.getByText("mechanical output of a fixed rule")).toBeVisible();
+    await expect(page.getByText("output of a fixed rule, applied the same way")).toBeVisible();
     const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
     expect(ld.flatMap((t) => (JSON.parse(t) as { "@type": string }[]).map((x) => x["@type"]))).toEqual(expect.arrayContaining(["FAQPage", "BreadcrumbList"]));
   });
@@ -265,36 +232,16 @@ test.describe("public site @mobile", () => {
     await expect(page.getByText("No such page")).toBeVisible();
   });
 
-  test("blog: five research notes, each with one H1, the short answer, charts and structured data", async ({ page }) => {
-    await page.goto("/blog");
-    await expect(page.getByTestId("blog-list").getByRole("link")).toHaveCount(5);
-    const hrefs = await page.getByTestId("blog-list").getByRole("link").evaluateAll((as) => as.map((a) => a.getAttribute("href")!));
-    for (const href of hrefs) {
-      await page.goto(href);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-      await expect(page.getByTestId("blog-answer")).toBeVisible();
-      await expect(page.getByTestId("blog-stats")).toBeVisible();
-      await expect(page.locator("figure svg").first()).toBeVisible();
-      const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
-      const types = ld.flatMap((t) => (JSON.parse(t) as { "@type": string }[]).map((x) => x["@type"]));
-      expect(types).toEqual(expect.arrayContaining(["BlogPosting", "FAQPage", "BreadcrumbList"]));
-      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", new RegExp(`${href}$`));
-      await expectNoHorizontalOverflow(page);
+  test("the unpublished research notes forward to Method", async ({ page }) => {
+    for (const path of ["/blog", "/blog/rsi-below-30-tested-on-nse"]) {
+      const res = await page.goto(path);
+      expect(res?.url()).toMatch(/\/method$/);
     }
-    expect(await seriousViolations(page)).toEqual([]);
-  });
-
-  test("blog: the measure buttons switch the chart, the numbers open as a table", async ({ page }) => {
-    await page.goto("/blog/rsi-below-30-tested-on-nse");
-    await page.getByRole("button", { name: "Average trade" }).click();
-    await expect(page.getByText("The average trade, after costs")).toBeVisible();
-    await page.getByText("Show the numbers").first().click();
-    await expect(page.getByRole("cell", { name: "2024 to 2026" }).first()).toBeVisible();
   });
 
   test("sitemap and robots list the public pages only", async ({ request }) => {
     const map = await (await request.get("/sitemap.xml")).text();
-    expect(map).toContain("/blog/20-50-day-average-crossover-tested-on-nse");
+    expect(map).not.toContain("/blog");
     for (const path of ["/method", "/chrome-extension", "/pricing", "/faq"]) expect(map).toContain(path);
     expect(map).not.toContain("/app");
     const robots = await (await request.get("/robots.txt")).text();

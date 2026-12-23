@@ -37,7 +37,7 @@ export function ExitRulesForm({ rules, chosen, stayIn }: { rules: readonly Rule[
           <span className="font-medium">Stay-in Plan</span>
           <span className="block text-[12px] leading-5 text-muted-foreground">
             {stayIn.allowed
-              ? "Message me when a held stock with a trend signal turns weak or hits its safety stop."
+              ? "Message me when the Stay-in Plan closes on a stock I hold."
               : "Part of Pro."}
           </span>
         </span>

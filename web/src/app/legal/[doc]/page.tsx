@@ -18,7 +18,7 @@ const DOCS = {
     title: "Terms of Service",
     sections: [
       ["The service", "QuantsPulse provides research tools, end-of-day market data, mechanical rule-based signals and tracking for your own investment decisions."],
-      ["Not advice", "Signals are the output of published rules applied uniformly to all stocks. They are not personalised recommendations or investment advice. You are responsible for your decisions."],
+      ["Not advice", "Signals are the output of fixed rules applied uniformly to all stocks. They are not personalised recommendations or investment advice. You are responsible for your decisions."],
       ["Plans", "Plans are per person, per workspace, billed yearly. New accounts start on Basic for three months. Features depend on your active plan."],
       ["Acceptable use", "Don't share accounts, scrape the service, or attempt to access other users' data. One device may be active per account at a time."],
       ["Market data", "Prices are end-of-day NSE candles from Yahoo Finance, refreshed each weekday evening after the close. They can be late, revised or missing; check your broker's contract note before you act on a price."],

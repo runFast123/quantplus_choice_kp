@@ -5,7 +5,7 @@ import { allowWealthRun, getWealthIndex, getWealthPacks, wealthAccess } from "@/
 import { getSession } from "@/server/session";
 
 /**
- * Runs one Wealth Creation plan: POST /api/wealth → WealthView, or with `file` one CSV download (ADR-096).
+ * Runs one QuantGrowth plan: POST /api/wealth → WealthView, or with `file` one CSV download (ADR-096).
  * The owner's prices and signals are read and used here; only the results leave. Nothing is stored about the run.
  */
 export const dynamic = "force-dynamic";
@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     if (!file) return NextResponse.json(run.view, { headers: { "cache-control": "no-store" } });
     // The byte-order mark makes Excel read the rupee sign correctly.
     return new NextResponse(`\uFEFF${wealthCsv(run, file)}`, {
-      headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="wealth-${file}.csv"`, "cache-control": "no-store" },
+      headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="quantgrowth-${file}.csv"`, "cache-control": "no-store" },
     });
   } catch (e) {
     const m = (e as Error).message;

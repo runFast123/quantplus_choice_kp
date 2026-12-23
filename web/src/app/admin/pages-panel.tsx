@@ -8,7 +8,7 @@ import { Panel } from "@/components/ui/layout";
 import type { ActionState } from "@/lib/errors";
 import { setPageStatusAction } from "./actions";
 
-const PAGE_NAME: Record<string, string> = { wealth: "Wealth Creation" };
+const PAGE_NAME: Record<string, string> = { wealth: "QuantGrowth" };
 
 /** Optional pages with a Live / Hidden switch that asks first (ADR-096). Platform admins always see the page. */
 export function PagesPanel({ rows }: { rows: { key: string; status: "live" | "hidden" }[] }) {

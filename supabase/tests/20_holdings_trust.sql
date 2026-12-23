@@ -104,8 +104,8 @@ select qp_t20.check((select quantity = 20 from public.holdings where user_id = '
 select qp_t20.check((select count(*) = 1 from public.notifications n join sig s on s.id::text = n.data ->> 'signal_id'
                      where n.user_id = '20202020-0000-4000-8000-00000000000a' and s.strategy = 'sma_trend'
                        and n.title = 'Structural Momentum turned bearish on TCS'
-                       and n.body = 'Its safety stop was hit at ₹3,500.00. This is the rule''s own research trade, not advice. Your holding is unchanged.'),
-                    'exit: names the rule, the reason, and that the holding is unchanged');
+                       and n.body = 'It closed its trade at ₹3,500.00. This is the rule''s own research trade, not advice. Your holding is unchanged.'),
+                    'exit: names the rule and the price, never why it closed (migration 86), and that the holding is unchanged');
 select qp_t20.check((select count(*) = 0 from public.notifications n join sig s on s.id::text = n.data ->> 'signal_id'
                      where n.user_id = '20202020-0000-4000-8000-00000000000a' and s.strategy = 'kk_dip'),
                     'exit: dip rules are off by default');

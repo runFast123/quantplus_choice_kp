@@ -1,0 +1,131 @@
+"""python -m unittest test_feed   (no kit, no network)"""
+
+import json
+import os
+import tempfile
+import unittest
+from io import BytesIO
+from unittest import mock
+
+import pandas as pd
+
+import feed
+
+CAL = ["2026-08-20", "2026-08-21", "2026-08-24"]
+
+
+def frame(*rows):
+    """(day, open, close, split, dividend) as Yahoo sends them."""
+    return pd.DataFrame([dict(Open=o, Close=c, Volume=10, **{"Stock Splits": s, "Dividends": d}) for _, o, c, s, d in rows],
+                        index=pd.to_datetime([r[0] for r in rows]))
+
+
+def base(**pack):
+    index = dict(v=1, snapshot="x", first=CAL[0], asOf=CAL[-1], calendar=CAL, coverage=[], audit={},
+                 stocks=[dict(symbol="AAA", name="A", code=1, first=CAL[0], last=CAL[-1], signals=1, missing=0, unresolved=0, toReview=0)])
+    p = dict(v=1, symbol="AAA", code=1, **{"from": 0}, o=[99, 100, 101], c=[100, 101, 102], actions=[], issues=[], ranks={},
+             cycles=[dict(signalDate="2026-08-20", status="open")])
+    return index, {"AAA": {**p, **pack}}
+
+
+class NseList(unittest.TestCase):
+    def test_amounts(self):
+        for text, v in (("Special Dividend Rs -10 Per Share/Interim Dividend Rs - 26 Per Share", 36), ("Dividend Rs- 7 Per Share", 7),
+                        ("Dividend-Rs.8.50 Per Share (Including Special Dividend Of Rs.2/- Per Share).", 8.5), ("Interim Dividend", None),
+                        ("Interim Dividend - Re 0.75 Per Share", 0.75)):
+            self.assertEqual(feed.amounts(text), v, text)
+
+    def test_one_day_can_hold_a_bonus_and_a_dividend_and_a_repeated_line_counts_once(self):
+        got = feed.nse_events([dict(exDate="2018-05-31", purpose="Bonus 1:1 /Dividend- Rs 29 Per Share")] * 2
+                              + [dict(exDate="2025-04-07", purpose="Demerger"), dict(exDate="2025-11-17", purpose="Rights 3:25 @ Premium Rs 1799/-")])
+        self.assertEqual(got, dict(dividend={"2018-05-31": 29}, shares={"2018-05-31": 2}, other={"2025-04-07": "demerger", "2025-11-17": "rights"}))
+
+
+class AsTraded(unittest.TestCase):
+    def test_a_later_split_is_undone(self):
+        rows, events = feed.as_traded(frame(("2026-08-25", 50, 51, 0, 2), ("2026-08-26", 52, 53, 2, 0)), "2026-08-24", "2026-08-26")
+        self.assertEqual(rows, {"2026-08-25": (100, 102), "2026-08-26": (52, 53)})
+        self.assertEqual(events, [("2026-08-25", "dividend", 4), ("2026-08-26", "split", 2)])
+
+    def test_nothing_from_the_kits_days_or_after_the_last_session(self):
+        rows, events = feed.as_traded(frame(("2026-08-24", 1, 1, 0, 9), ("2026-08-25", 5, 5, 0, 0), ("2026-08-26", 6, 6, 0, 9)), "2026-08-24", "2026-08-25")
+        self.assertEqual((rows, events), ({"2026-08-25": (5, 5)}, []))
+        self.assertEqual(feed.as_traded(None, "a", "b"), ({}, []))
+
+
+class Extend(unittest.TestCase):
+    F = frame(("2026-08-25", 103, 104, 0, 5), ("2026-08-26", 105, 106, 0, 0))
+
+    def run_it(self, nse=None, f=None, signals=None, **pack):
+        index, packs = base(**pack)
+        return feed.extend(index, packs, {"AAA": self.F if f is None else f}, nse if nse is not None else {"AAA": [dict(exDate="2026-08-25", purpose="Dividend Rs 5 Per Share")]},
+                           "2026-08-26", signals)
+
+    def test_adds_the_new_days_and_agrees_with_nse(self):
+        index, packs, flags = self.run_it()
+        self.assertEqual((index["asOf"], index["calendar"][-2:], index["feed"]), ("2026-08-26", ["2026-08-25", "2026-08-26"], dict(kitAsOf="2026-08-24", signalsTo="2026-08-24", toCheck=0)))
+        self.assertEqual((packs["AAA"]["o"][-2:], packs["AAA"]["c"]), ([103, 105], [100, 101, 102, 104, 106]))
+        self.assertEqual(packs["AAA"]["actions"], [dict(date="2026-08-25", kind="dividend", value=5, feed=True)])
+        self.assertEqual((flags, packs["AAA"]["issues"]), ([], []))
+
+    def test_running_on_its_own_result_changes_nothing(self):
+        index, packs, _ = self.run_it(signals={"AAA": ["2026-08-25"]})
+        again = feed.extend(index, packs, {"AAA": self.F}, {"AAA": [dict(exDate="2026-08-25", purpose="Dividend Rs 5 Per Share")]}, "2026-08-26", {"AAA": ["2026-08-25"]})
+        self.assertEqual(feed.snapshot(*again[:2])[0], feed.snapshot(index, packs)[0])
+
+    def test_a_dividend_the_kit_already_announced_is_paid_once(self):
+        _, packs, flags = self.run_it(actions=[dict(date="2026-08-25", kind="dividend", value=5)])
+        self.assertEqual(packs["AAA"]["actions"], [dict(date="2026-08-25", kind="dividend", value=5)])
+        self.assertEqual(flags, [])
+
+    def test_disagreements_are_flagged_and_noted_on_the_stock(self):
+        _, packs, flags = self.run_it(nse={"AAA": [dict(exDate="2026-08-25", purpose="Dividend Rs 4 Per Share"), dict(exDate="2026-08-26", purpose="Bonus 1:1")]})
+        self.assertEqual([(f["kind"], f["ours"], f["nse"]) for f in flags], [("dividend", 5, 4), ("split or bonus", None, 2)])
+        self.assertEqual([i["what"] for i in packs["AAA"]["issues"]], ["review", "review"])
+        _, _, flags = self.run_it(nse={})
+        self.assertEqual(flags[0]["why"], "NSE's list did not answer")
+
+    def test_a_demerger_is_noted_and_a_big_unexplained_move_flagged(self):
+        half = frame(("2026-08-25", 50, 51, 0, 0), ("2026-08-26", 52, 53, 0, 0))
+        _, packs, flags = self.run_it(f=half, nse={"AAA": [dict(exDate="2026-08-25", purpose="Demerger")]})
+        self.assertEqual((flags, [i["what"] for i in packs["AAA"]["issues"]]), ([], ["demerger"]))
+        _, packs, flags = self.run_it(f=half, nse={"AAA": [dict(exDate="2020-01-01", purpose="Annual General Meeting")]})
+        self.assertEqual((flags[0]["kind"], [i["what"] for i in packs["AAA"]["issues"]]), ("price", ["unresolved"]))
+        _, _, flags = self.run_it(f=frame(("2026-08-25", 98, 60, 0, 0)), nse={"AAA": [dict(exDate="2020-01-01", purpose="Annual General Meeting")]})
+        self.assertEqual(flags, [])                                   # opened near the last close: a real fall
+
+    def test_the_owners_new_signals(self):
+        index, packs, _ = self.run_it(signals={"AAA": ["2026-08-25"]})
+        c = packs["AAA"]["cycles"][-1]
+        self.assertEqual((c["signalDate"], c["entryDate"], c["status"], index["feed"]["signalsTo"], index["stocks"][0]["signals"]),
+                         ("2026-08-25", "2026-08-26", "unmeasurable", "2026-08-25", 2))
+
+
+class Files(unittest.TestCase):
+    def test_signals_file(self):
+        with tempfile.TemporaryDirectory() as t:
+            p = os.path.join(t, "s.csv")
+            with open(p, "w") as f:
+                f.write("symbol,signal_date\naaa,2026-09-01\nAAA,2026-09-01\n")
+            self.assertEqual(feed.read_signals(p, {"AAA"}), {"AAA": ["2026-09-01"]})
+            self.assertRaises(SystemExit, feed.read_signals, p, {"BBB"})
+
+    def test_prune_keeps_the_new_snapshot_and_the_one_before(self):
+        sent = []
+
+        def call(req, timeout):
+            body = json.loads(req.data)
+            sent.append((req.method, body))
+            if req.method == "DELETE":
+                return BytesIO(b"[]")
+            top = [dict(name=n) for n in ("current.json", "2026-08-24-aaaaaaaaaa", "2026-12-21-bbbbbbbbbb", "2026-12-22-cccccccccc")]
+            return BytesIO(json.dumps(top if body["prefix"] == "" else [dict(name="AAA.json.gz")]).encode())
+
+        with mock.patch.object(feed, "env", lambda n: "https://x"):
+            feed.prune({"2026-12-21-bbbbbbbbbb", "2026-12-22-cccccccccc"}, call, log=lambda *a: None)
+        gone = [b["prefixes"] for m, b in sent if m == "DELETE"]
+        self.assertEqual(gone, [["2026-08-24-aaaaaaaaaa/index.json.gz", "2026-08-24-aaaaaaaaaa/s/AAA.json.gz"]])
+
+
+if __name__ == "__main__":
+    unittest.main()

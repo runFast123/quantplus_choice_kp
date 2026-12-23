@@ -671,5 +671,30 @@ class GateRun(unittest.TestCase):
         self.assertEqual(sum(res["counts"].values()), sum(1 for e in EVENTS if e["rule"] == "ma200_trend"))
 
 
+class RealMoves(unittest.TestCase):
+    """A 25 %+ day is a data error unless NSE's own file shows it as traded."""
+
+    def ask(self, raw, closes=(604.5, 452.2)):
+        from nse_days import Raw
+        days = [date(2024, 6, 3), date(2024, 6, 4)]
+        data = dict(days=days, c=list(closes))
+        return v.confirmed_moves({"X": (data, set(), [])}, fetch=lambda d: {"X": Raw(*raw)}, changes={}, log=lambda *a: None)
+
+    def test_a_crash_that_opened_near_the_last_close_is_real(self):
+        self.assertEqual(self.ask((594.0, 594.0, 446.0, 452.2, 604.5, 1)), {"X": {date(2024, 6, 4)}})
+
+    def test_an_unrecorded_split_is_not(self):
+        self.assertEqual(self.ask((455.0, 460.0, 446.0, 452.2, 604.5, 1)), {})
+
+    def test_a_move_only_our_prices_show_is_not(self):
+        self.assertEqual(self.ask((594.0, 610.0, 590.0, 600.0, 604.5, 1)), {})
+
+    def test_nse_out_of_reach_confirms_nothing(self):
+        def down(_d):
+            raise OSError("no route")
+        data = dict(days=[date(2024, 6, 3), date(2024, 6, 4)], c=[604.5, 452.2])
+        self.assertEqual(v.confirmed_moves({"X": (data, set(), [])}, fetch=down, changes={}, log=lambda *a: None), {})
+
+
 if __name__ == "__main__":
     unittest.main()

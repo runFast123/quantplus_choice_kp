@@ -1,6 +1,6 @@
 import { isDipRule } from "./dip-rules";
 import { entersAtSignalClose, isLongTermRule } from "./rules";
-import { closeReason, milestoneReached } from "./signal-words";
+import { milestoneReached } from "./signal-words";
 import type { Candle, Signal } from "./types";
 
 /**
@@ -71,8 +71,6 @@ export interface TradeLogRow {
   lowDay: string | null;
   /** Trading sessions from the entry to the close (or to the latest session while open). */
   sessions: number | null;
-  /** Why it closed, in a few words; null while open. */
-  reason: string | null;
   /** The rule's highest milestone the peak reached (signal-words.ts), or null under the first one. */
   milestone: string | null;
   /** The trade from its signal day (SignalJourney); null when the signal day's price is not in the candles. */
@@ -216,11 +214,9 @@ export function buildTradeLog(signals: Signal[], candles: Candle[], strategy: st
   const overlapping = allowsOverlap(strategy);
 
   const rows = pairs.map(({ buy, exit }, i): TradeLogRow => {
-    // A signal is stamped with the session it acts on: a trend rule's signal close, a dip rule's fill session (its
-    // setup close is the day before, kept in payload.signal_day).
+    // A signal is stamped with the session it acts on.
     const session = istDay(buy.generated_at);
-    const setupDay = typeof buy.payload.signal_day === "string" && /^\d{4}-\d{2}-\d{2}$/.test(buy.payload.signal_day) ? buy.payload.signal_day : null;
-    const signalDay = setupDay ?? session;
+    const signalDay = session;
     const dip = isDipRule(strategy);
     // Trades that overlap (Trend Strength) are open until their own exit comes. For the others, a later bullish signal
     // with no bearish one between means this trade's close was never stored, so it is not "open".
@@ -279,7 +275,7 @@ export function buildTradeLog(signals: Signal[], candles: Candle[], strategy: st
       strategy,
       signalTs: buy.generated_at,
       signalDay,
-      signalPrice: num(buy.payload.signal_close) ?? num(buy.payload.close),
+      signalPrice: num(buy.payload.close),
       entryDay: entryCandle ? days[entryIdx] : null,
       entryPrice: entryCandle || exit ? entryPrice : null,
       exitDay,
@@ -291,7 +287,6 @@ export function buildTradeLog(signals: Signal[], candles: Candle[], strategy: st
       lowPct,
       lowDay,
       sessions,
-      reason: exit ? closeReason(exit.payload.result as string | null) : null,
       milestone: milestoneReached(strategy, peakPct)?.name ?? null,
       // Open: judged on the latest close. Closed: frozen at the bearish signal day's close. A trade whose close was
       // never stored (a later bullish signal came first) has no journey.

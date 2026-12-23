@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { RULE_KEYS } from "./rules";
-import { BEARISH, BULLISH, MILESTONES, closeReason, milestoneNames, milestoneReached, signalWord } from "./signal-words";
+import { BEARISH, BULLISH, MILESTONES, milestoneNames, milestoneReached, signalWord } from "./signal-words";
 import { buildTradeLog, istDay, summarizeTradeLog } from "./trade-log";
 import type { Candle, Signal } from "./types";
 
@@ -51,12 +51,6 @@ describe("signal words", () => {
     assert.equal(milestoneReached("kk_dip", null), null);
   });
 
-  test("close reasons never say target", () => {
-    assert.equal(closeReason("STOP_HIT"), "Safety stop");
-    assert.equal(closeReason("ST_RED"), "Trend turned down");
-    assert.ok(!/target/i.test(closeReason("TARGET_2_HIT") ?? ""));
-    assert.equal(closeReason(null), null);
-  });
 });
 
 describe("buildTradeLog", () => {
@@ -74,7 +68,6 @@ describe("buildTradeLog", () => {
     assert.equal(row.exitPrice, 96);
     assert.equal(row.resultPct, -5.88);
     assert.equal(row.sessions, 3);
-    assert.equal(row.reason, "Safety stop");
     // Highest high 113 and lowest low 95, both on the 5th; the 6th (after the close) does not count.
     assert.ok(Math.abs((row.peakPct ?? 0) - ((113 - 102) / 102) * 100) < 1e-9);
     assert.equal(row.peakDay, "2026-11-05");
@@ -90,14 +83,13 @@ describe("buildTradeLog", () => {
     assert.equal(row.exitDay, null);
     assert.ok(Math.abs((row.resultPct ?? 0) - ((98 - 102) / 102) * 100) < 1e-9);
     assert.equal(row.sessions, 4);
-    assert.equal(row.reason, null);
   });
 
-  test("a dip trade enters at its fill in its own session and shows the setup day", () => {
-    const signals = [sig("kk_dip", "buy", "2026-11-03", { fill: 101.5, close: 101.5, signal_close: 104, signal_day: "2026-11-02" })];
+  test("a dip trade enters at its fill in its own session", () => {
+    const signals = [sig("kk_dip", "buy", "2026-11-03", { fill: 101.5, close: 101.5 })];
     const [row] = buildTradeLog(signals, candles, "kk_dip");
-    assert.equal(row.signalDay, "2026-11-02");
-    assert.equal(row.signalPrice, 104);
+    assert.equal(row.signalDay, "2026-11-03");
+    assert.equal(row.signalPrice, 101.5);
     assert.equal(row.entryDay, "2026-11-03");
     assert.equal(row.entryPrice, 101.5);
   });
@@ -137,7 +129,6 @@ describe("buildTradeLog", () => {
     assert.equal(row.entryPrice, 100);
     assert.equal(row.exitPrice, 96);
     assert.equal(row.resultPct, -4);
-    assert.equal(row.reason, "Safety level broken");
     assert.equal(row.sessions, 3);
     // the highest and lowest prices count only the sessions after the signal day (the 2nd's own high of 101 does not)
     assert.equal(row.peakPct, 13);
@@ -161,7 +152,7 @@ describe("buildTradeLog", () => {
     ];
     const rows = buildTradeLog(signals, candles, "secular_trend");
     assert.equal(rows.length, 2);
-    assert.ok(rows.every((r) => r.open && r.exitDay == null && r.reason == null));
+    assert.ok(rows.every((r) => r.open && r.exitDay == null));
     assert.deepEqual(rows.map((r) => r.entryPrice), [111, 100]);
     const s = summarizeTradeLog(rows);
     assert.equal(s.closed, 0);
@@ -344,10 +335,6 @@ describe("signal journey (from the signal day, apart from the rule's entry recor
     assert.equal(rows[1].journey, null);
   });
 
-  test("a dip trade's signal day is its setup day", () => {
-    const [row] = buildTradeLog([sig("kk_dip", "buy", "2026-11-03", { fill: 510, close: 510, signal_day: "2026-11-02" })], jc, "kk_dip");
-    assert.equal(row.journey!.signalPrice, 500);
-  });
 });
 
 describe("summarizeTradeLog median", () => {

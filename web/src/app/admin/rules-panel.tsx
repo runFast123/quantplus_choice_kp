@@ -13,7 +13,6 @@ export interface RuleRow {
   key: string;
   name: string;
   kind: string;
-  why: string;
   /** null: the rule has no row in the setting yet, so it is hidden. */
   status: "live" | "hidden" | null;
   lastSignalAt: string | null;
@@ -63,7 +62,7 @@ export function RulesPanel({ rows }: { rows: RuleRow[] }) {
                 const on = r.status === "live";
                 return (
                   <tr key={r.key} className={tr} data-rule={r.key} data-status={r.status ?? "hidden"}>
-                    <td className={td} title={r.why}>
+                    <td className={td}>
                       <span className="font-medium">{r.name}</span>
                       {r.kind ? <span className="ml-2 text-[11.5px] text-muted-foreground">{r.kind === "trend" ? "Trend" : "Dip"}</span> : null}
                     </td>

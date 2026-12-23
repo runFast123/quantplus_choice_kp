@@ -29,6 +29,6 @@ test("the survivorship note says the tested stocks are today's largest", () => {
 });
 
 test("no rule's technique or settings in the public copy", () => {
-  const text = METHOD_RULES.map((r) => `${r.name} ${r.looks} ${r.record}`).join(" ");
+  const text = METHOD_RULES.map((r) => `${r.name} ${r.about} ${r.record}`).join(" ");
   assert.ok(!/RSI|moving average|day average|ATR|VIX|SuperTrend|stop|fitted|\bSMA\b/i.test(text));
 });

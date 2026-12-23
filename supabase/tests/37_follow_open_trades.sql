@@ -41,7 +41,7 @@ update public.market_symbols set mcap_rank = 900 where symbol = 'QPFO1';
 select qp_t37.load('QPFO1', 341, 400);
 select private.refresh_ma200_trend(array['QPFO1', 'QPFO2']);
 
-select qp_t37.check((select count(*) = 1 and bool_and(payload->>'result' = 'SWING_LOW')
+select qp_t37.check((select count(*) = 1 and bool_and(payload->>'result' = 'CLOSED')
                        from public.trading_signals where symbol = 'QPFO1' and strategy = 'ma200_trend' and signal_type = 'exit'),
                     'outside the 500: the open trade still closes under its stop');
 select qp_t37.check((select count(*) = 1 from public.trading_signals where symbol = 'QPFO1' and strategy = 'ma200_trend' and signal_type = 'buy'),

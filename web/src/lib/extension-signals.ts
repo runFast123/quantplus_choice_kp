@@ -26,7 +26,7 @@ const ACTIONS = new Set(["buy", "sell", "exit", "cover"]);
 
 /** One plain sentence on what the rule saw (shared with the price chart, lib/signal-trade.ts). */
 export function describeSignal(s: SignalRow): string {
-  return ruleSentence(s.strategy, toExtensionSignal(s).kind, String(s.payload?.result ?? "")) || toExtensionSignal(s).label;
+  return ruleSentence(s.strategy, toExtensionSignal(s).kind) || toExtensionSignal(s).label;
 }
 
 export function toExtensionSignal(s: SignalRow): ExtensionSignal {
@@ -37,12 +37,10 @@ export function toExtensionSignal(s: SignalRow): ExtensionSignal {
   return {
     kind,
     strategy: s.strategy,
-    label:
-      typeof p.label === "string" && p.label
-        ? p.label
-        : signalDisplayName(s.strategy, s.signal_type === "buy" ? "buy" : "exit"),
+    // The name comes from the rule, never from the stored row.
+    label: signalDisplayName(s.strategy, s.signal_type === "buy" ? "buy" : "exit"),
     date: s.generated_at,
-    price: Number(p.entry ?? p.fill ?? p.exit_price ?? p.close ?? p.trigger_price ?? 0) || null,
+    price: Number(p.fill ?? p.exit_price ?? p.close ?? 0) || null,
     // A stop belongs to an open position; exits and covers have none.
     stop: isEntry ? Number(p.stop ?? 0) || null : null,
   };

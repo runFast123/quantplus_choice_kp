@@ -70,7 +70,7 @@ test("the owner's example: the rule bought earlier and lower, and its whole trad
   assert.equal(m.ruleGain, 3382.22);
   assert.equal(m.yourGain, 860); // 10 × (1,188 − 1,100) − ₹20
   assert.equal(m.madeMore, 2522.22); // "You would have made ₹2,522.22 more"
-  assert.equal(m.ruleReason, "planned review");
+  assert.equal(m.ruleReason, "closed by its rule");
   assert.equal(m.yourStatus, "held");
   assert.deepEqual(c.summary.perRule[0], {
     strategy: "sma_trend", ruleName: "Structural Momentum", buys: 1, paidLess: 1, paidMore: 0,
@@ -81,7 +81,7 @@ test("the owner's example: the rule bought earlier and lower, and its whole trad
 test("a rule that lost is shown the same way: it would have made less", () => {
   const m = run({ trades: [trade({ entry_price: 1140, exit_entry_fill: 1140, exit_price: 1060, exit_day: "2026-03-20", result: "STOP_HIT", exit_label: null })] }).buys[0];
   assert.equal(m.paidLessPerShare, -40); // you paid ₹40 less than the rule
-  assert.equal(m.ruleReason, "safety stop");
+  assert.equal(m.ruleReason, "closed by its rule");
   assert.equal(m.ruleGain, -811.93); // 11,000 × (1060/1140 − 1) − 40
   assert.equal(m.madeMore, -1671.93);
 });
@@ -155,10 +155,10 @@ test("a stock with no last price: your side is unknown, so no 'made more' is cla
 });
 
 test("reasons and CSV", () => {
-  assert.equal(reasonOf({ exit_label: "Springboard: sold on the bounce", result: "BOUNCE" }), "sold on the bounce");
-  assert.equal(reasonOf({ exit_label: null, result: "REVIEW_60" }), "planned review");
+  assert.equal(reasonOf({ exit_label: "Springboard: sold on the bounce", result: "BOUNCE" }), "closed by its rule");
+  assert.equal(reasonOf({ exit_label: null, result: "REVIEW_60" }), "closed by its rule");
   const csv = comparisonCsv(run());
   const [head, row] = csv.trim().split("\n");
   assert.ok(head.startsWith("type,symbol,rule,your_date"));
-  assert.ok(row.startsWith("buy,HDFCBANK,Structural Momentum,2026-03-12,10,1100,2026-02-20,900,2026-05-15,1180,planned review,false,2000,3382.22,860,2522.22"));
+  assert.ok(row.startsWith("buy,HDFCBANK,Structural Momentum,2026-03-12,10,1100,2026-02-20,900,2026-05-15,1180,closed by its rule,false,2000,3382.22,860,2522.22"));
 });

@@ -9,7 +9,7 @@
 The app's prices are Yahoo's (ADR-026) and audit.py compares the database with Yahoo, so neither can see Yahoo's
 own mistakes. NSE runs a public MCP server over its bhavcopy (Streamable HTTP, no key). Its terms say "for
 educational and research purposes only", so this is an internal check of OUR numbers and nothing else: NSE's
-figures are never stored, never shown to users, and never used to correct a price. They appear only in this
+figures are never stored or shown to users here (nse_days.py repairs prices, from NSE's daily files: ADR-098). They appear only in this
 job's log, next to ours, on the lines somebody should look at.
 
 A. Newest session, every active symbol that is not an index: stored open/high/low/close/volume against

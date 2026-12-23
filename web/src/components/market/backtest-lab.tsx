@@ -102,10 +102,6 @@ export function BacktestLab({ symbol, candles, logs, initialRule }: BacktestLabP
             <Empty title={`No rule has traded ${symbol} yet.`}>The monthly SIP view still works on this stock.</Empty>
           ) : (
             <>
-              <p className="-mt-2 text-[12.5px] text-muted-foreground">
-                <span className="font-medium text-foreground">{active.name}</span> looks for {active.why}.
-              </p>
-
               <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor={amountId} className="eyebrow">

@@ -11,7 +11,7 @@ sys.modules.setdefault("_wmi", None)   # pandas import can hang on Windows WMI
 import pandas as pd
 
 import eod
-from eod import Candle, fetch, has_break, last_settled_day, on_trading_days, repair_series, run_analytics, sessions, split_events, split_history, split_symbols, to_candles, yahoo_ticker
+from eod import Candle, fetch, has_break, last_settled_day, on_trading_days, repair_series, rescaled, run_analytics, sessions, split_events, split_history, split_symbols, to_candles, yahoo_ticker
 
 
 def frame(rows):
@@ -262,6 +262,21 @@ class Repair(unittest.TestCase):
         self.assertFalse(has_break(new, 100.0, date(2026, 9, 30)))
         self.assertTrue(has_break(new, 1000.0, date(2026, 9, 30)))               # split happened overnight
         self.assertFalse(has_break(new, 1000.0, date(2026, 10, 2)))              # nothing newer than stored
+
+
+class Rescaled(unittest.TestCase):
+    """Yahoo rescales a stock's history for a rights issue without sending a split (NACLIND, Sep 2026)."""
+
+    def test_a_steady_shift_of_the_stored_close_is_seen(self):
+        new = series([97.0, 97.5, 98.0], start=date(2026, 9, 1))
+        self.assertTrue(rescaled(new, 100.0, date(2026, 9, 1)))
+        self.assertFalse(rescaled(new, 97.4, date(2026, 9, 1)))                  # a small correction, not a new scale
+
+    def test_nothing_to_compare(self):
+        new = series([97.0], start=date(2026, 9, 1))
+        self.assertFalse(rescaled(new, 100.0, date(2026, 8, 31)))
+        self.assertFalse(rescaled([], 100.0, date(2026, 9, 1)))
+        self.assertFalse(rescaled(new, None, None))
 
 
 class Rows(unittest.TestCase):

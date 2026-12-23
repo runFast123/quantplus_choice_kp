@@ -4,15 +4,15 @@
  * and the trend-plan check read this list.
  */
 export const RULES = [
-  // Members see these brand names and plain reasons, never the technique (owner's request, 27 Nov 2026). The real
-  // rules are in docs/DECISIONS.md and the research scripts; keys stay as they are in the database.
-  { key: "strong_trend", name: "Apex", tag: "APX", kind: "trend", why: "strength breaking out to new ground, in a healthy market" },
-  { key: "sma_trend", name: "Structural Momentum", tag: "STM", kind: "trend", why: "a long-term turn up in a stock's momentum" },
-  { key: "ma200_trend", name: "Trend Strength", tag: "TST", kind: "trend", why: "a long, steady uptrend that has just been confirmed" },
-  { key: "secular_trend", name: "Momentum Revival", tag: "MRV", kind: "trend", why: "a deep, long slump starting to turn up" },
-  { key: "supertrend_breakout", name: "Trend Acceleration", tag: "TAC", kind: "trend", why: "a fresh trend in a rising market, ridden until it turns" },
-  { key: "rsi_dip", name: "Recoil", tag: "RCL", kind: "dip", why: "a sharp, short pullback in a rising stock" },
-  { key: "kk_dip", name: "Springboard", tag: "SPB", kind: "dip", why: "a deeper pullback in a rising stock" },
+  // Members see these brand names, never how a rule works (owner's request). This file ships to browsers, so it holds
+  // no description of any rule; keys stay as they are in the database.
+  { key: "strong_trend", name: "Apex", tag: "APX", kind: "trend" },
+  { key: "sma_trend", name: "Structural Momentum", tag: "STM", kind: "trend" },
+  { key: "ma200_trend", name: "Trend Strength", tag: "TST", kind: "trend" },
+  { key: "secular_trend", name: "Momentum Revival", tag: "MRV", kind: "trend" },
+  { key: "supertrend_breakout", name: "Trend Acceleration", tag: "TAC", kind: "trend" },
+  { key: "rsi_dip", name: "Recoil", tag: "RCL", kind: "dip" },
+  { key: "kk_dip", name: "Springboard", tag: "SPB", kind: "dip" },
 ] as const;
 
 export type Rule = (typeof RULES)[number];
@@ -27,15 +27,12 @@ export const OLD_RULES = [
 
 export const RULE_KEYS: readonly RuleKey[] = RULES.map((r) => r.key);
 /** Rules that message someone about a stock they hold until they choose otherwise: the first three trend rules (the
- * default of public.notification_prefs.exit_rules, migration 50). Secular trend (migration 55) and SuperTrend breakout
- * (migration 62) are chosen, not default. */
+ * default of public.notification_prefs.exit_rules, migration 50). Momentum Revival and Trend Acceleration are chosen,
+ * not default. */
 export const DEFAULT_EXIT_RULES: readonly RuleKey[] = ["strong_trend", "sma_trend", "ma200_trend"];
-/**
- * Trend rules with their own exit instead of the safety stop and 60-session review: SuperTrend breakout (ADR-061, ADR-086)
- * closes on the session its trend turns down, at that close, with no stop and no time limit.
- */
-export const SUPERTREND_EXIT_RULES: readonly RuleKey[] = ["supertrend_breakout"];
-export const hasSuperTrendExit = (s: string | null | undefined) => SUPERTREND_EXIT_RULES.includes(s as RuleKey);
+/** Rules whose open trades have no safety stop. */
+export const NO_STOP_RULES: readonly RuleKey[] = ["supertrend_breakout"];
+export const hasNoStop = (s: string | null | undefined) => NO_STOP_RULES.includes(s as RuleKey);
 export const isRule = (s: string | null | undefined): s is RuleKey => RULE_KEYS.includes(s as RuleKey);
 export const isOldRule = (s: string | null | undefined) => OLD_RULES.some((r) => r.key === s);
 export const ruleOf = (s: string | null | undefined): Rule | undefined => RULES.find((r) => r.key === s);
@@ -43,20 +40,14 @@ export const ruleOf = (s: string | null | undefined): Rule | undefined => RULES.
 /** The rule's name in links (?strategy=trend-strength): the display name slug, never the internal key. Old rules keep their key. */
 export const slugOf = (key: string) => ruleOf(key)?.name.toLowerCase().replace(/\s+/g, "-") ?? key;
 /**
- * Links saved before the rename (?strategy=bedrock) and the older technique names keep working. Internal keys are
- * accepted on the way in only; slugOf never writes them.
+ * Links saved under an older brand name (?strategy=bedrock) keep working. Internal keys are accepted on the way in
+ * only; slugOf never writes them.
  */
 const OLD_SLUGS: Readonly<Record<string, RuleKey>> = {
   bedrock: "ma200_trend",
   voyager: "supertrend_breakout",
   phoenix: "secular_trend",
   vanguard: "sma_trend",
-  "strong-trend": "strong_trend",
-  "sma-20/50-trend": "sma_trend",
-  "secular-trend": "secular_trend",
-  "supertrend-breakout": "supertrend_breakout",
-  "rsi-dip": "rsi_dip",
-  "kk-dip": "kk_dip",
 };
 export const keyOfSlug = (slug: string): RuleKey | undefined => {
   const norm = slug.trim().toLowerCase().replace(/\s+/g, "-");

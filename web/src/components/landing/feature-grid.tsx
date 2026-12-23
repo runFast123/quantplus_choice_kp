@@ -28,18 +28,18 @@ const CARDS: { title: string; line: string; icon: ReactNode; ui: ReactNode; wide
     ),
   },
   {
-    title: "A way out with every signal",
-    line: "A safety stop and a planned close, set before you start.",
+    title: "Open until closed",
+    line: "A trend signal stays open until its closing signal.",
     icon: <ShieldCheckIcon size={18} aria-hidden />,
     ui: (
       <dl className="grid grid-cols-2 gap-2 text-[12px]">
         <div className="rounded-md border border-border bg-background/60 p-2.5">
-          <dt className="text-muted-foreground">Safety stop</dt>
-          <dd className="num mt-0.5 text-[14px] text-loss">−7.2%</dd>
+          <dt className="text-muted-foreground">Entry price</dt>
+          <dd className="num mt-0.5 text-[14px]">₹842.10</dd>
         </div>
         <div className="rounded-md border border-border bg-background/60 p-2.5">
-          <dt className="text-muted-foreground">Review</dt>
-          <dd className="num mt-0.5 text-[14px]">60 days</dd>
+          <dt className="text-muted-foreground">Status</dt>
+          <dd className="mt-0.5 text-[14px]">Open</dd>
         </div>
       </dl>
     ),

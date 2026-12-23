@@ -5,13 +5,12 @@ import { TableWrap, td, tdNum, th, thNum, tr } from "@/components/ui/layout";
 import { date, price, strategyLabel } from "@/lib/format";
 import { STAY_IN_RECORD, STAY_IN_WIN_2024, type StayIn } from "@/lib/stay-in";
 import { BULLISH } from "@/lib/signal-words";
-import { reviewDate } from "@/lib/strong-trend";
 
 const pct = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}%`;
 
 /**
  * The Stay-in Plan card on the stock page (lib/stay-in.ts): where the plan stands for the latest trend-rule bullish signal, the
- * line that would end it, the tested record next to today's 60-session plan, and its caveats. Research, not advice.
+ * line that would end it, the tested record next to the standard plan, and its caveats. Research, not advice.
  */
 export function StayInCard({ state, held, messages }: { state: StayIn; held: boolean; messages: boolean }) {
   const rule = strategyLabel[state.signal.strategy] ?? state.signal.strategy;
@@ -29,7 +28,7 @@ export function StayInCard({ state, held, messages }: { state: StayIn; held: boo
           <>
             <p className="num flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted-foreground">
               <span>
-                Closes below <span className="text-foreground">₹{price(state.sma200)}</span>
+                Closing line <span className="text-foreground">₹{price(state.sma200)}</span>
                 {above != null ? ` (${above >= 0 ? "+" : "−"}${Math.abs(above).toFixed(1)}%)` : ""}
               </span>
               {state.stop != null ? (
@@ -37,15 +36,14 @@ export function StayInCard({ state, held, messages }: { state: StayIn; held: boo
                   Stop <span className="text-loss">₹{price(state.stop)}</span>
                 </span>
               ) : null}
-              <span>Standard plan ends ~{date(reviewDate(state.signal.generated_at).toISOString())}</span>
             </p>
             {above != null && above < 0 ? (
-              <p className="text-[13px] font-medium">Below the line: the plan closes at the next close unless the price closes back above.</p>
+              <p className="text-[13px] font-medium">The price is below the closing line.</p>
             ) : null}
           </>
         ) : (
           <p className="text-[13px] text-muted-foreground">
-            Ended {date(state.endedOn!)}: {state.how === "stop" ? "hit the safety stop" : "closed below its long-term line"}.
+            Ended {date(state.endedOn!)}: the plan closed this trade.
           </p>
         )}
       </div>

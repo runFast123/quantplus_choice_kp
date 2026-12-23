@@ -15,14 +15,12 @@ import {
   type RecordRow,
 } from "./signal-checks";
 
-test("signal checks: which rules, keys and the close a signal fired on", () => {
+test("signal checks: which rules, keys and the day a signal fired", () => {
   assert.ok(isCheckRule("strong_trend") && isCheckRule("rsi_dip") && !isCheckRule("kk_dip") && !isCheckRule("sma_trend"));
   assert.equal(checkKey("rsi_dip", "TCS", "2026-10-29"), "rsi_dip|TCS|2026-10-29");
-  // a dip buy is keyed by its setup close, not the fill day
-  assert.equal(signalDayOf({ generated_at: "2026-10-30T10:30:00Z", payload: { signal_day: "2026-10-29" } }), "2026-10-29");
-  // other signals by their own day in India time (23:59 IST is still that day; 18:30 UTC is the next)
-  assert.equal(signalDayOf({ generated_at: "2026-10-29T10:25:00Z", payload: {} }), "2026-10-29");
-  assert.equal(signalDayOf({ generated_at: "2026-10-29T18:30:00Z", payload: {} }), "2026-10-30");
+  // a signal is keyed by its own day in India time (23:59 IST is still that day; 18:30 UTC is the next)
+  assert.equal(signalDayOf({ generated_at: "2026-10-29T10:25:00Z" }), "2026-10-29");
+  assert.equal(signalDayOf({ generated_at: "2026-10-29T18:30:00Z" }), "2026-10-30");
   // quarters and day counts in India time
   assert.equal(quarterStartIST(Date.parse("2026-12-31T18:29:00Z")), "2026-10-01");
   assert.equal(quarterStartIST(Date.parse("2026-12-31T18:31:00Z")), "2027-01-01");

@@ -354,6 +354,33 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-099 · QuantGrowth's nightly feed: Yahoo's figures, NSE's list as the second opinion
+**Date** 2026-12-23 · **Status** built, not scheduled until the owner says so · **Builds on** ADR-096
+- **Decision:** `pipelines/wealth/feed.py` starts from the kit's last day on every run, so a figure Yahoo corrects later is corrected here. Yahoo's
+  prices are turned back into traded prices (later splits undone), because the page spends real rupees. The kit's own days never change.
+- NSE's corporate actions list is compared for every stock since 2015. A disagreement is a note on the stock and a line in the log; Yahoo's (or the
+  kit's) figure stays in use. An ex-date the kit already announced is not paid twice.
+- **It makes no signals.** The kit says a new one must come from the owner; `--signals` takes a file. The page shows the day signals end.
+- **Not modelled:** demergers and rights issues. The parent's fall is counted and the new company's shares are not, so a stock like SIEMENS or VEDL
+  looks worse than it was; the page notes it on the stock.
+
+### ADR-098 · NSE's own daily files repair what Yahoo gets wrong
+**Date** 2026-12-23 · **Status** built, the live repair needs the owner's yes · **Changes** the "never used to correct a price" rule in `nse_check.py`
+- **Context:** someone rebuilding the rules on TradingView must get our signals. Rebuilt from the rule document on NSE's files, 404 of 3,295 stored
+  Trend Strength signals were a day or more off. The rules' code was right; the prices were not: seven special sessions missing (1 Feb and 8 Nov 2026
+  among them), rights issues and demergers unadjusted (ADANIENT, SIEMENS, VEDL …), and 63 real spikes set aside by the price guard.
+- **Decision:** a missing session, a wrong bar or a wrong adjustment is repaired from NSE's published file, kept in `candle_overrides`
+  (source `nse`). Rights use the standard formula and demergers NSE's opening price ÷ the previous close. TradingView's charts agree on rights;
+  on demergers it uses its own factor for some stocks (SIEMENS 0.519, ours 0.497), so a 200-day average there can differ slightly for months.
+- After the repair the same check finds no difference: 3,424 Trend Strength, 4,793 Trend Acceleration, 42 Momentum Revival signals.
+
+### ADR-097 · How the rules work is private
+**Date** 2026-12-23 · **Status** built, live with the next deploy and migration 86 · **Extends** ADR-085, ADR-090
+- **Decision:** members and the public see a signal, its prices and its record, never what sets it off: not on a page, in a blog post, in an AI
+  answer, in a notification, or in a row the browser can read. Platform admins still see everything.
+- The blog compared our rules by name with well-known indicators, which gives them away, so all five posts were taken down; they are in git.
+- **Not covered:** this repository is public and holds the rules. Rule keys such as `ma200_trend` still reach the browser; renaming is its own change.
+
 ### ADR-094 · The owner's revised rule text: a least-squares slope, and a smoothed monthly RSI
 **Date** 2026-12-22 · **Status** accepted, live since 22 Dec · **Supersedes** the matching parts of ADR-086
 - **Context:** the owner sent a revised signal document and asked for it "word by word".
@@ -372,7 +399,7 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   Rarer, better after one to six months, not after a year.
 
 ### ADR-096 · Wealth Creation's page: the owner's data stays on the server, in Storage, behind a switch
-**Date:** 22 Dec 2026 · **Status:** accepted, not live until the owner says so · **Builds on** ADR-095, ADR-086
+**Date:** 22 Dec 2026 · **Status:** accepted, live for platform admins since 22 Dec; named QuantGrowth since ADR-097 · **Builds on** ADR-095, ADR-086
 
 - **The simulation runs on the server.** The kit is confidential and may not be shipped to clients, so the browser never receives prices or
   the signal list as data, only one run's results. A run counter per member (60 in 10 minutes) keeps an account from copying the history.

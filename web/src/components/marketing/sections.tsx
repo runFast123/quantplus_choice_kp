@@ -82,8 +82,8 @@ export function HowSteps() {
       </Step>
       <Step
         n="02"
-        title="Four simple rules, in plain words"
-        body="Four rules, each with a plain name: Structural Momentum, Trend Strength, Momentum Revival and Trend Acceleration, all of which follow a trend. Each is fixed and run after every close, and the Signals page shows what it looks for along with its tested record (2007–Aug 2026). Trend Strength and Trend Acceleration close their trades and come with a way out; Structural Momentum and Momentum Revival are long-term and have no closing signal. A one-word read of how stretched the price is, from Beaten down to Very stretched, comes with each."
+        title="Four rules, each with a tested record"
+        body="Structural Momentum, Trend Strength, Momentum Revival and Trend Acceleration all give trend signals. Each rule is fixed and runs after every close, and the Signals page shows its tested record (2007–Aug 2026). Trend Strength and Trend Acceleration close their trades; Structural Momentum and Momentum Revival are long-term and have no closing signal. A one-word read of how stretched the price is, from Beaten down to Very stretched, comes with each."
       >
         <RuleSketch />
       </Step>
@@ -107,7 +107,7 @@ export function ExtensionBody() {
         {(
           [
             [TerminalWindowIcon, "A signal bar on the chart", "A small bar on your broker's chart shows the stock's latest signal (bullish or bearish), the price it fired at, its safety stop and its plan, from the last end-of-day close."],
-            [BrowserIcon, "A side panel with the details", "Open the side panel for the signal explained in plain words, the 52-week range and recent signals, without leaving your broker."],
+            [BrowserIcon, "A side panel with the details", "Open the side panel for the signal in plain words, the 52-week range and recent signals, without leaving your broker."],
             [ShieldCheckIcon, "20+ brokers, no account access", "Works on Choice FinX, Zerodha Kite, Groww, Angel One, Upstox, Dhan, Fyers, TradingView and more. It only reads the page: it never sees your broker password and never places orders."],
           ] as const
         ).map(([Icon, title, body]) => (
@@ -295,11 +295,10 @@ export function JsonLd({ name, path, extra = [] }: { name: string; path: string;
 
 /** Links to the other public pages at the foot of each one: readers find the next thing, crawlers find every page. */
 const PAGES = [
-  ["/method", "Method", "Four published rules check your radar after every close, with a way out planned for every short-term bullish signal."],
+  ["/method", "Method", "Four fixed rules check your radar after every close. See how each did when tested."],
   ["/chrome-extension", "Chrome extension", "The signal, its safety stop and its plan, right on your broker's chart."],
   ["/pricing", "Pricing", "Basic, Pro and Pro Plus, priced by the year in rupees. Three months free to start."],
   ["/faq", "Questions", "Advice, data, the extension, your privacy and how to leave."],
-  ["/blog", "Research notes", "Five common indicator setups, tested on NSE stocks from 2019 to 2026."],
 ] as const;
 
 export function MorePages({ current, title }: { current?: string; title?: string }) {
@@ -307,7 +306,7 @@ export function MorePages({ current, title }: { current?: string; title?: string
   return (
     <>
     {title ? <h2 className="reveal display mb-8 text-[28px] leading-[1.1] md:text-[32px]">{title}</h2> : null}
-    <ul className={clsx("grid gap-4 sm:grid-cols-2", list.length > 4 ? "lg:grid-cols-5" : "lg:grid-cols-4")} data-testid="site-pages">
+    <ul className={clsx("grid gap-4 sm:grid-cols-2", list.length > 3 ? "lg:grid-cols-4" : "lg:grid-cols-3")} data-testid="site-pages">
       {list.map(([href, title, body]) => (
         <li key={href} className="reveal">
           <Tilt max={6} className="h-full">
@@ -329,7 +328,7 @@ export function MorePages({ current, title }: { current?: string; title?: string
 export const FAQ: [string, string][] = [
   [
     "Is this investment advice?",
-    "No. A signal is the mechanical output of a fixed rule, with what it looks for on the Signals page — the same rule, applied to every stock, with no view on your finances. What to buy, how much, and when, stays your decision.",
+    "No. A signal is the output of a fixed rule, applied the same way to every stock, with no view on your finances. We do not publish how the rules work; their tested records are on the Signals page. What to buy, how much, and when, stays your decision.",
   ],
   [
     "Where does the market data come from, and how fresh is it?",
@@ -392,7 +391,7 @@ function TerminalSpecimen() {
                 ▲ Bullish
               </span>
               <span className="rounded bg-background px-2 py-0.5 text-[11px] text-muted-foreground border border-border">
-                Rule: Structural Momentum
+                Rule: Trend Strength
               </span>
             </div>
           </div>
@@ -407,11 +406,11 @@ function TerminalSpecimen() {
               <p className="num font-medium text-loss mt-0.5">₹3,940.00</p>
             </div>
             <div>
-              <p className="text-muted-foreground">Advance</p>
+              <p className="text-muted-foreground">Foundation</p>
               <p className="num font-medium text-gain mt-0.5">₹4,284.00</p>
             </div>
             <div>
-              <p className="text-muted-foreground">Spearhead</p>
+              <p className="text-muted-foreground">Pillar</p>
               <p className="num font-medium text-gain mt-0.5">₹4,488.00</p>
             </div>
           </div>
@@ -420,11 +419,11 @@ function TerminalSpecimen() {
         {/* Chart specimen with levels */}
         <div className="relative mt-4 h-36 w-full rounded-md border border-border/80 bg-background/40 p-2 overflow-hidden">
           <svg viewBox="0 0 500 130" className="w-full h-full text-foreground" aria-hidden preserveAspectRatio="none">
-            {/* Milestone lines (Structural Momentum: +5 % and +10 %) */}
+            {/* Milestone lines (+5 % and +10 %) */}
             <line x1="0" x2="500" y1="20" y2="20" stroke="var(--gain)" strokeDasharray="3 3" strokeWidth="1" />
-            <text x="6" y="16" fill="var(--gain)" fontSize="9" fontFamily="monospace">Spearhead ₹4,488.00</text>
+            <text x="6" y="16" fill="var(--gain)" fontSize="9" fontFamily="monospace">Pillar ₹4,488.00</text>
             <line x1="0" x2="500" y1="46" y2="46" stroke="var(--gain)" strokeDasharray="3 3" strokeWidth="1" />
-            <text x="6" y="42" fill="var(--gain)" fontSize="9" fontFamily="monospace">Advance ₹4,284.00</text>
+            <text x="6" y="42" fill="var(--gain)" fontSize="9" fontFamily="monospace">Foundation ₹4,284.00</text>
 
             {/* Entry line */}
             <line x1="0" x2="500" y1="75" y2="75" stroke="var(--muted-foreground)" strokeDasharray="2 2" strokeWidth="1" />
@@ -508,20 +507,14 @@ function RuleSketch() {
     <svg viewBox="0 0 520 110" className="w-full text-foreground" aria-hidden>
       <line x1="0" x2="520" y1="30" y2="30" className="stroke-border" strokeDasharray="2 4" />
       <line x1="0" x2="520" y1="86" y2="86" className="stroke-border" strokeDasharray="2 4" />
-      <text x="4" y="24" className="fill-muted-foreground font-mono" fontSize="10">
-        70
-      </text>
-      <text x="4" y="100" className="fill-muted-foreground font-mono" fontSize="10">
-        30
-      </text>
       <path d="M20 60 L60 70 L100 84 L130 96 L160 92 L190 80 L230 64 L270 50 L310 34 L340 24 L370 30 L410 44 L450 52 L500 48" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-      <circle cx="176" cy="86" r="4.5" className="fill-gain" />
-      <circle cx="362" cy="30" r="4.5" className="fill-loss" />
-      <text x="186" y="104" className="fill-gain font-mono" fontSize="10">
-        ▲ back above 30
+      <circle cx="190" cy="80" r="4.5" className="fill-gain" />
+      <circle cx="410" cy="44" r="4.5" className="fill-loss" />
+      <text x="200" y="98" className="fill-gain font-mono" fontSize="10">
+        ▲ Bullish
       </text>
-      <text x="372" y="20" className="fill-loss font-mono" fontSize="10">
-        ▼ back below 70
+      <text x="420" y="36" className="fill-loss font-mono" fontSize="10">
+        ▼ Bearish
       </text>
     </svg>
   );

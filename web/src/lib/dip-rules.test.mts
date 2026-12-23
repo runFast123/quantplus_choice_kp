@@ -10,10 +10,9 @@ test("dip rules: names, sentences and the odds horizon", () => {
   assert.equal(strategyLabel.rsi_dip, "Recoil");
   assert.equal(strategyLabel.rsi_reversal, "Earlier rule 2 (old rule)");
   assert.equal(signalDisplayName("kk_dip", "buy"), "Springboard bullish");
-  assert.match(ruleSentence("rsi_dip", "buy"), /^Recoil: .*pullback/);
+  assert.equal(ruleSentence("rsi_dip", "buy"), "Recoil: a bullish signal. It stays open until its closing signal.");
   assert.match(ruleSentence("kk_dip", "buy"), /^Springboard: /);
-  assert.match(ruleSentence("kk_dip", "exit", "BOUNCE"), /bounced: the trade closed/);
-  assert.match(ruleSentence("rsi_dip", "exit", "STOP_HIT"), /safety stop/);
+  assert.equal(ruleSentence("kk_dip", "exit"), "The Springboard trade was closed by its rule.");
   assert.equal(defaultHorizon("rsi_dip"), 5);
 });
 

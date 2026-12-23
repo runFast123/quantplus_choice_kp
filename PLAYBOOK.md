@@ -196,6 +196,18 @@ delete from private.platform_admins where user_id = '<id>';
   trade-field` (read-only; `-- --dry-run` prints without writing). It rewrites `web/src/lib/trade-field-data.ts`; run
   `npm run test:unit` in `web` (the rows must add up, and the script's rule list must match `RULE_KEYS`), then commit it.
 
+## V. Repair prices from NSE's files (ADR-098)
+
+Someone rebuilding a rule elsewhere gets another day, or a stock had a rights issue or demerger: check our prices with NSE's.
+
+1. `python pipelines/eod/nse_days.py --rebuild ITC,VEDL --out fix.jsonl --cache FOLDER` lists the days that differ (reads only; the first run
+   fetches a file per session). Look at the factors it prints.
+2. With the owner's yes, and no price run going (`gh run list --workflow market-eod.yml`):
+   `python pipelines/eod/nse_days.py --apply fix.jsonl --basis <last stored day> --backup old.jsonl --write`, then
+   `--confirm 2023-06-01 --write` (set-aside prices that were real).
+3. Rebuild and re-check the signals: `cd supabase/scripts && node rebuild-rules.mjs`, then `verify_signals.py --gate --recheck --all --write`.
+4. Undo: `overrides.py fix.jsonl --remove`, then `--apply old.jsonl` the same way and `overrides.py old.jsonl --remove`.
+
 ## O. End-to-end tests (Playwright)
 
 ```bash

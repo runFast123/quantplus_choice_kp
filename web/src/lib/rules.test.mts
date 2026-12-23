@@ -49,7 +49,7 @@ test("holders hear from the first three trend rules by default, as notification_
   assert.ok(!DEFAULT_EXIT_RULES.includes("supertrend_breakout"), "Trend Acceleration is chosen, not on by default");
 });
 
-test("links keep working after the rename: new slugs, the old brand names and the older technique names (not Object.prototype)", () => {
+test("links keep working after the rename: new slugs, the old brand names and raw keys, never technique names", () => {
   for (const r of RULES) assert.equal(keyOfSlug(slugOf(r.key)), r.key, r.key);
   assert.equal(keyOfSlug("Trend Strength"), "ma200_trend");
   assert.equal(keyOfSlug("bedrock"), "ma200_trend");
@@ -59,7 +59,8 @@ test("links keep working after the rename: new slugs, the old brand names and th
   assert.equal(keyOfSlug("apex"), "strong_trend");
   assert.equal(keyOfSlug("recoil"), "rsi_dip");
   assert.equal(keyOfSlug("springboard"), "kk_dip");
-  assert.equal(keyOfSlug("rsi-dip"), "rsi_dip");
+  assert.equal(keyOfSlug("rsi_dip"), "rsi_dip");
+  assert.equal(keyOfSlug("rsi-dip"), undefined);
   assert.equal(keyOfSlug("constructor"), undefined);
   assert.equal(keyOfSlug("nope"), undefined);
 });
