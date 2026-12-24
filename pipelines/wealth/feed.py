@@ -20,6 +20,7 @@ import hashlib
 import json
 import re
 import sys
+import time
 from bisect import bisect_right
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -268,21 +269,39 @@ def snapshot(index, packs):
     return name, files
 
 
-def ask_nse(symbols, since, until, make=None, log=print):
-    """{symbol: NSE's lines}; one it doesn't answer for is left out, never read as "no actions"."""
-    from nse_check import NseError, NseMcp, OutOfBudget
+REFUSED = 5          # refusals in a row that mean the list is closed to us for now, not that one stock is odd
+WAITS = (600, 900)   # seconds to leave it alone each time before asking again
+
+
+def ask_nse(symbols, since, until, make=None, log=print, sleep=time.sleep):
+    """{symbol: NSE's lines}; one it doesn't answer for is left out, never read as "no actions". When it refuses several in
+    a row (every request of 23 Dec 2026's first scheduled run: HTTP 403, and an hour later it answered), it is left alone
+    for some minutes and asked again from the first one refused."""
+    from nse_check import NseError, NseMcp, NseUnreachable, OutOfBudget
     make = make or (lambda: NseMcp(max_calls=900, max_seconds=1200))
-    client, out = make(), {}
-    for s in symbols:
+    client, out, waits, streak, i = make(), {}, list(WAITS), 0, -1
+    while (i := i + 1) < len(symbols):
+        s = symbols[i]
         try:
             got = client.call("get_corporate_actions", {"symbol": s, "fromDate": since, "toDate": until})
             if isinstance(got.get("actions"), list) and got["actions"]:
                 out[s] = got["actions"]
+            streak = 0
         except OutOfBudget:
             log("feed: NSE's list: out of time, the rest is checked tomorrow")
             break
         except NseError as e:
             log(f"feed: NSE's list did not answer for {s}: {str(e)[:80]}")
+            streak = streak + 1 if isinstance(e, NseUnreachable) else 0
+            if streak < REFUSED:
+                continue
+            if not waits:
+                log("feed: NSE's list keeps refusing; the rest is checked tomorrow")
+                break
+            wait = waits.pop(0)
+            log(f"feed: NSE's list refused {streak} in a row; asking again in {wait // 60} minutes")
+            sleep(wait)
+            client, i, streak = make(), i - streak, 0
     return out
 
 

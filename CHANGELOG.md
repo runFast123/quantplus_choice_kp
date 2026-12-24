@@ -5,7 +5,11 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
-### Added — QuantGrowth shows each signal on the stock's chart (ADR-100, 23 Dec 2026)
+### Fixed — QuantGrowth's feed waits when NSE's list refuses (24 Dec 2026)
+- The first scheduled run (23 Dec) got HTTP 403 for all 500 stocks and rightly stored nothing; the price run an hour later was answered. The feed
+  now stops after five refusals in a row, waits 10 and then 15 minutes, and goes on from the first stock refused (`feed.py` `ask_nse`).
+
+### Added — QuantGrowth shows each signal on the stock's chart (ADR-100, 23 Dec 2026; live since 23 Dec)
 - **"Signals on the chart"** under the answer: pick a chosen stock, see its price over the plan with a ▲ on every bullish signal (one the plan
   bought and one it had no money for look different), candles like the Markets page where the site has them and closing prices before. Picking a
   signal shows what followed it and what the plan bought; "See on chart" in the Signals tab does the same.

@@ -127,6 +127,39 @@ class Extend(unittest.TestCase):
                          ("2026-08-25", "2026-08-26", "unmeasurable", "2026-08-25", 2))
 
 
+class AskNse(unittest.TestCase):
+    """NSE's list refused every request of the first scheduled run (23 Dec 2026) and answered an hour later."""
+
+    def ask(self, refuse):
+        from nse_check import NseUnreachable
+        asked, slept = [], []
+
+        class Client:
+            def call(self, _, args):
+                asked.append(args["symbol"])
+                if refuse(args["symbol"], len(slept)):
+                    raise NseUnreachable("tools/call: HTTP 403")
+                return {"actions": [{"symbol": args["symbol"]}]}
+        names = [f"S{i:02}" for i in range(20)]
+        return feed.ask_nse(names, "2005-01-01", "2026-12-23", Client, lambda *_: None, slept.append), asked, slept
+
+    def test_a_closed_list_is_left_alone_and_asked_again(self):
+        got, asked, slept = self.ask(lambda s, waits: waits == 0)
+        self.assertEqual((len(got), slept, len(asked)), (20, [600], 25))
+
+    def test_a_refusal_half_way_goes_on_from_the_first_one_refused(self):
+        got, asked, slept = self.ask(lambda s, waits: s >= "S10" and waits == 0)
+        self.assertEqual((len(got), slept, asked[14:16]), (20, [600], ["S14", "S10"]))
+
+    def test_it_gives_up_after_the_last_wait_without_asking_for_the_rest(self):
+        got, asked, slept = self.ask(lambda s, waits: True)
+        self.assertEqual((got, slept, len(asked)), ({}, [600, 900], 15))
+
+    def test_one_stock_it_never_answers_for_costs_no_wait(self):
+        got, _, slept = self.ask(lambda s, waits: s == "S07")
+        self.assertEqual((len(got), slept), (19, []))
+
+
 class Files(unittest.TestCase):
     def test_signals_file(self):
         with tempfile.TemporaryDirectory() as t:
