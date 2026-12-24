@@ -11,6 +11,10 @@ building something; it may already exist (then check `docs/CODEMAP.md`).
 - Its second try was refused by NSE's archive of daily files instead: every run fetched all 80 or so since August. They are kept between runs now
   (`actions/cache`, `--day-cache`), two are asked for at a time, and a refusal is waited out the same way (`patiently`).
 
+- **Fixed:** a split and a bonus on one day (BOSCHLTD, 23 Dec: x5 and x4) counted as Yahoo's x5 only, so a holding would have looked four times too
+  small. The factor is measured from NSE's traded prices (`true_split`, `eod.second_split`). Caught by the check after the update, 24 Dec; the data
+  before it was put back within minutes. Renamed stocks (HEG to HEGAM, ICICIPRULI to ICICILIFE) are followed (`renamed`).
+
 ### Added — QuantGrowth shows each signal on the stock's chart (ADR-100, 23 Dec 2026; live since 23 Dec)
 - **"Signals on the chart"** under the answer: pick a chosen stock, see its price over the plan with a ▲ on every bullish signal (one the plan
   bought and one it had no money for look different), candles like the Markets page where the site has them and closing prices before. Picking a

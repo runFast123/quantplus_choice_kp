@@ -88,6 +88,27 @@ class Extend(unittest.TestCase):
         got = feed.official(["AAA"], "2026-08-24", "2026-08-27", lambda d: files.get(d.isoformat()), {"AAA": [(feed.date(2026, 8, 26), "OLD")]})
         self.assertEqual(got, {"2026-08-25": {"AAA": (5, 6)}, "2026-08-27": {"AAA": (8, 8.5)}})
 
+    def test_a_split_and_a_bonus_on_one_day_are_both_counted(self):
+        """BOSCHLTD, 23 Dec 2026: Yahoo reported 5 and divided its earlier prices by 20."""
+        f = frame(("2026-08-25", 5.1, 5.2, 0, 0.25), ("2026-08-26", 5.3, 5.4, 5, 0))
+        nse = {"AAA": [dict(exDate="2026-08-25", purpose="Dividend Rs 5 Per Share"), dict(exDate="2026-08-26", purpose="Bonus 3:1"),
+                       dict(exDate="2026-08-26", purpose="Face Value Split From Rs 10 To Rs 2")]}
+        run = lambda traded: feed.extend(*base(), {"AAA": f}, nse, "2026-08-26", None, {"2026-08-25": {"AAA": (102, traded)}, "2026-08-26": {"AAA": (5.3, 5.4)}}, lambda *_: None)
+        _, packs, flags = run(104)
+        self.assertEqual(packs["AAA"]["actions"], [dict(date="2026-08-25", kind="dividend", value=5, feed=True), dict(date="2026-08-26", kind="split", value=20, feed=True)])
+        self.assertEqual((packs["AAA"]["c"][-2:], flags), ([104, 5.4], []))
+        _, packs, _ = run(26)                                         # an ordinary split of 5: nothing more to explain
+        self.assertEqual(packs["AAA"]["actions"][-1]["value"], 5)
+        _, packs, _ = run(33)                                         # 1.27 beyond it: a rights issue or demerger, not shares
+        self.assertEqual(packs["AAA"]["actions"][-1]["value"], 5)
+
+    def test_a_renamed_stock_is_followed(self):
+        from nse_days import Raw
+        ch = {"NEW": [(feed.date(2026, 8, 26), "AAA")]}
+        files = {"2026-08-25": {"AAA": Raw(5, 7, 4, 6, 5, 1)}, "2026-08-27": {"NEW": Raw(8, 9, 7, 8.5, 6, 1)}}
+        self.assertEqual(feed.official(["AAA"], "2026-08-24", "2026-08-27", lambda d: files.get(d.isoformat()), ch), {"2026-08-25": {"AAA": (5, 6)}, "2026-08-27": {"AAA": (8, 8.5)}})
+        self.assertEqual([feed.renamed("AAA", feed.date(2026, 8, d), ch) for d in (25, 26)], ["AAA", "NEW"])
+
     def test_running_on_its_own_result_changes_nothing(self):
         index, packs, _ = self.run_it(signals={"AAA": ["2026-08-25"]})
         again = feed.extend(index, packs, {"AAA": self.F}, {"AAA": [dict(exDate="2026-08-25", purpose="Dividend Rs 5 Per Share")]}, "2026-08-26", {"AAA": ["2026-08-25"]})

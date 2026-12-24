@@ -88,7 +88,22 @@ def disagreements(ours, theirs, since):
     return sorted(out)
 
 
-def as_traded(frame, after, until):
+def true_split(frame, day, factor, traded):
+    """The split Yahoo reports on `day`, or that times a second one the same day: it reports one action a day (5 for
+    BOSCHLTD's split and bonus of 23 Dec 2026) but moves its prices by both (20). Measured on the last day before it, NSE's
+    traded close over Yahoo's, less what later days are still divided by. `traded`: {day: (open, close)} from NSE."""
+    from eod import second_split
+    over = {}
+    for ts, r in frame.iterrows():
+        d, c = ts.date().isoformat(), num(r.get("Close"))
+        if c and c > 0 and (traded.get(d) or (0, 0))[1]:
+            over[d] = traded[d][1] / c
+    before, on = max((d for d in over if d < day), default=None), min((d for d in over if d >= day), default=None)
+    more = before and on and second_split(over[before] / over[on] / factor)
+    return factor * more if more else factor
+
+
+def as_traded(frame, after, until, traded=None):
     """Yahoo's rows of one stock -> ({day: (open, close)}, [(day, kind, value)]) as traded that day. Yahoo divides every
     earlier price and dividend by a later split; that is undone here, because the page spends real rupees."""
     rows, events = {}, []
@@ -99,7 +114,7 @@ def as_traded(frame, after, until):
         d = ts.date().isoformat()
         f = num(r.get("Stock Splits")) or 0
         if f > 0 and f != 1:
-            splits.append((d, float(f)))
+            splits.append((d, true_split(frame, d, float(f), traded or {})))
     later = lambda d: _product(f for s, f in splits if s > d)                                   # noqa: E731
     for ts, r in frame.iterrows():
         d = ts.date().isoformat()
@@ -149,6 +164,16 @@ def read_signals(path, known):
     return {s: sorted(v) for s, v in out.items()}
 
 
+def renamed(symbol, day, changes):
+    """The symbol a stock of the kit trades under on `day`: HEG became HEGAM, ICICIPRULI ICICILIFE (autumn 2026)."""
+    for _ in range(10):
+        new = [(d, n) for n, was in changes.items() for d, old in was if old == symbol and d <= day]
+        if not new:
+            break
+        symbol = max(new)[1]
+    return symbol
+
+
 def official(symbols, after, until, fetch=None, changes=None, cache=None):
     """NSE's own files -> {day: {symbol: (open, close)}} for the sessions after `after`, prices as traded."""
     from concurrent.futures import ThreadPoolExecutor
@@ -172,7 +197,9 @@ def official(symbols, after, until, fetch=None, changes=None, cache=None):
     days = [first + timedelta(days=i) for i in range(1, (last - first).days + 1)]
     with ThreadPoolExecutor(2) as pool:
         files = list(pool.map(load, days))
-    return {d.isoformat(): {s: (b.open, b.close) for s in symbols if (b := f.get(name_on(s, d, changes)))} for d, f in zip(days, files) if f}
+    now = {s: renamed(s, last, changes) for s in symbols}
+    return {d.isoformat(): {s: (b.open, b.close) for s in symbols if (b := f.get(name_on(now[s], d, changes)) or f.get(name_on(s, d, changes)))}
+            for d, f in zip(days, files) if f}
 
 
 def patiently(ask, log=print, sleep=time.sleep):
@@ -205,7 +232,8 @@ def extend(index, packs, frames, nse, until, signals=None, prices=None, log=prin
     a stock left out was not answered for; `prices`: official()'s. Nothing here talks to a network."""
     kit_end = (index.get("feed") or {}).get("kitAsOf") or index["asOf"]
     calendar = index["calendar"][:bisect_right(index["calendar"], kit_end)]
-    got = {s: as_traded(frames.get(s), kit_end, until) for s in packs}
+    traded = {s: {d: day[s] for d, day in (prices or {}).items() if s in day} for s in packs}
+    got = {s: as_traded(frames.get(s), kit_end, until, traded[s]) for s in packs}
     if prices:
         changed, added = settle(got, {d: v for d, v in prices.items() if kit_end < d <= until})
         log(f"feed: NSE's files changed {changed} of Yahoo's closes and added {added}")
@@ -377,14 +405,20 @@ def main(argv=None):
     if len(empty) > len(names) // 10:
         print("feed: too many are missing (Yahoo busy?); nothing written")
         return 2
+    from nse_days import get, symbol_changes
+    changes = patiently(lambda: symbol_changes(get("/content/equities/symbolchange.csv")))
+    if changes is None:
+        print("feed: NSE's archive not reachable; nothing written")
+        return 2
     if a.nse_cache and a.nse_cache.exists():
         nse = {s: v for s, v in json.loads(a.nse_cache.read_text(encoding="utf8")).items() if v}
     else:
-        nse = ask_nse(names, "2005-01-01", until)
+        now = {renamed(s, date.fromisoformat(until), changes): s for s in names}
+        nse = {now[s]: v for s, v in ask_nse(list(now), "2005-01-01", until).items()}
     if len(nse) < len(names) // 2:
         print(f"feed: NSE's list answered for {len(nse)} stocks only; nothing written")
         return 2
-    prices = patiently(lambda: official(names, kit_end, until, cache=a.day_cache))
+    prices = patiently(lambda: official(names, kit_end, until, changes=changes, cache=a.day_cache))
     if prices is None:
         print("feed: NSE's daily files not reachable; nothing written")
         return 2

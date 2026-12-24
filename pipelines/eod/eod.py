@@ -226,6 +226,13 @@ def split_events(frames: dict, settled: date | None = None) -> list[dict]:
     return out
 
 
+def second_split(extra: float) -> float | None:
+    """What the prices moved by beyond the split Yahoo reported, when only a second split or bonus that day explains it (a
+    ratio of small whole numbers, 4 for a 3:1 bonus); None for anything else, such as a demerger or a rights issue."""
+    ratio = Fraction(extra).limit_denominator(10)
+    return float(ratio) if extra > 1.05 and ratio > 1 and abs(extra / float(ratio) - 1) <= 0.003 else None
+
+
 def measured_factors(actions: list[dict], per: dict, have: dict) -> list[str]:
     """Correct, in place, a split whose factor is not the step Yahoo's own prices took; returns a line per correction.
     Yahoo reports one action a day: for BOSCHLTD's split (x5) and bonus (x4) of 23 Dec 2026 it sent 5 and rescaled by 20,
@@ -239,10 +246,8 @@ def measured_factors(actions: list[dict], per: dict, have: dict) -> list[str]:
         now = next((c.close for c in per.get(a["symbol"], []) if c.day == day), None) if close else None
         if not now or ex <= day or sum(b["symbol"] == a["symbol"] and date.fromisoformat(b["ex_date"]) > day for b in actions) != 1:
             continue
-        extra = close / now / a["factor"]
-        ratio = Fraction(extra).limit_denominator(10)
-        if extra > 1.05 and ratio > 1 and abs(extra / float(ratio) - 1) <= 0.003:
-            true = round(a["factor"] * float(ratio), 6)
+        if more := second_split(close / now / a["factor"]):
+            true = round(a["factor"] * more, 6)
             notes.append(f"{a['symbol']} {a['ex_date']}: Yahoo reports x{a['factor']:g} but rescaled by x{true:g}; stored x{true:g}")
             a["factor"] = true
     return notes
