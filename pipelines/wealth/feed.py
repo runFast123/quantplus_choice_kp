@@ -160,16 +160,32 @@ def official(symbols, after, until, fetch=None, changes=None, cache=None):
         if fetch or not cache:
             return (fetch or fetch_day)(d)
         p = cache / f"{d:%d%m%Y}.csv"
-        if not p.exists():
-            cache.mkdir(parents=True, exist_ok=True)
-            p.write_text(get(f"/products/content/sec_bhavdata_full_{d:%d%m%Y}.csv") or "", encoding="utf8")
-        return parse_day(p.read_text(encoding="utf8"), d)
+        if p.exists() and (p.stat().st_size or d < last - timedelta(days=7)):
+            return parse_day(p.read_text(encoding="utf8"), d)
+        text = get(f"/products/content/sec_bhavdata_full_{d:%d%m%Y}.csv") or ""
+        cache.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf8")       # empty: no session, or a file not published yet, asked for again for a week
+        return parse_day(text, d)
 
     first = date.fromisoformat(after)
-    days = [first + timedelta(days=i) for i in range(1, (date.fromisoformat(until) - first).days + 1)]
-    with ThreadPoolExecutor(4) as pool:
+    last = date.fromisoformat(until)
+    days = [first + timedelta(days=i) for i in range(1, (last - first).days + 1)]
+    with ThreadPoolExecutor(2) as pool:
         files = list(pool.map(load, days))
     return {d.isoformat(): {s: (b.open, b.close) for s in symbols if (b := f.get(name_on(s, d, changes)))} for d, f in zip(days, files) if f}
+
+
+def patiently(ask, log=print, sleep=time.sleep):
+    """ask(), again after each wait when NSE's archive refuses or can't be reached; None when it never answers. With a day
+    cache a second try only asks for what is still missing."""
+    for wait in (*WAITS, None):
+        try:
+            return ask()
+        except (OSError, ValueError) as e:
+            log(f"feed: NSE's daily files not reachable ({str(e)[:120]})" + (f"; asking again in {wait // 60} minutes" if wait else ""))
+            if wait:
+                sleep(wait)
+    return None
 
 
 def settle(got, prices, tol=0.0005):
@@ -368,10 +384,9 @@ def main(argv=None):
     if len(nse) < len(names) // 2:
         print(f"feed: NSE's list answered for {len(nse)} stocks only; nothing written")
         return 2
-    try:
-        prices = official(names, kit_end, until, cache=a.day_cache)
-    except (OSError, ValueError) as e:
-        print(f"feed: NSE's daily files not reachable ({str(e)[:120]}); nothing written")
+    prices = patiently(lambda: official(names, kit_end, until, cache=a.day_cache))
+    if prices is None:
+        print("feed: NSE's daily files not reachable; nothing written")
         return 2
     signals = read_signals(a.signals, set(names)) if a.signals else {}
     index, packs, flags = extend(index, packs, frames, nse, until, signals, prices)

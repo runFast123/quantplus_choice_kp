@@ -18,14 +18,20 @@ concurrency:
 jobs:
   feed:
     runs-on: ubuntu-latest
-    timeout-minutes: 65   # up to 25 of them waiting when NSE's list refuses
+    timeout-minutes: 90   # up to 50 of them waiting when NSE refuses
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -r pipelines/eod/requirements.txt
-      - run: python pipelines/wealth/feed.py --live ${{ (github.event_name == 'schedule' || inputs.write) && '--write' || '' }}
+      # NSE's daily files since the kit, kept between runs: a night asks NSE for one or two of them, not all.
+      - uses: actions/cache@v4
+        with:
+          path: .nse-days
+          key: nse-days-${{ github.run_id }}
+          restore-keys: nse-days-
+      - run: python pipelines/wealth/feed.py --live --day-cache .nse-days ${{ (github.event_name == 'schedule' || inputs.write) && '--write' || '' }}
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

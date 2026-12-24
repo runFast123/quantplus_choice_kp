@@ -155,6 +155,29 @@ class AskNse(unittest.TestCase):
         got, asked, slept = self.ask(lambda s, waits: True)
         self.assertEqual((got, slept, len(asked)), ({}, [600, 900], 15))
 
+    def test_the_daily_files_are_asked_for_again_too(self):
+        tries, slept = [], []
+
+        def ask():
+            tries.append(1)
+            if len(tries) < 3:
+                raise OSError("HTTP Error 403: Forbidden")
+            return {"day": 1}
+        self.assertEqual((feed.patiently(ask, lambda *_: None, slept.append), slept), ({"day": 1}, [600, 900]))
+        self.assertIsNone(feed.patiently(mock.Mock(side_effect=OSError("403")), lambda *_: None, lambda _: None))
+
+    def test_a_kept_file_is_not_asked_for_again_unless_it_was_empty_and_recent(self):
+        from pathlib import Path
+        asked = []
+
+        def get(path):
+            asked.append(path[-12:-4])
+            return None if path.endswith(("25122026.csv", "02122026.csv")) else "SYMBOL"
+        with tempfile.TemporaryDirectory() as d, mock.patch("nse_days.get", get), mock.patch("nse_days.parse_day", lambda t, _: t and {}):
+            for _ in range(2):
+                feed.official(["AAA"], "2026-12-01", "2026-12-26", changes={}, cache=Path(d))
+        self.assertEqual((asked.count("02122026"), asked.count("24122026"), asked.count("25122026"), len(asked)), (1, 1, 2, 26))
+
     def test_one_stock_it_never_answers_for_costs_no_wait(self):
         got, _, slept = self.ask(lambda s, waits: s == "S07")
         self.assertEqual((len(got), slept), (19, []))

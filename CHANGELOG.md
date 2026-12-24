@@ -8,6 +8,8 @@ building something; it may already exist (then check `docs/CODEMAP.md`).
 ### Fixed — QuantGrowth's feed waits when NSE's list refuses (24 Dec 2026)
 - The first scheduled run (23 Dec) got HTTP 403 for all 500 stocks and rightly stored nothing; the price run an hour later was answered. The feed
   now stops after five refusals in a row, waits 10 and then 15 minutes, and goes on from the first stock refused (`feed.py` `ask_nse`).
+- Its second try was refused by NSE's archive of daily files instead: every run fetched all 80 or so since August. They are kept between runs now
+  (`actions/cache`, `--day-cache`), two are asked for at a time, and a refusal is waited out the same way (`patiently`).
 
 ### Added — QuantGrowth shows each signal on the stock's chart (ADR-100, 23 Dec 2026; live since 23 Dec)
 - **"Signals on the chart"** under the answer: pick a chosen stock, see its price over the plan with a ▲ on every bullish signal (one the plan
