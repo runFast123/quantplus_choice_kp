@@ -354,6 +354,17 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   RSI dips after the live history began (Jul–Aug 2025) lack a 200-day slope and use the training median, as the research
   does for missing values.
 
+### ADR-101 · The landing page's video is drawn from code, from real past signals
+**Date** 2026-12-24 · **Status** accepted · **Supersedes** ADR-074 (its video was taken down by ADR-097)
+- **Context:** the page had no picture of the app moving since the old video went, because that one drew the averages behind the signals.
+- **Decision:** `web/scripts/tour/film.html` sets the whole picture for any second; `render.mjs` photographs all 900 frames in Chrome and encodes them.
+  Same fonts, colours and figures as the site, 1080p, two shapes (16:9, and 4:5 for phones). It is remade with one command.
+- **What it may show:** a loss before a gain, both real and both in the trade log next to it; no indicator, average or rule condition; QuantGrowth only as
+  a made-up illustration with no result, because its data is confidential and a rising total would read as a promise.
+- **Trade-offs:** the log is a photograph from 24 Dec 2026 and the Titan prices are a copy (`titan-2026.json`), so neither follows later changes; the
+  film is light in dark mode too. ffmpeg is not a dependency: pass `FFMPEG`.
+- **Rejected:** 21st's video editor again (720p, other fonts, its own shadows and colour ramp); an animation in the page (heavier, and it can't be shared).
+
 ### ADR-100 · QuantGrowth's signal chart: one stock's prices reach the browser
 **Date** 2026-12-23 · **Status** accepted · **Changes** ADR-096 ("the browser never receives prices")
 - **Context:** the owner asked for a chart like the Markets page's, showing when each signal came for a chosen stock. A price chart cannot be drawn
@@ -736,7 +747,7 @@ also removes the only reason to hold third-party trading credentials. Reintroduc
   signal and note on a phone (they are why the radar is there).
 
 ### ADR-074 · A short silent product tour on the landing page, made in 21st's video editor
-**Date** 2026-12-07 · **Status** accepted
+**Date** 2026-12-07 · **Status** superseded by ADR-101
 - **Context:** the landing page explained the Signals Chart and the stock page in words and drawings; visitors never saw
   the real screens working together.
 - **Decision:** a 21-second, silent, 16:9 video built in 21st.dev's video editor from real screenshots (TCS chart and

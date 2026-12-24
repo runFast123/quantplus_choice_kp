@@ -159,19 +159,19 @@ export function ExtensionBody() {
 export function PrivacyBand() {
   return (
     <section id="privacy" className="scroll-mt-8 bg-primary text-primary-foreground">
-      <div className="mx-auto grid max-w-[1240px] gap-12 px-5 py-24 md:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="mx-auto grid max-w-[1240px] gap-8 px-5 py-12 md:gap-12 md:px-8 md:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="reveal">
           <p className="eyebrow !text-primary-foreground/60">Privacy, enforced by the database</p>
-          <h2 className="display mt-4 text-[38px] leading-[1.08] md:text-[48px]">
+          <h2 className="display mt-4 text-[32px] leading-[1.08] md:text-[48px]">
             Your holdings are yours.
             <br />
             <em>Even from your firm.</em>
           </h2>
-          <p className="mt-5 max-w-[30rem] text-[15px] leading-7 text-primary-foreground/75">
+          <p className="mt-4 max-w-[30rem] text-[14px] leading-6 text-primary-foreground/75 md:mt-5 md:text-[15px] md:leading-7">
             Advisory firms and desks can run QuantsPulse as an organisation. Their admins manage seats and plans — and still can&apos;t open a member&apos;s
             portfolio. That isn&apos;t a setting someone can flip; it&apos;s row-level security in Postgres, checked on every query.
           </p>
-          <ul className="mt-8 flex flex-col gap-3 text-[14px] text-primary-foreground/85">
+          <ul className="mt-5 flex flex-col gap-2 text-[13px] text-primary-foreground/85 md:mt-8 md:gap-3 md:text-[14px]">
             <li>AI keys are encrypted with a key that never sits in the database.</li>
             <li>Usage analytics record that a feature was used — never which stock.</li>
             <li>Export everything, or delete your account, from Settings. No email to support.</li>
@@ -306,14 +306,14 @@ export function MorePages({ current, title }: { current?: string; title?: string
   return (
     <>
     {title ? <h2 className="reveal display mb-8 text-[28px] leading-[1.1] md:text-[32px]">{title}</h2> : null}
-    <ul className={clsx("grid gap-4 sm:grid-cols-2", list.length > 3 ? "lg:grid-cols-4" : "lg:grid-cols-3")} data-testid="site-pages">
+    <ul className={clsx("grid grid-cols-2 gap-3 md:gap-4", list.length > 3 ? "lg:grid-cols-4" : "lg:grid-cols-3")} data-testid="site-pages">
       {list.map(([href, title, body]) => (
-        <li key={href} className="reveal">
+        <li key={href} className="reveal min-w-0">
           <Tilt max={6} className="h-full">
-            <Link href={href} className="panel group flex h-full flex-col p-5 transition-colors hover:border-foreground/25">
-              <h3 className="display text-[22px]">{title}</h3>
-              <p className="mt-2 flex-1 text-[13.5px] leading-6 text-muted-foreground">{body}</p>
-              <span className="mt-4 inline-flex items-center gap-1 text-[13px] font-medium">
+            <Link href={href} className="panel group flex h-full flex-col p-3 transition-colors sm:p-5 hover:border-foreground/25">
+              <h3 className="display text-[18px] leading-snug sm:text-[22px]">{title}</h3>
+              <p className="mt-1.5 flex-1 text-[12.5px] leading-5 text-muted-foreground sm:mt-2 sm:text-[13.5px] sm:leading-6">{body}</p>
+              <span className="mt-2 inline-flex items-center gap-1 text-[13px] sm:mt-4 font-medium">
                 Open <ArrowRightIcon size={13} className="transition-transform group-hover:translate-x-0.5" aria-hidden />
               </span>
             </Link>

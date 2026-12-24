@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useReducedMotion } from "./money-race";
+import { useReducedMotion } from "@/lib/use-reduced-motion";
 
 /**
  * A whole number that counts up once when it comes into view (landing.md: marketing only). The prerendered page and

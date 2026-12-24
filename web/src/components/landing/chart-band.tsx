@@ -29,7 +29,7 @@ export function ChartBand() {
 
   return (
     <section aria-labelledby="on-chart" className="bg-foreground text-background">
-      <div className="mx-auto grid max-w-[1240px] items-center gap-10 px-5 py-20 md:px-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:py-28">
+      <div className="mx-auto grid max-w-[1240px] items-center gap-10 px-5 py-12 md:px-8 md:py-20 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:py-28">
         <div>
           <h2 id="on-chart" className="display text-[34px] leading-[1.1] md:text-[44px]">
             On your broker&apos;s chart.

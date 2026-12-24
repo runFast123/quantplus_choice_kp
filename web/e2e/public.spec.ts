@@ -74,6 +74,52 @@ test.describe("public site @mobile", () => {
     await ctx.close();
   });
 
+  test("landing: the video loads only when reached, plays on screen, stops by hand and stays still with reduce motion (ADR-101)", async ({ page, browser, isMobile }, info) => {
+    const cut = isMobile ? "tall" : "wide";
+    const asked: string[] = [];
+    page.on("request", (r) => r.url().endsWith(".mp4") && asked.push(r.url()));
+    await page.goto("/");
+    const video = page.getByTestId("product-video");
+    const paused = () => video.evaluate((v: HTMLVideoElement) => v.paused);
+    await page.waitForTimeout(1500);
+    expect(asked).toEqual([]); // nothing is fetched for a visitor who never scrolls to it
+
+    await page.getByRole("heading", { name: "Watch it in 30 seconds." }).scrollIntoViewIfNeeded();
+    await video.evaluate((v) => v.scrollIntoView({ block: "center" }));
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime), { timeout: 15_000 }).toBeGreaterThan(0.3);
+    expect(asked.every((u) => u.includes(`-${cut}.mp4`)) && asked.length > 0).toBe(true); // the cut for this screen, not both
+    expect(await video.evaluate((v: HTMLVideoElement) => Math.round(v.duration))).toBe(30);
+
+    const toggle = page.getByTestId("product-video-toggle");
+    await toggle.click();
+    await expect.poll(paused).toBe(true);
+    await expect(toggle).toHaveAccessibleName("Play the video");
+    // a pause by hand stays after scrolling away and back
+    await page.evaluate(() => scrollTo(0, 0));
+    await page.waitForTimeout(400);
+    await video.evaluate((v) => v.scrollIntoView({ block: "center" }));
+    await page.waitForTimeout(600);
+    expect(await paused()).toBe(true);
+    await expectNoHorizontalOverflow(page);
+    for (const dark of [false, true]) {
+      await page.evaluate((d) => document.documentElement.classList.toggle("dark", d), dark);
+      await page.waitForTimeout(400);
+      const { violations } = await new AxeBuilder({ page }).include('section[aria-labelledby="tour"]').withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+      expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+    }
+
+    const calm = await browser.newContext({ ...info.project.use, reducedMotion: "reduce" });
+    const quiet = await calm.newPage();
+    await quiet.goto("/");
+    const still = quiet.getByTestId("product-video");
+    await still.evaluate((v) => v.scrollIntoView({ block: "center" }));
+    await quiet.waitForTimeout(1200);
+    expect(await still.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
+    await quiet.getByRole("button", { name: "Play the video" }).click();
+    await expect.poll(() => still.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
+    await calm.close();
+  });
+
   test("landing: every closed trade on its rule's tray, the totals from the snapshot, a note on hover and a table (ADR-080)", async ({ page }) => {
     const n = (v: number) => v.toLocaleString("en-IN");
     await page.goto("/");

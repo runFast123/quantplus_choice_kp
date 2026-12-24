@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
+import { MiniCandles, series } from "./mini-candles";
 import "./landing.css";
 
 /**
@@ -14,6 +15,10 @@ const STEPS = [
   { time: "5 pm", title: "Four rules check every stock.", line: "The same rules, the same way, for every stock. Nothing is picked by hand." },
   { time: "Evening", title: "You get the signal.", line: "A trend signal stays open until its closing signal. Long-term signals have none." },
 ] as const;
+
+// made-up series for the examples
+const DAY = series([1, 2, -1, 1, -2, -1, 2, 3, -1, 1, 2, -2, 3, 1, -1, 2, 4, -1, 2, 3, -2, 1, 3, 2]);
+const SIGNAL = series([-2, -1, 1, -2, -1, 1, -1, 1, 1, -1, 2, 4, 1, -1, 2, 2, -1, 3, 1, 2]);
 
 export function StepsStory() {
   const refs = useRef<(HTMLLIElement | null)[]>([]);
@@ -40,7 +45,7 @@ export function StepsStory() {
               refs.current[i] = el;
             }}
             data-i={i}
-            className="flex min-h-0 flex-col justify-center py-6 lg:min-h-[62vh]"
+            className="flex min-h-0 flex-col justify-center py-3 lg:min-h-[44vh]"
           >
             <p className="num text-[12px] uppercase tracking-[0.08em] text-muted-foreground">{s.time}</p>
             <h3 className={clsx("display mt-2 text-[28px] leading-tight transition-colors duration-500 md:text-[34px]", active === i ? "text-foreground" : "lg:text-foreground/35")}>
@@ -49,14 +54,14 @@ export function StepsStory() {
             <p className={clsx("mt-2 max-w-[28rem] text-[15px] leading-7 transition-colors duration-500", active === i ? "text-muted-foreground" : "lg:text-muted-foreground/50")}>
               {s.line}
             </p>
-            <div className="mt-6 lg:hidden" aria-hidden>
+            <div className="mt-3 h-[220px] lg:hidden" aria-hidden>
               <Picture i={i} on />
             </div>
           </li>
         ))}
       </ol>
       <div className="relative hidden lg:block" aria-hidden>
-        <div className="sticky top-[18vh] h-[420px]">
+        <div className="sticky top-[calc(50vh-180px)] h-[360px]">
           {STEPS.map((_, i) => (
             <div key={i} className={clsx("ss-pic absolute inset-0", active === i && "ss-on")}>
               <Picture i={i} on={active === i} />
@@ -71,20 +76,11 @@ export function StepsStory() {
 function Picture({ i, on }: { i: number; on: boolean }) {
   if (i === 0) {
     // the day's candles, the last one marked "close"
-    const bars = [62, 48, 70, 55, 80, 66, 90, 74, 98, 86, 110, 104];
     return (
-      <div className="panel flex h-full min-h-[260px] flex-col justify-end gap-3 p-6">
+      <div className="panel flex h-full flex-col gap-3 p-4 lg:p-6">
         <p className="eyebrow">NSE · official close</p>
-        <div className="flex flex-1 items-end gap-2">
-          {bars.map((h, k) => (
-            <span
-              key={k}
-              className={clsx("ss-grow flex-1 rounded-sm", k % 3 === 1 ? "bg-loss/80" : "bg-gain/85")}
-              style={{ height: `${h * 1.8}px`, transitionDelay: `${k * 40}ms`, transform: on ? "none" : "scaleY(0.1)" }}
-            />
-          ))}
-        </div>
-        <p className="num text-right text-[12px] text-muted-foreground">close · 3:30 pm IST</p>
+        <MiniCandles data={DAY} note="3:30 pm close ▾" grown={on} className="min-h-0 flex-1" />
+        <p className="text-[12px] text-muted-foreground">Example chart</p>
       </div>
     );
   }
@@ -92,39 +88,44 @@ function Picture({ i, on }: { i: number; on: boolean }) {
     // a field of stocks; the ones a rule fired on light up
     const lit = new Set([7, 23, 31, 48, 56, 70, 85, 99, 112, 127]);
     return (
-      <div className="panel flex h-full min-h-[260px] flex-col gap-4 p-6">
+      <div className="panel flex h-full flex-col gap-3 p-4 lg:p-6">
         <p className="eyebrow">Every stock, every rule</p>
-        <div className="grid flex-1 grid-cols-[repeat(16,minmax(0,1fr))] content-center gap-1.5">
+        {/* one drawing, so it always fits its box: 18 across, 8 down */}
+        <svg viewBox="0 0 18 8" className="min-h-0 w-full flex-1">
           {Array.from({ length: 144 }, (_, k) => (
-            <span
+            <circle
               key={k}
-              className={clsx("ss-dot aspect-square rounded-full", lit.has(k) && on ? "bg-gain" : "bg-foreground/12")}
+              cx={(k % 18) + 0.5}
+              cy={Math.floor(k / 18) + 0.5}
+              r="0.38"
+              className={clsx("ss-dot", lit.has(k) && on ? "fill-gain" : "fill-foreground/12")}
               style={{ transitionDelay: lit.has(k) ? `${300 + (k % 9) * 60}ms` : "0ms" }}
             />
           ))}
-        </div>
+        </svg>
         <p className="text-[12px] text-muted-foreground">Lit: stocks a rule fired on today (example)</p>
       </div>
     );
   }
   return (
-    <div className="panel flex h-full min-h-[260px] flex-col overflow-hidden">
-      <div className="flex items-center justify-between border-b border-border px-5 py-4">
+    <div className="panel flex h-full flex-col overflow-hidden">
+      <div className="flex items-center justify-between border-b border-border px-4 py-2 lg:px-5 lg:py-4">
         <div>
           <p className="text-[14px] font-semibold">Example stock</p>
           <p className="text-[12px] text-muted-foreground">Trend Strength · this evening</p>
         </div>
         <span className="rounded bg-gain-soft px-2 py-0.5 text-[12px] font-semibold text-gain">▲ Bullish</span>
       </div>
-      <dl className="grid flex-1 grid-cols-3 content-center text-[12px]">
+      <MiniCandles data={SIGNAL} marks={[{ at: 11, dir: "up" }]} grown={on} className="mx-4 my-1 min-h-0 flex-1 lg:mx-5 lg:my-3" />
+      <dl className="grid grid-cols-3 border-t border-border text-[11px] lg:text-[12px]">
         {[["Signal", "₹842.10", ""], ["Safety level", "₹781.40", "text-loss"], ["Status", "Open", ""]].map(([k, v, c], n) => (
-          <div key={k} className={clsx("ss-rise border-l border-border px-5 py-6 first:border-l-0", on && "ss-on")} style={{ transitionDelay: `${n * 90}ms` }}>
+          <div key={k} className={clsx("ss-rise border-l border-border px-3 py-1.5 first:border-l-0 lg:px-5 lg:py-3", on && "ss-on")} style={{ transitionDelay: `${n * 90}ms` }}>
             <dt className="text-muted-foreground">{k}</dt>
-            <dd className={`num mt-1 text-[20px] ${c}`}>{v}</dd>
+            <dd className={`num mt-0.5 text-[15px] lg:text-[20px] ${c}`}>{v}</dd>
           </div>
         ))}
       </dl>
-      <p className="border-t border-border px-5 py-3 text-[12px] text-muted-foreground">Example signal. Research, not advice.</p>
+      <p className="border-t border-border px-4 py-1.5 text-[11px] text-muted-foreground lg:px-5 lg:py-2.5 lg:text-[12px]">Example signal. Research, not advice.</p>
     </div>
   );
 }

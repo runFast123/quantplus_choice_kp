@@ -7,6 +7,7 @@ import { SessionButtonLink } from "@/components/marketing/session-links";
 import { ChartBand } from "@/components/landing/chart-band";
 import { CountUp } from "@/components/landing/count-up";
 import { FeatureGrid } from "@/components/landing/feature-grid";
+import { ProductVideo } from "@/components/landing/product-video";
 import { CloseScene } from "@/components/landing/close-scene";
 import { TrustPoints, WorksWith } from "@/components/landing/proof";
 import { StepsStory } from "@/components/landing/steps-story";
@@ -18,9 +19,10 @@ import { SITE_URL } from "@/lib/env";
 import { ButtonLink } from "@/components/ui/button";
 
 /**
- * The home page (ADR-055): the hero, the ticker, a card for each public page, the privacy band and three common
- * questions. The method, the Chrome extension, pricing and the full FAQ each have their own page, so each can rank
- * for its own searches; old /#section links are forwarded there. Prerendered (ADR-058): the "account deleted" note
+ * The home page (ADR-055): the hero, the brokers strip, the 30-second video, four numbers, how it works, what's
+ * inside, the chart band, the tested trades, the privacy band, a card for each public page and three common questions.
+ * The method, the Chrome extension, pricing and the full FAQ each have their own page, so each can rank for its own
+ * searches; old /#section links are forwarded there. Prerendered (ADR-058): the "account deleted" note
  * and the signed-in hero button are client islands.
  */
 const TITLE = "QuantsPulse: rule-based signals for NSE stocks";
@@ -82,10 +84,19 @@ export default async function Home() {
 
         <WorksWith />
 
-        {/* ---------------- ₹1 lakh, followed two ways (the USP, in numbers) ---------------- */}
+        {/* ---------------- The video (ADR-101) ---------------- */}
+        <section aria-labelledby="tour" className="mx-auto max-w-[1240px] px-5 pt-12 md:px-8 md:pt-24">
+          <h2 id="tour" className="reveal display text-center text-[34px] leading-[1.1] md:text-[46px]">
+            Watch it in 30 seconds.
+          </h2>
+          <div className="mt-8 md:mt-12">
+            <ProductVideo />
+          </div>
+        </section>
+
         {/* ---------------- Numbers ---------------- */}
-        <section aria-label="In numbers" className="mx-auto max-w-[1240px] px-5 pt-20 md:px-8">
-          <dl className="grid grid-cols-2 gap-y-8 border-y border-border py-10 md:grid-cols-4">
+        <section aria-label="In numbers" className="mx-auto max-w-[1240px] px-5 pt-12 md:px-8 md:pt-20">
+          <dl className="grid grid-cols-2 gap-x-3 gap-y-6 border-y border-border py-8 md:grid-cols-4 md:gap-y-8 md:py-10">
             {(
               [
                 [3600, "+", "NSE listings checked"],
@@ -94,8 +105,8 @@ export default async function Home() {
                 [5, " pm", "IST, every weekday"],
               ] as const
             ).map(([n, suf, label]) => (
-              <div key={label} className="flex flex-col-reverse items-center text-center">
-                <dt className="mt-2 text-[13px] text-muted-foreground">{label}</dt>
+              <div key={label} className="flex flex-col-reverse items-center justify-end text-center">
+                <dt className="mt-2 text-balance text-[13px] leading-5 text-muted-foreground">{label}</dt>
                 <dd className="num text-[34px] leading-none md:text-[42px]">
                   <CountUp to={n} suffix={suf} />
                 </dd>
@@ -105,7 +116,7 @@ export default async function Home() {
         </section>
 
         {/* ---------------- How it works: a scroll story ---------------- */}
-        <section aria-labelledby="how" className="mx-auto max-w-[1240px] px-5 pt-24 md:px-8">
+        <section aria-labelledby="how" className="mx-auto max-w-[1240px] px-5 pt-12 md:px-8 md:pt-24">
           <h2 id="how" className="reveal display text-center text-[34px] leading-[1.1] md:text-[46px]">
             How it works.
           </h2>
@@ -115,11 +126,11 @@ export default async function Home() {
         </section>
 
         {/* ---------------- What's inside: small live pieces of the app ---------------- */}
-        <section aria-labelledby="inside" className="mx-auto max-w-[1240px] px-5 py-24 md:px-8">
+        <section aria-labelledby="inside" className="mx-auto max-w-[1240px] px-5 py-12 md:px-8 md:py-24">
           <h2 id="inside" className="reveal display text-center text-[34px] leading-[1.1] md:text-[46px]">
             Everything after the close, in one place.
           </h2>
-          <div className="mt-12">
+          <div className="mt-8 md:mt-12">
             <FeatureGrid />
           </div>
         </section>
@@ -127,14 +138,14 @@ export default async function Home() {
         <ChartBand />
 
         {/* ---------------- Trust, by design ---------------- */}
-        <section aria-labelledby="trust" className="mx-auto max-w-[1240px] px-5 py-24 md:px-8">
+        <section aria-labelledby="trust" className="mx-auto max-w-[1240px] px-5 py-12 md:px-8 md:py-24">
           <h2 id="trust" className="reveal display text-center text-[34px] leading-[1.1] md:text-[46px]">
             Built to be trusted.
           </h2>
-          <div className="mt-12">
+          <div className="mt-8 md:mt-12">
             <TradeField field={publicField(TRADE_FIELD, liveKeys)} />
           </div>
-          <div className="mt-16">
+          <div className="mt-10 md:mt-16">
             <TrustPoints />
           </div>
         </section>
@@ -142,7 +153,7 @@ export default async function Home() {
         <PrivacyBand />
 
         {/* ---------------- One page each ---------------- */}
-        <section aria-labelledby="explore" className="mx-auto max-w-[1240px] px-5 pt-24 md:px-8">
+        <section aria-labelledby="explore" className="mx-auto max-w-[1240px] px-5 pt-12 md:px-8 md:pt-24">
           <h2 id="explore" className="reveal display text-[30px] leading-[1.1] md:text-[36px]">
             Read more.
           </h2>
@@ -152,7 +163,7 @@ export default async function Home() {
         </section>
 
         {/* ---------------- A few questions; the rest on /faq ---------------- */}
-        <section aria-labelledby="questions" className="mx-auto max-w-[1240px] px-5 py-24 md:px-8">
+        <section aria-labelledby="questions" className="mx-auto max-w-[1240px] px-5 py-12 md:px-8 md:py-24">
           <div className="reveal grid gap-4 md:grid-cols-[220px_1fr]">
             <p className="eyebrow pt-3">Questions</p>
             <div>
@@ -168,8 +179,8 @@ export default async function Home() {
         </section>
 
         {/* ---------------- Close ---------------- */}
-        <section aria-labelledby="start" className="mx-auto max-w-[1240px] px-5 pb-24 md:px-8">
-          <div className="reveal panel flex flex-col items-center gap-5 px-6 py-14 text-center">
+        <section aria-labelledby="start" className="mx-auto max-w-[1240px] px-5 pb-12 md:px-8 md:pb-24">
+          <div className="reveal panel flex flex-col items-center gap-5 px-6 py-8 text-center md:py-14">
             <h2 id="start" className="display text-[32px] leading-[1.1] md:text-[42px]">Start with three free months.</h2>
             <SessionButtonLink href="/signup" signedInHref="/app" signedInLabel="Open the desk" size="lg">
               Open an account

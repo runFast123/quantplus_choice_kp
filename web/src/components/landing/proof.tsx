@@ -38,14 +38,14 @@ const POINTS = [
 
 export function TrustPoints() {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="trust-points">
+    <ul className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4" data-testid="trust-points">
       {POINTS.map(({ icon: Icon, title, line }, i) => (
-        <li key={title} className="fg-rise panel flex flex-col gap-3 p-5" style={{ animationDelay: `${i * 60}ms` }}>
-          <span className="grid size-10 place-items-center rounded-full bg-foreground text-background">
+        <li key={title} className="fg-rise panel flex min-w-0 flex-col gap-2 p-3 sm:gap-3 sm:p-5" style={{ animationDelay: `${i * 60}ms` }}>
+          <span className="grid size-8 place-items-center sm:size-10 rounded-full bg-foreground text-background">
             <Icon size={18} aria-hidden />
           </span>
-          <p className="text-[15px] font-semibold">{title}</p>
-          <p className="text-[13.5px] leading-6 text-muted-foreground">{line}</p>
+          <p className="text-[13.5px] font-semibold leading-snug sm:text-[15px]">{title}</p>
+          <p className="text-[12.5px] leading-5 text-muted-foreground sm:text-[13.5px] sm:leading-6">{line}</p>
         </li>
       ))}
     </ul>

@@ -5,6 +5,17 @@ All notable changes. Format: [Keep a Changelog](https://keepachangelog.com/en/1.
 building something; it may already exist (then check `docs/CODEMAP.md`).
 ## [Unreleased]
 
+### Added — a new video on the landing page, and a clearer page around it (ADR-101, 24 Dec 2026)
+- **"Watch it in 30 seconds."** after the brokers strip: the close, four rules reading every stock, two real past signals on Titan (one down 5.52%,
+  the next up 16.42%), the same two rows in its trade log, QuantGrowth on a made-up price, the sign-up. 1080p, silent, a wide cut and a taller one
+  for phones. It replaces the video taken down on 23 Dec, which drew the averages behind the signals; this one shows no indicator (ADR-097).
+- `web/scripts/tour/` draws it frame by frame from `film.html` in the site's own fonts (`render.mjs`, needs ffmpeg); `ProductVideo` plays it only on
+  screen, loads nothing before that and only the cut for the visitor's screen, and never plays by itself with reduce motion. e2e in `public.spec.ts`.
+- **What's inside:** the six cards follow the app of today: signals on the chart and QuantGrowth are new, miniatures look like the app
+  (`feature-grid.tsx`, `mini-candles.tsx`). "How it works" uses real-looking candles and a signal card, with less empty space.
+- **Phones:** 1,400 px shorter with the video in; trust points and "Read more" two to a row (`MorePages` on the other public pages too).
+- Removed the unused `MoneyRace`; its `useReducedMotion` is now `lib/use-reduced-motion.ts`.
+
 ### Fixed — QuantGrowth's feed waits when NSE's list refuses (24 Dec 2026)
 - The first scheduled run (23 Dec) got HTTP 403 for all 500 stocks and rightly stored nothing; the price run an hour later was answered. The feed
   now stops after five refusals in a row, waits 10 and then 15 minutes, and goes on from the first stock refused (`feed.py` `ask_nse`).

@@ -107,7 +107,6 @@ Requirement IDs refer to `docs/BRD.md`.
       rule (closing prices) keeps it open. Hide it or re-test it for the ADR-086 rules (owner's call).
 - [ ] When Yahoo publishes late, stocks sit on two dates (21 Dec 2026: 637 of ~3,600 had the new day) and the Overview's
       rose/fell line mixes them; count one session only.
-- [ ] The landing page's product tour video (ADR-074) still shows the older stock page (Signals Chart, five answers, buy/exit marks); record it again.
 - [ ] The database stalls now and then: a read that takes under a second can take almost 8 (its plan has 224 MB of cache for 535 MB of data;
   about 1 trade edit in 27 took 13 s under test). Needs a bigger plan or less stored data
 - [ ] QuantGrowth's feed (ADR-099) makes no signals, they end 24 Aug 2026 until the owner sends more; demergers and rights issues are noted, not modelled

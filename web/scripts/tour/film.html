@@ -1,0 +1,213 @@
+<!doctype html>
+<meta charset="utf-8" />
+<!-- The landing page's product video, drawn frame by frame: seek(t) sets the whole picture for second t (render.mjs). -->
+<style>
+  :root { --bg:#E9E4D8; --card:#F4EFE4; --fg:#1E1E1E; --mut:#5E5A52; --bd:#D2CBBB; --gain:#0F7B5C; --loss:#C2410C; --gi:#0B6A4E; --li:#A8380B; --coral:#F26A4B; }
+  * { box-sizing:border-box; margin:0; }
+  html,body { background:var(--bg); overflow:hidden; }
+  body { font-family:Inter,sans-serif; color:var(--fg); -webkit-font-smoothing:antialiased; font-feature-settings:"cv11","ss01"; }
+  #film { position:relative; overflow:hidden; background:var(--bg); }
+  .layer { position:absolute; inset:0; }
+  .abs { position:absolute; }
+  .serif { font-family:"Playfair Display",serif; letter-spacing:-0.012em; line-height:1.08; font-weight:500; }
+  .mono { font-family:"JetBrains Mono",Inter,monospace; font-variant-numeric:tabular-nums; }
+  .mut { color:var(--mut); }
+  .mask { display:block; overflow:hidden; padding-bottom:.18em; margin-bottom:-.18em; }
+  .mask > span { display:block; }
+  .card { background:var(--card); border:2px solid var(--bd); border-radius:20px; }
+  .chip { display:inline-flex; align-items:center; gap:.4em; border-radius:10px; padding:.32em .7em; font-weight:600; }
+  .g { color:var(--gi); background:color-mix(in oklab,var(--gi) 10%,var(--card)); } .l { color:var(--li); background:color-mix(in oklab,var(--li) 10%,var(--card)); }
+  svg { display:block; overflow:visible; }
+</style>
+<div id="film"></div>
+<script>
+const TALL = new URLSearchParams(location.search).get("v") === "tall";
+const W = TALL ? 1080 : 1920, H = TALL ? 1350 : 1080, M = TALL ? 64 : 104;
+const DUR = 30;
+const film = document.getElementById("film"); film.style.width = W + "px"; film.style.height = H + "px";
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const p = (t, a, b) => clamp((t - a) / (b - a));
+const out = (x) => 1 - Math.pow(1 - x, 4);
+const io = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const mix = (a, b, x) => a + (b - a) * x;
+const el = (html) => { const d = document.createElement("div"); d.innerHTML = html.trim(); return d.firstChild; };
+const add = (parent, html) => parent.appendChild(el(html));
+const NS = "http://www.w3.org/2000/svg";
+const s = (parent, tag, at) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); parent.appendChild(n); return n; };
+
+/** A headline whose lines rise out of a mask at `a` and leave upwards at `b`. */
+function headline(parent, lines, size, x, y, a, b, w, align = "left") {
+  const n = add(parent, `<div class="abs serif" style="left:${x}px;top:${y}px;width:${w}px;font-size:${size}px;text-align:${align}">${lines.map((l) => `<span class="mask"><span>${l}</span></span>`).join("")}</div>`);
+  const inner = [...n.querySelectorAll(".mask > span")];
+  return (t) => {
+    n.style.visibility = t >= a && t < b + 0.5 ? "visible" : "hidden";
+    inner.forEach((e, i) => { const q = out(p(t, a + i * 0.12, a + 0.8 + i * 0.12)), r = io(p(t, b, b + 0.45)); e.style.transform = `translateY(${(1 - q) * 112 - r * 118}%)`; });
+  };
+}
+const fade = (n, t, a, b, da = 0.5, db = 0.4) => { n.style.opacity = Math.min(p(t, a, a + da), 1 - p(t, b, b + db)); };
+const steps = [];
+
+/* ---------- 1. The close, and the reading of every stock ---------- */
+function sceneClose() {
+  const L = add(film, `<div class="layer"></div>`);
+  const cols = TALL ? 48 : 90, rows = TALL ? 75 : 40; // 3,600 dots
+  const gx = (W - M * 2) / (cols - 1), top = TALL ? 330 : 330, gy = (H - top - (TALL ? 110 : 96)) / (rows - 1);
+  const cv = add(L, `<canvas class="abs" width="${W}" height="${H}" style="left:0;top:0"></canvas>`), c = cv.getContext("2d");
+  const lit = new Map(); let seed = 48271; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  while (lit.size < 22) lit.set(Math.floor(rnd() * cols * rows), 1);
+  const hero = { c: Math.round(cols * 0.62), r: Math.round(rows * 0.42) }; lit.set(hero.r * cols + hero.c, 2);
+  const hx = M + hero.c * gx, hy = top + hero.r * gy;
+  const time = add(L, `<div class="abs mono mut" style="left:${M}px;top:${TALL ? 72 : 84}px;font-size:${TALL ? 30 : 32}px"></div>`);
+  const h1 = headline(L, ["The market closes."], TALL ? 82 : 104, M, TALL ? 122 : 134, 0.15, 2.0, W - M * 2);
+  const h2 = headline(L, TALL ? ["Four rules read", "every NSE stock."] : ["Four rules read every NSE stock."], TALL ? 78 : 104, M, TALL ? 118 : 134, 2.35, 99, W - M * 2);
+  steps.push((t) => {
+    L.style.display = t < 6.4 ? "block" : "none"; if (t >= 6.4) return;
+    h1(t); h2(t);
+    const minutes = t < 1.6 ? mix(15 * 60 + 12, 15 * 60 + 30, out(p(t, 0.1, 1.2))) : mix(15 * 60 + 30, 17 * 60, io(p(t, 1.9, 2.8)));
+    const hh = Math.floor(minutes / 60), mm = Math.floor(minutes % 60); time.textContent = `${hh - 12}:${String(mm).padStart(2, "0")} pm`;
+    c.clearRect(0, 0, W, H);
+    const scan = mix(-0.05, 1.08, io(p(t, 2.5, 4.6)));
+    for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) {
+      const u = k / cols, i = r * cols + k, on = lit.get(i), born = out(p(t, 0.3 + (u + r / rows) * 0.7, 0.9 + (u + r / rows) * 0.7));
+      if (born <= 0) continue;
+      const near = Math.max(0, 1 - Math.abs(scan - u) / 0.045), read = scan > u ? 1 : 0;
+      let rad = (TALL ? 4.6 : 4.4) * born * (1 + near * 0.55), col = `rgba(30,30,30,${0.13 + near * 0.6 + read * 0.05})`;
+      if (on && read) { const g = out(clamp((scan - u) / 0.12)); rad = mix(rad, TALL ? 9 : 9, g); col = `rgb(15,123,92)`; }
+      c.fillStyle = col; c.beginPath(); c.arc(M + k * gx, top + r * gy, rad, 0, 7); c.fill();
+    }
+    // the picked stock: a ring closes on it, then the chart opens out of it
+    const ring = out(p(t, 4.55, 5.1)); if (ring > 0) { c.strokeStyle = `rgba(15,123,92,${ring})`; c.lineWidth = 4; c.beginPath(); c.arc(hx, hy, mix(120, 26, ring), 0, 7); c.stroke(); }
+  });
+  return { hx, hy };
+}
+
+/* ---------- 2. One stock: the signal, its close, and the next one ---------- */
+function sceneChart(DATA, hero) {
+  const L = add(film, `<div class="layer" style="background:var(--bg)"></div>`), C = DATA.candles;
+  const at = (d) => C.findIndex((x) => x[0] === d);
+  const A = DATA.trades[0], B = DATA.trades[1], a0 = at(A[0]), a1 = at(A[2]), b0 = at(B[0]), b1 = at(B[2]), last = C.length - 1;
+  const y0 = TALL ? 330 : 268, ch = H - y0 - (TALL ? 120 : 92), cw = W - M * 2;
+  const heads = [[["A signal comes.", "You see the day."], ["A signal comes. You see the day."], 6.2, 8.5], [["It closes at a loss.", "You see that too."], ["It closes at a loss. You see that too."], 9.0, 10.3], [["The next one runs", "until its rule closes it."], ["The next one runs until its rule closes it."], 10.75, 99]]
+    .map(([tall, wide, a, b]) => headline(L, TALL ? tall : wide, TALL ? 74 : 82, M, TALL ? 96 : 110, a, b, W - M * 2));
+  const card = add(L, `<div class="abs card" style="left:${M}px;top:${y0}px;width:${cw}px;height:${ch}px"></div>`);
+  add(card, `<div class="abs" style="left:${TALL ? 34 : 44}px;top:${TALL ? 28 : 32}px;font-size:${TALL ? 30 : 32}px;font-weight:600">Titan Company <span class="mut" style="font-weight:400;font-size:.82em;margin-left:.5em">Trend Acceleration</span></div>`);
+  const day = add(card, `<div class="abs mono mut" style="right:${TALL ? 34 : 44}px;top:${TALL ? 32 : 36}px;font-size:${TALL ? 25 : 27}px"></div>`);
+  const px = TALL ? 34 : 44, ptop = TALL ? 150 : 128, pbot = TALL ? 96 : 84, axis = TALL ? 96 : 116;
+  const pw = cw - px * 2 - axis, ph = ch - ptop - pbot, z = TALL ? 15 : 16;
+  // the view starts close on the first trade and draws back as the second one runs
+  let span = 0, lo = 0, hi = 0;
+  const X = (i) => px + (i + 0.5) * (pw / span), Y = (v) => ptop + ((hi - v) / (hi - lo)) * ph;
+  const svg = s(card, "svg", { width: cw, height: ch }); svg.style.cssText = "position:absolute;left:0;top:0";
+  const label = { fill: "#5E5A52", "font-family": "JetBrains Mono", "font-size": TALL ? 21 : 23 };
+  const grid = [4000, 4100, 4200, 4300, 4400, 4250, 4500, 4750, 5000].map((v, n) => { const g = s(svg, "g", {}), l = s(g, "line", { x1: px, x2: px + pw, stroke: "#D2CBBB", "stroke-width": 1.5, "stroke-dasharray": "2 7" }), x = s(g, "text", { x: cw - px, "text-anchor": "end", ...label }); x.textContent = v.toLocaleString("en-IN"); return { v, g, l, x, near: n < 5, far: n === 0 || n > 4 }; });
+  const months = C.flatMap((x, i) => { if (!i || x[0].slice(5, 7) === C[i - 1][0].slice(5, 7)) return []; const e = s(svg, "text", { y: ch - (TALL ? 34 : 30), ...label }); e.textContent = ["Jun", "Jul", "Aug", "Sep"][+x[0].slice(5, 7) - 6]; return [{ e, i }]; });
+  const zone = (i0, i1, e, x, up) => ({ r: s(svg, "rect", { fill: up ? "#0F7B5C" : "#C2410C", opacity: 0.13, rx: 4 }), l: s(svg, "line", { stroke: "#1E1E1E", "stroke-width": 2.5, "stroke-dasharray": "3 8", "stroke-linecap": "round" }), i0, i1, e, x });
+  const zA = zone(a0, a1, A[1], A[3], false), zB = zone(b0, b1, B[1], B[3], true);
+  const bars = C.map(([, o, , , c]) => { const col = c >= o ? "#0F7B5C" : "#C2410C", g = s(svg, "g", {}); return { g, w: s(g, "line", { stroke: col, "stroke-width": 2 }), b: s(g, "rect", { fill: col, rx: 1.5 }) }; });
+  const mark = (i, up) => { const g = s(svg, "g", {}), col = up ? "#0B6A4E" : "#A8380B", k = up ? 1 : -1;
+    s(g, "path", { d: `M0 0 L${z} ${k * z * 1.55} L${-z} ${k * z * 1.55} Z`, fill: col });
+    const x = s(g, "text", { y: up ? z * 1.55 + 32 : -z * 1.55 - 13, "text-anchor": "middle", fill: col, "font-family": "Inter", "font-weight": 600, "font-size": TALL ? 25 : 26, stroke: "#F4EFE4", "stroke-width": 7, "stroke-linejoin": "round", "paint-order": "stroke" }); x.textContent = up ? "Bullish" : "Bearish";
+    return (t, a, named = 1) => { const q = out(p(t, a, a + 0.55)), near3 = C.slice(i - 1, i + 2), y = up ? Y(Math.min(...near3.map((c) => c[3]))) + 16 : Y(Math.max(...near3.map((c) => c[2]))) - 16; x.setAttribute("opacity", named); g.setAttribute("opacity", p(t, a, a + 0.12)); g.setAttribute("transform", `translate(${X(i)} ${y + (1 - q) * k * 46}) scale(${mix(1.5, 1, q)})`); }; };
+  const mA0 = mark(a0, true), mA1 = mark(a1, false), mB0 = mark(b0, true), mB1 = mark(b1, false);
+  const chip = (pct, up) => { const n = add(card, `<div class="abs mono chip" style="left:0;top:0;font-size:${TALL ? 34 : 38}px;color:${up ? "var(--gi)" : "var(--li)"};border:2px solid currentColor;background:var(--card)">${up ? "▲ +" : "▼ −"}${pct}%</div>`); return (t, a, x, y, gone = 0) => { const q = out(p(t, a, a + 0.5)); n.style.opacity = p(t, a, a + 0.15) * (1 - gone); n.style.transform = `translate(${x}px,${y}px) translate(-50%,-50%) scale(${mix(0.8, 1, q)})`; }; };
+  const cA = chip((100 * (1 - A[3] / A[1])).toFixed(2), false), cB = chip((100 * (B[3] / B[1] - 1)).toFixed(2), true);
+  const note = add(L, `<div class="abs mut" style="left:${M}px;bottom:${TALL ? 52 : 36}px;font-size:${TALL ? 24 : 24}px">Real past prices and signals, before costs. An example, not advice.</div>`);
+  const K = [[5.5, 0], [6.7, a0], [8.0, a0], [8.75, a1], [10.0, a1], [10.5, b0], [11.1, b0], [13.3, b1], [14.4, b1 + 4]];
+  const idx = (t) => { for (let i = 1; i < K.length; i++) if (t < K[i][0]) { const [ta, ia] = K[i - 1], [tb, ib] = K[i]; return mix(ia, ib, i === 1 ? out(p(t, ta, tb)) : p(t, ta, tb)); } return K.at(-1)[1]; };
+  steps.push((t) => {
+    const back = io(p(t, 10.95, 12.7)); span = mix(TALL ? 31 : 34, C.length, back); lo = mix(3930, 3880, back); hi = mix(4400, 5260, back);
+    const show = t >= 4.95 && t < 15.4; L.style.display = show ? "block" : "none"; if (!show) return;
+    const open = io(p(t, 5.0, 5.75)), R = Math.hypot(W, H); L.style.clipPath = open < 1 ? `circle(${mix(10, R, open)}px at ${hero.hx}px ${hero.hy}px)` : "none";
+    const go = io(p(t, 14.6, 15.35)); L.style.transform = `translateY(${-go * H}px)`;
+    heads.forEach((h) => h(t)); const f = idx(t), k = Math.floor(f);
+    const w = (pw / span) * 0.62;
+    grid.forEach(({ v, g, l, x, near, far }) => { l.setAttribute("y1", Y(v)); l.setAttribute("y2", Y(v)); x.setAttribute("y", Y(v) + 8); g.setAttribute("opacity", near && far ? 1 : near ? 1 - p(back, 0, 0.35) : p(back, 0.45, 0.8)); });
+    months.forEach(({ e, i }) => { e.setAttribute("x", X(i)); e.setAttribute("opacity", 1 - p(X(i), px + pw - 90, px + pw - 40)); });
+    bars.forEach(({ g, w: wick, b }, i) => { if (i > k + 1) return void (g.style.display = "none"); g.style.display = ""; const q = i <= k ? 1 : f - k, [, o, h, l, c] = C[i], now = mix(o, c, q);
+      wick.setAttribute("x1", X(i)); wick.setAttribute("x2", X(i)); wick.setAttribute("y1", Y(mix(o, h, q))); wick.setAttribute("y2", Y(mix(o, l, q)));
+      b.setAttribute("x", X(i) - w / 2); b.setAttribute("width", w); b.setAttribute("y", Y(Math.max(o, now))); b.setAttribute("height", Math.max(2.5, Math.abs(Y(o) - Y(now)))); g.setAttribute("opacity", q > 0 ? 1 : 0); });
+    const d = C[Math.min(k, last)][0]; day.textContent = `${+d.slice(8)} ${["May", "Jun", "Jul", "Aug", "Sep"][+d.slice(5, 7) - 5]} 2026`;
+    const near = 1 - p(back, 0, 0.3);
+    for (const v of [zA, zB]) { const e = clamp(f, v.i0, v.i1), done = f >= v.i1 ? out(p(t, v === zA ? 8.8 : 13.3, v === zA ? 9.3 : 13.8)) : 0; v.l.setAttribute("x1", X(v.i0)); v.l.setAttribute("x2", X(e)); v.l.setAttribute("y1", Y(v.e)); v.l.setAttribute("y2", Y(v.e)); v.l.setAttribute("opacity", f >= v.i0 ? 1 : 0);
+      v.r.setAttribute("x", X(v.i0)); v.r.setAttribute("y", Math.min(Y(v.e), Y(v.x))); v.r.setAttribute("height", Math.abs(Y(v.e) - Y(v.x))); v.r.setAttribute("width", (X(v.i1) - X(v.i0)) * done); }
+    mA0(t, 6.75, near); mA1(t, 8.8, near); cA(t, 9.05, X(a1) + (TALL ? 150 : 200), Y(A[3]) - 10, p(t, 10.15, 10.4)); mB0(t, 10.5); mB1(t, 13.3); cB(t, 13.55, X(b0 + (b1 - b0) * 0.66), mix(Y(B[1]), Y(B[3]), 0.3));
+  });
+}
+
+/* ---------- 3. The trade log: the same two trades, among all the others ---------- */
+function sceneLog() {
+  const L = add(film, `<div class="layer" style="background:var(--bg)"></div>`);
+  const h = headline(L, ["Every trade", "stays in the log."], TALL ? 82 : 92, M, TALL ? 96 : 330, 15.0, 99, TALL ? W - M * 2 : 700);
+  const sub = add(L, `<div class="abs mut" style="left:${M}px;top:${TALL ? 290 : 560}px;font-size:${TALL ? 34 : 36}px">Losses included.</div>`);
+  const iw = 1388, ih = 1196, pad = TALL ? 36 : 44, zz = TALL ? (W - M * 2 - pad * 2) / iw : 0.7, cw = iw * zz + pad * 2, ch = ih * zz + pad;
+  const card = add(L, `<div class="abs card" style="left:${W - M - cw}px;top:${TALL ? 390 : (H - ch) / 2 - 10}px;width:${cw}px;height:${ch}px;overflow:hidden"><img src="trade-log.webp" style="position:absolute;left:${pad}px;top:${pad}px;width:${iw * zz}px"></div>`);
+  const row = (y, col) => { const n = add(card, `<div class="abs" style="left:${pad - 16}px;width:${1100 * zz + 32}px;top:${pad + (y - 39) * zz}px;height:${78 * zz}px;border:4px solid ${col};border-radius:12px"></div>`); return (t, a) => { n.style.clipPath = `inset(-6px ${(1 - io(p(t, a, a + 0.6))) * 101}% -6px -6px)`; }; };
+  const r1 = row(676, "#A8380B"), r2 = row(596, "#0B6A4E");
+  const note = add(L, `<div class="abs mut" style="left:${M}px;bottom:${TALL ? 52 : 36}px;font-size:24px">Titan Company, Trend Acceleration. Real past signals, not advice.</div>`);
+  steps.push((t) => {
+    const show = t >= 14.6 && t < 19.4; L.style.display = show ? "block" : "none"; if (!show) return;
+    const come = io(p(t, 14.6, 15.35)), go = io(p(t, 18.6, 19.3)); L.style.transform = `translate(${-go * W}px,${(1 - come) * H}px)`;
+    h(t); fade(sub, t, 15.6, 99); r1(t, 16.2); r2(t, 16.9);
+    card.style.transform = `translateY(${(1 - out(p(t, 14.8, 15.9))) * 90}px)`;
+  });
+}
+
+/* ---------- 4. QuantGrowth: money waits, a signal comes, the money moves (an illustration, no outcome) ---------- */
+function sceneGrowth() {
+  const L = add(film, `<div class="layer" style="background:var(--bg)"></div>`), T = 19.0;
+  const S = TALL ? 76 : 88, hy = TALL ? 128 : 132;
+  add(L, `<div class="abs" style="left:${M}px;top:${TALL ? 72 : 80}px;font-size:${TALL ? 32 : 32}px;font-weight:600">QuantGrowth <span class="mut" style="font-weight:400;margin-left:.4em">an example</span></div>`);
+  const heads = [[["Put in a little", "every month."], ["Put in a little every month."], T + 0.1, T + 1.5], [["It waits for a signal,", "then goes in."], ["It waits for a signal, then goes in."], T + 1.85, T + 4.1], [["See how that went", "on past prices."], ["See how that went on past prices."], T + 4.45, 99]]
+    .map(([tall, wide, a, b]) => headline(L, TALL ? tall : wide, S, M, hy, a, b, W - M * 2));
+  const x0 = M, cw = W - M * 2, py = TALL ? 350 : 300, ph = TALL ? 420 : 360;
+  const card = add(L, `<div class="abs card" style="left:${x0}px;top:${py}px;width:${cw}px;height:${ph}px"></div>`);
+  const svg = s(card, "svg", { width: cw, height: ph }); svg.style.cssText = "position:absolute;left:0;top:0";
+  const P = [0.42, 0.5, 0.4, 0.3, 0.36, 0.22, 0.3, 0.46, 0.4, 0.55, 0.5, 0.38, 0.45, 0.6, 0.52, 0.66, 0.58, 0.7, 0.62, 0.54, 0.64], n = P.length;
+  const PX = (i) => 60 + (i / (n - 1)) * (cw - 120), PY = (v) => ph - 100 - ((v - 0.2) / 0.52) * (ph - 160);
+  for (const v of [0.2, 0.33, 0.46, 0.59, 0.72]) s(svg, "line", { x1: 60, x2: cw - 60, y1: PY(v), y2: PY(v), stroke: "#D2CBBB", "stroke-width": 1.5, "stroke-dasharray": "2 7" });
+  const line = s(svg, "polyline", { points: P.map((v, i) => `${PX(i)},${PY(v)}`).join(" "), fill: "none", stroke: "#1E1E1E", "stroke-width": 5, "stroke-linejoin": "round", "stroke-linecap": "round" }), len = line.getTotalLength(); line.style.strokeDasharray = len;
+  const sig = [7, 14].map((i) => { const g = s(svg, "g", {}); s(g, "path", { d: "M0 0 L17 27 L-17 27 Z", fill: "#0B6A4E" }); s(g, "text", { y: 60, "text-anchor": "middle", fill: "#0B6A4E", "font-family": "Inter", "font-weight": 600, "font-size": 26 }).textContent = "Bullish"; return { g, x: PX(i), y: PY(P[i]) + 22, i }; });
+  const ty = py + ph + (TALL ? 36 : 32), th = H - ty - (TALL ? 118 : 92), tw = (cw - 32) / 2;
+  const tray = (k, label) => add(L, `<div class="abs card" style="left:${x0 + k * (tw + 32)}px;top:${ty}px;width:${tw}px;height:${th}px"><div class="abs" style="left:32px;top:24px;font-size:${TALL ? 28 : 30}px;font-weight:600">${label}</div></div>`);
+  tray(0, "Waiting"); tray(1, "In the stock");
+  const N = 14, per = 7, bw = (tw - 64 - (per - 1) * 12) / per, bh = TALL ? 78 : 62;
+  const slot = (k, j) => ({ x: x0 + k * (tw + 32) + 32 + (j % per) * (bw + 12), y: ty + th - 30 - bh - Math.floor(j / per) * (bh + 12) });
+  const blocks = Array.from({ length: N }, () => add(L, `<div class="abs" style="left:0;top:0;width:${bw}px;height:${bh}px;border-radius:10px;border:3px solid #1E1E1E"></div>`));
+  // one block a month; the line reaches month i at tm(i); a signal at months 7 and 14 moves everything that waits
+  const tm = (i) => T + 0.55 + i * 0.27;
+  const note = add(L, `<div class="abs mut" style="left:${M}px;bottom:${TALL ? 52 : 36}px;font-size:24px">An illustration with a made-up price. Past results don't tell you what comes next.</div>`);
+  steps.push((t) => {
+    const show = t >= 18.6 && t < 26.1; L.style.display = show ? "block" : "none"; if (!show) return;
+    const come = io(p(t, 18.6, 19.3)), go = p(t, 25.55, 26.0); L.style.transform = `translateX(${(1 - come) * W}px)`; L.style.opacity = 1 - go;
+    heads.forEach((h) => h(t));
+    const f = clamp((t - tm(0)) / 0.27, 0, n - 1), fi = Math.floor(f); let sofar = 0, tot = 0; for (let i = 1; i < n; i++) { const q = Math.hypot(PX(i) - PX(i - 1), PY(P[i]) - PY(P[i - 1])); tot += q; if (i <= fi) sofar += q; else if (i === fi + 1) sofar += q * (f - fi); }
+    line.style.strokeDashoffset = len * (1 - sofar / tot);
+    sig.forEach(({ g, x, y, i }) => { const a = tm(i), q = out(p(t, a, a + 0.5)); g.setAttribute("opacity", p(t, a, a + 0.1)); g.setAttribute("transform", `translate(${x} ${y + (1 - q) * 40}) scale(${mix(1.5, 1, q)})`); });
+    blocks.forEach((b, j) => { const batch = j < 7 ? 0 : 1, born = batch ? tm(7) + 0.4 + (j - 7) * 0.22 : tm(j) - 0.1, w0 = slot(0, j % 7), w1 = slot(1, j), fall = out(p(t, born, born + 0.45)), a = tm(batch ? 14 : 7) + 0.12 + (j % 7) * 0.06, mv = io(p(t, a, a + 0.55));
+      const x = mix(w0.x, w1.x, mv), y = mix(mix(w0.y - 130, w0.y, fall), w1.y, mv) - Math.sin(mv * Math.PI) * 120; b.style.opacity = p(t, born, born + 0.15); b.style.transform = `translate(${x}px,${y}px)`; b.style.background = mv > 0.5 ? "#1E1E1E" : "#F4EFE4"; });
+  });
+}
+
+/* ---------- 5. The close ---------- */
+function sceneEnd() {
+  const L = add(film, `<div class="layer"></div>`), cy = TALL ? 400 : 250;
+  const logo = add(L, `<div class="abs" style="left:0;right:0;top:${cy}px;display:flex;justify-content:center;align-items:center;gap:26px"><svg width="${TALL ? 104 : 104}" height="104" viewBox="0 0 32 32"><rect x="1" y="1" width="30" height="30" rx="7" fill="#2E2E2E"/><circle id="q" cx="14.5" cy="14.5" r="7.2" fill="none" stroke="#E6E4D7" stroke-width="2.6" pathLength="1" stroke-dasharray="1" transform="rotate(45 14.5 14.5)"/><path id="qt" d="M16.6 16.6L22.2 22.2" stroke="#E6E4D7" stroke-width="2.6" stroke-linecap="round" pathLength="1" stroke-dasharray="1"/><circle id="qd" cx="24.5" cy="24.5" r="2.7" fill="#F26A4B"/></svg><span class="serif" style="font-size:${TALL ? 80 : 84}px">Quants<i>Pulse</i></span></div>`);
+  const h = headline(L, TALL ? ["NSE stock signals,", "tested before they", "reach you."] : ["NSE stock signals,", "tested before they reach you."], TALL ? 92 : 104, 0, cy + 176, 26.35, 99, W, "center");
+  const cta = add(L, `<div class="abs" style="left:0;right:0;top:${cy + (TALL ? 570 : 490)}px;text-align:center"><span style="display:inline-block;background:#2E2E2E;color:#F4EFE4;border-radius:14px;padding:22px 40px;font-size:${TALL ? 36 : 36}px;font-weight:600">Start free for 3 months</span><div class="mut" style="margin-top:26px;font-size:28px">Research, not advice.</div></div>`);
+  const [q, qt, qd] = ["q", "qt", "qd"].map((i) => L.querySelector("#" + i));
+  steps.push((t) => {
+    L.style.display = t >= 25.8 ? "block" : "none"; if (t < 25.8) return;
+    fade(logo, t, 25.85, 99, 0.35); q.style.strokeDashoffset = 1 - io(p(t, 25.9, 26.6)); qt.style.strokeDashoffset = 1 - io(p(t, 26.45, 26.75)); const d = out(p(t, 26.7, 27.1)); qd.setAttribute("r", 2.7 * d);
+    qt.style.opacity = t > 26.45 ? 1 : 0; h(t); const c = out(p(t, 27.0, 27.7)); cta.style.opacity = p(t, 27.0, 27.3); cta.style.transform = `translateY(${(1 - c) * 30}px)`;
+    L.style.opacity = 1 - p(t, 29.65, 29.95);
+  });
+}
+
+window.ready = (async () => {
+  const DATA = await (await fetch("titan-2026.json")).json();
+  await Promise.all(["500 90px 'Playfair Display'", "italic 500 90px 'Playfair Display'", "400 30px Inter", "600 30px Inter", "400 30px 'JetBrains Mono'"].map((f) => document.fonts.load(f, "Aa₹▲")));
+  const hero = sceneClose(); sceneChart(DATA, hero); sceneLog(); sceneGrowth(); sceneEnd();
+  await Promise.all([...document.images].map((i) => i.decode()));
+  window.seek = (t) => steps.forEach((f) => f(t)); window.DUR = DUR; seek(0);
+})();
+</script>
